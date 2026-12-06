@@ -1,0 +1,21 @@
+.DS_Store
+/.build
+/.swiftpm
+/Packages
+*.xcodeproj
+xcuserdata/
+DerivedData/
+
+# 게임 파일, 런타임 바이너리, 압축 파일은 커밋하지 않는다
+*.app/
+*.exe
+*.dll
+*.msi
+*.tar.xz
+*.tar.gz
+*.zip
+*.7z
+*.rar
+/runtimes/
+/bottles/
+/games/
