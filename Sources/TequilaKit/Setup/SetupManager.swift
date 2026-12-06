@@ -236,6 +236,11 @@ public final class SetupManager: Sendable {
     public func export(to url: URL? = nil) throws -> URL {
         let target = url ?? paths.setupFile
         if url == nil { try paths.ensureGamesDir() }
+        // 레지스트리 세이브도 세이브 폴더에 최신으로 맞춘다
+        let saves = SaveManager(paths: paths)
+        for bottle in BottleStore(paths: paths).all() {
+            try saves.exportRegistry(bottle: bottle.name)
+        }
         try JSONFile.write(try snapshot(), to: target)
         return target
     }
@@ -268,6 +273,8 @@ public final class SetupManager: Sendable {
         public var updatedBottles: [String] = []
         public var addedGames: [String] = []
         public var updatedGames: [String] = []
+        /// 레지스트리 세이브를 가져온 보틀
+        public var restoredRegistry: [String] = []
         /// 이 기기에 실행 파일이 없는 게임
         public var missingGameFiles: [String] = []
     }
@@ -323,7 +330,7 @@ public final class SetupManager: Sendable {
                 }
             } else {
                 observer.log("보틀 \(b.name) 생성 (wineboot --init)…")
-                config = try bottles.create(name: b.name, runtime: b.runtime, locale: b.locale)
+                config = try bottles.create(name: b.name, runtime: b.runtime, locale: b.locale, attachSaves: false) // 세이브는 아래에서
                 config.env = b.env
                 config.dllOverrides = b.dllOverrides
                 try bottles.store.save(config)
@@ -343,6 +350,23 @@ public final class SetupManager: Sendable {
             if b.japaneseFonts && !hasFonts {
                 observer.log("보틀 \(b.name): 일본어 폰트 치환")
                 try fonts.applyJapaneseReplacements(bottle: b.name)
+            }
+
+            // 세이브: ~/games/saves/<보틀> 연결, 레지스트리 세이브 가져오기
+            do {
+                let saves = try bottles.attachSaves(b.name)
+                if !saves.links.moved.isEmpty {
+                    observer.log("보틀 \(b.name): \(saves.links.moved.joined(separator: ", "))를 세이브 폴더로 옮김")
+                }
+                for conflict in saves.links.conflicts {
+                    observer.warning("보틀 \(b.name): 세이브 폴더에 이미 있어 prefix 쪽을 휴지통으로 보냄 — \(conflict)")
+                }
+                if !saves.registry.isEmpty {
+                    observer.log("보틀 \(b.name): 레지스트리 세이브 \(saves.registry.count)개 키 가져옴")
+                    report.restoredRegistry.append(b.name)
+                }
+            } catch {
+                observer.warning("보틀 \(b.name): 세이브 연결 실패 — \(error.localizedDescription)")
             }
         }
 

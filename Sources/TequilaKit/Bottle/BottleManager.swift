@@ -67,6 +67,7 @@ public final class BottleManager: Sendable {
         runtime: String?,
         locale: String?,
         renderer: Renderer = .wined3d,
+        attachSaves attach: Bool = true,
         progress: @Sendable (String) -> Void = { _ in }
     ) throws -> BottleConfig {
         try Identifier.validate(name, kind: "보틀")
@@ -87,6 +88,7 @@ public final class BottleManager: Sendable {
             _ = try? FileOps.trash(dir)
             throw error
         }
+        if attach { try attachSaves(name) }
         return config
     }
 
@@ -127,12 +129,55 @@ public final class BottleManager: Sendable {
         }
     }
 
+    // MARK: - 세이브
+
+    /// prefix를 게임 폴더의 세이브 폴더(~/games/saves/<보틀>)에 연결하고, 저장해 둔 레지스트리 세이브를 가져온다.
+    /// 여러 번 실행해도 안전하다.
+    @discardableResult
+    public func attachSaves(_ name: String) throws -> (links: SaveManager.LinkResult, registry: [String]) {
+        let config = try store.load(name)
+        let saves = SaveManager(paths: paths)
+        let links = try saves.ensureLinks(bottle: name)
+        let registry = try saves.importRegistry(bottle: name) {
+            guard try self.waitForServer(config, timeout: 30) else {
+                throw TequilaError.environment("보틀 \(name)에서 Wine이 실행 중이라 레지스트리 세이브를 가져오지 못했습니다. 게임을 끄고 `tequila saves \(name)`을 실행하세요")
+            }
+        }
+        return (links, registry)
+    }
+
+    /// wineserver가 끝날 때까지 기다린다 (끝날 때 레지스트리를 user.reg에 쓴다).
+    /// timeout 안에 끝나지 않으면 false (기다리던 `wineserver -w`만 끝내고 wineserver는 그대로 둔다).
+    @discardableResult
+    public func waitForServer(_ config: BottleConfig, timeout: TimeInterval? = nil) throws -> Bool {
+        let resolved = try resolve(config)
+        let handle = try runner.start(ProcessRequest(
+            executable: resolved.wineserver.path, arguments: ["-w"],
+            environment: resolved.environment.variables, output: .discard
+        ))
+        guard let timeout else {
+            _ = handle.wait()
+            return true
+        }
+        let done = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            _ = handle.wait()
+            done.signal()
+        }
+        if done.wait(timeout: .now() + timeout) == .success { return true }
+        handle.sendSignal(SIGTERM)
+        return false
+    }
+
     // MARK: - 초기화/삭제
 
     /// prefix/만 휴지통으로 보내고 다시 만든다. 설정은 유지한다.
+    /// 세이브 폴더는 그대로 두고, 다시 만든 prefix에 연결한다.
     public func reset(_ name: String, progress: @Sendable (String) -> Void = { _ in }) throws {
         let config = try store.load(name)
         _ = try? killServer(config)
+        _ = try? waitForServer(config, timeout: 10)
+        _ = try? SaveManager(paths: paths).exportRegistry(bottle: name) // 버리는 prefix의 레지스트리 세이브를 먼저 챙긴다
         let prefix = paths.prefixDir(name)
         if FileOps.exists(prefix) {
             try FileOps.trash(prefix)
@@ -140,6 +185,7 @@ public final class BottleManager: Sendable {
         }
         progress("prefix 초기화 중 (wineboot --init)…")
         try initializePrefix(config)
+        try attachSaves(name)
     }
 
     /// 보틀 디렉터리 전체를 휴지통으로 보낸다.
@@ -147,6 +193,8 @@ public final class BottleManager: Sendable {
     public func delete(_ name: String) throws -> URL? {
         let config = try store.load(name)
         _ = try? killServer(config)
+        _ = try? waitForServer(config, timeout: 10)
+        _ = try? SaveManager(paths: paths).exportRegistry(bottle: name) // 세이브 폴더는 지우지 않는다
         return try FileOps.trash(paths.bottleDir(name))
     }
 

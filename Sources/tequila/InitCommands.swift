@@ -77,6 +77,7 @@ struct InitCommand: ParsableCommand {
         line("설정을 맞춘 보틀", report.updatedBottles)
         line("등록한 게임", report.addedGames)
         line("갱신한 게임", report.updatedGames)
+        line("레지스트리 세이브를 가져온 보틀", report.restoredRegistry)
         if !report.missingGameFiles.isEmpty {
             Console.print("  게임 파일 없음(복사 필요): \(report.missingGameFiles.joined(separator: ", "))")
         }

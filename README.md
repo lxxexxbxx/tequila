@@ -29,7 +29,27 @@ git clone <이 레포> && cd tequila
   `tequila init`을 한 번 실행한 기기에서는 설정이 바뀔 때마다 자동으로 갱신된다 (`tequila export`로 수동 저장)
 - 새 기기: `~/games` 폴더를 통째로 복사 → 레포를 받고 `./scripts/install.sh` →
   런타임 설치, 보틀 생성, DXVK·폰트 적용, 게임 등록이 자동으로 재현된다
-- prefix(세이브 데이터 등)는 옮기지 않는다. 세이브를 옮기려면 `tequila open <보틀>`로 연 drive_c에서 직접 복사
+- 세이브도 `~/games/saves/<보틀>/`에 모인다 (아래). 새 기기에서 `init`/`create`/`reset` 때 자동으로 연결·복원된다
+
+### 세이브 (`~/games/saves/<보틀>/`)
+
+```
+~/games/
+  tequila-setup.json
+  <게임 폴더>/...               # 게임 폴더 안에 저장하는 게임(RPG Maker, 울프RPG 등)은 여기 그대로
+  saves/jp/
+    AppData/{Roaming,Local,LocalLow}/...   # prefix의 C:\users\<사용자>\AppData 가 여기로 링크됨
+    Saved Games/  Documents/              # 마찬가지 (Documents는 맥 ~/Documents 대신 여기)
+    wine-user.reg                         # 게임이 레지스트리(HKCU\Software\<회사>)에 쓴 값
+```
+
+- 윈도우에서 쓰던 세이브는 같은 상대 위치에 넣으면 된다. 윈도우 사용자 이름은 상관없다.
+  예: `C:\Users\<이름>\AppData\LocalLow\<회사>\<게임>` → `~/games/saves/jp/AppData/LocalLow/<회사>/<게임>`
+- 레지스트리 세이브: 게임을 끝내면(`play`/`run`) 자동으로 `wine-user.reg`에 저장되고, `init`/`create`/`reset` 때 보틀로 가져온다.
+  키마다 나중에 쓴 쪽이 이긴다. 윈도우의 레지스트리 값은 윈도우에서 `reg export "HKCU\Software\<회사>" a.reg`로 뽑아
+  `tequila tool jp regedit`에서 가져오기(Import) 하면 된다
+- `tequila saves <보틀> [--open]`: 연결 상태와 레지스트리 키 확인, 양방향 동기화, Finder로 열기
+- 보틀을 지우거나 reset해도 세이브 폴더는 남는다. 같은 이름으로 다시 만들면 다시 연결된다
 
 ## 빠른 시작
 
@@ -70,6 +90,7 @@ tequila renderer jp wined3d          # 오버라이드만 b로 되돌림 (--rest
 | `shell <name>` | 합성 환경 + 런타임 bin이 PATH에 들어간 셸 |
 | `renderer <name> wined3d\|dxvk [--dxvk-version] [--restore]` | 렌더러 전환 |
 | `game add\|list\|remove`, `play <id>` | 게임 프로필 |
+| `saves <name> [--open]` | 세이브 폴더 연결 확인과 레지스트리 세이브 동기화 |
 | `fonts <name> --jp \| --remove \| --show` | 일본어 폰트 치환 |
 | `extract <archive> [--to] [--encoding cp932]` | 압축 해제 (`--to` 생략 시 `~/games/<압축 파일 이름>`) |
 | `init [--config <파일>]` | 새 기기 세팅: 게임 폴더·런타임 준비, `tequila-setup.json` 적용, 이후 자동 갱신 켜기 |
@@ -90,7 +111,7 @@ bottles/<name>/{bottle.json, prefix/, logs/}
 cache/downloads/  cache/tmp/
 ```
 
-게임 폴더 `~/games` (`$TEQUILA_GAMES`): 게임 파일, `tequila-setup.json`
+게임 폴더 `~/games` (`$TEQUILA_GAMES`): 게임 파일, `tequila-setup.json`, `saves/<보틀>/`
 
 실행 로그는 `bottles/<name>/logs/<yyyyMMdd-HHmmss>-<exe>.log`에 남고 보틀당 최근 20개만 유지한다.
 삭제 계열 명령은 모두 휴지통으로 보낸다.

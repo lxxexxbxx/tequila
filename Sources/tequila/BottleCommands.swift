@@ -341,6 +341,10 @@ struct DeleteCommand: ParsableCommand {
         }
         try manager.delete(name)
         Console.print("휴지통으로 옮겼습니다: \(name)")
+        let saves = ctx.paths.savesDir(name)
+        if FileOps.exists(saves) {
+            Console.print("세이브 폴더는 남겨 두었습니다: \(HomePath.abbreviate(saves.path, home: ctx.paths.userHome.path)) (같은 이름으로 다시 만들면 연결됩니다)")
+        }
         if removeGames {
             try games.remove(users.map(\.id))
             Console.print("게임 프로필 \(users.count)개를 지웠습니다")

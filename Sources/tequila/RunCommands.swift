@@ -27,7 +27,25 @@ enum LaunchFlow {
             launcher.killServer(prepared)
         }
         launcher.finish(prepared, exitCode: code)
+        saveRegistry(ctx: ctx, bottle: options.bottle)
         return code
+    }
+
+    /// 게임이 레지스트리에 쓴 세이브를 세이브 폴더로 내보낸다.
+    /// wineserver가 끝나면서 user.reg를 쓰므로 잠깐(최대 10초) 기다린다.
+    static func saveRegistry(ctx: AppContext, bottle: String) {
+        let bottles = BottleManager(paths: ctx.paths, runner: ctx.runner)
+        guard let config = try? bottles.store.load(bottle) else { return }
+        _ = try? bottles.waitForServer(config, timeout: 10)
+        do {
+            let result = try SaveManager(paths: ctx.paths).exportRegistry(bottle: bottle)
+            if result.changed > 0 {
+                let file = HomePath.abbreviate(SaveManager(paths: ctx.paths).registryFile(bottle).path, home: ctx.paths.userHome.path)
+                Console.print(Console.paint("레지스트리 세이브 저장: \(file) (키 \(result.changed)개 갱신)", .dim))
+            }
+        } catch {
+            Console.warning("레지스트리 세이브 저장 실패: \(error.localizedDescription)")
+        }
     }
 
     /// Ctrl+C를 받으면 자식에 SIGINT를 전달하고, 5초 안에 끝나지 않으면 onTimeout (두 번째 Ctrl+C면 바로).
