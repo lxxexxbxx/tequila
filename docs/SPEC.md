@@ -1,3 +1,5 @@
+> 이 명세의 CLI 이름 `bottle`은 구현에서 `tequila`로 바뀌었다 (환경 변수 `BOTTLE_HOME` → `TEQUILA_HOME`). [NOTES.md](NOTES.md) 참고.
+
 # bottle CLI 구현 명세 (Wine 런처 for macOS)
 
 Dec 6, 2026

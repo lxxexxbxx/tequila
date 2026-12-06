@@ -1,0 +1,385 @@
+import Foundation
+
+/// 새 기기에서 그대로 재현할 수 있는 설정 묶음 (~/games/tequila-setup.json).
+///
+/// 게임 폴더와 함께 다른 맥으로 옮긴 뒤 `tequila init`을 실행하면 런타임 설치, 보틀 생성,
+/// 렌더러/폰트 적용, 게임 등록을 한 번에 한다. prefix나 런타임 바이너리는 담지 않는다.
+public struct SetupFile: Codable, Equatable, Sendable {
+    public struct RuntimeRef: Codable, Equatable, Hashable, Sendable {
+        public var flavor: WineFlavor
+        public var version: String
+        public var id: String { RuntimeInfo.makeID(flavor: flavor, version: version) }
+
+        public init(flavor: WineFlavor, version: String) {
+            self.flavor = flavor
+            self.version = version
+        }
+    }
+
+    public struct BottleSetup: Codable, Equatable, Sendable {
+        public var name: String
+        /// 런타임 id. nil이면 기본 런타임
+        public var runtime: String?
+        public var locale: String?
+        public var renderer: Renderer
+        public var dxvkVersion: String?
+        public var env: [String: String]
+        public var dllOverrides: [String: String]
+        /// `tequila fonts <name> --jp` 적용 여부
+        public var japaneseFonts: Bool
+
+        public init(name: String, runtime: String? = nil, locale: String? = nil, renderer: Renderer = .wined3d, dxvkVersion: String? = nil, env: [String: String] = [:], dllOverrides: [String: String] = [:], japaneseFonts: Bool = false) {
+            self.name = name
+            self.runtime = runtime
+            self.locale = locale
+            self.renderer = renderer
+            self.dxvkVersion = dxvkVersion
+            self.env = env
+            self.dllOverrides = dllOverrides
+            self.japaneseFonts = japaneseFonts
+        }
+
+        enum CodingKeys: String, CodingKey { case name, runtime, locale, renderer, dxvkVersion, env, dllOverrides, japaneseFonts }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            name = try c.decode(String.self, forKey: .name)
+            runtime = try c.decodeIfPresent(String.self, forKey: .runtime)
+            locale = try c.decodeIfPresent(String.self, forKey: .locale)
+            renderer = try c.decodeIfPresent(Renderer.self, forKey: .renderer) ?? .wined3d
+            dxvkVersion = try c.decodeIfPresent(String.self, forKey: .dxvkVersion)
+            env = try c.decodeIfPresent([String: String].self, forKey: .env) ?? [:]
+            dllOverrides = try c.decodeIfPresent([String: String].self, forKey: .dllOverrides) ?? [:]
+            japaneseFonts = try c.decodeIfPresent(Bool.self, forKey: .japaneseFonts) ?? false
+        }
+
+        public func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(name, forKey: .name)
+            try c.encode(runtime, forKey: .runtime)
+            try c.encode(locale, forKey: .locale)
+            try c.encode(renderer, forKey: .renderer)
+            try c.encode(dxvkVersion, forKey: .dxvkVersion)
+            try c.encode(env, forKey: .env)
+            try c.encode(dllOverrides, forKey: .dllOverrides)
+            try c.encode(japaneseFonts, forKey: .japaneseFonts)
+        }
+    }
+
+    public struct GameSetup: Codable, Equatable, Sendable {
+        public var id: String
+        public var title: String?
+        public var bottle: String
+        /// ~/games/... 처럼 홈 기준 경로 또는 C:\ 경로
+        public var exe: String
+        public var args: [String]
+        public var env: [String: String]
+        public var dllOverrides: [String: String]
+
+        public init(id: String, title: String? = nil, bottle: String, exe: String, args: [String] = [], env: [String: String] = [:], dllOverrides: [String: String] = [:]) {
+            self.id = id
+            self.title = title
+            self.bottle = bottle
+            self.exe = exe
+            self.args = args
+            self.env = env
+            self.dllOverrides = dllOverrides
+        }
+
+        enum CodingKeys: String, CodingKey { case id, title, bottle, exe, args, env, dllOverrides }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id = try c.decode(String.self, forKey: .id)
+            title = try c.decodeIfPresent(String.self, forKey: .title)
+            bottle = try c.decode(String.self, forKey: .bottle)
+            exe = try c.decode(String.self, forKey: .exe)
+            args = try c.decodeIfPresent([String].self, forKey: .args) ?? []
+            env = try c.decodeIfPresent([String: String].self, forKey: .env) ?? [:]
+            dllOverrides = try c.decodeIfPresent([String: String].self, forKey: .dllOverrides) ?? [:]
+        }
+
+        public func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(id, forKey: .id)
+            try c.encode(title, forKey: .title)
+            try c.encode(bottle, forKey: .bottle)
+            try c.encode(exe, forKey: .exe)
+            try c.encode(args, forKey: .args)
+            try c.encode(env, forKey: .env)
+            try c.encode(dllOverrides, forKey: .dllOverrides)
+        }
+    }
+
+    public var version: Int
+    public var defaultRuntime: RuntimeRef?
+    /// 설치할 런타임 (기본 런타임과 보틀이 직접 지정한 런타임)
+    public var runtimes: [RuntimeRef]
+    public var bottles: [BottleSetup]
+    public var games: [GameSetup]
+
+    public init(version: Int = 1, defaultRuntime: RuntimeRef? = nil, runtimes: [RuntimeRef] = [], bottles: [BottleSetup] = [], games: [GameSetup] = []) {
+        self.version = version
+        self.defaultRuntime = defaultRuntime
+        self.runtimes = runtimes
+        self.bottles = bottles
+        self.games = games
+    }
+
+    enum CodingKeys: String, CodingKey { case version, defaultRuntime, runtimes, bottles, games }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        defaultRuntime = try c.decodeIfPresent(RuntimeRef.self, forKey: .defaultRuntime)
+        runtimes = try c.decodeIfPresent([RuntimeRef].self, forKey: .runtimes) ?? []
+        bottles = try c.decodeIfPresent([BottleSetup].self, forKey: .bottles) ?? []
+        games = try c.decodeIfPresent([GameSetup].self, forKey: .games) ?? []
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(version, forKey: .version)
+        try c.encode(defaultRuntime, forKey: .defaultRuntime)
+        try c.encode(runtimes, forKey: .runtimes)
+        try c.encode(bottles, forKey: .bottles)
+        try c.encode(games, forKey: .games)
+    }
+
+    /// "staging-11.23" → (staging, 11.23)
+    public static func parseRuntimeID(_ id: String) -> RuntimeRef? {
+        guard let dash = id.firstIndex(of: "-"),
+              let flavor = WineFlavor(rawValue: String(id[..<dash])) else { return nil }
+        let version = String(id[id.index(after: dash)...])
+        return version.isEmpty ? nil : RuntimeRef(flavor: flavor, version: version)
+    }
+}
+
+/// `tequila init`이 진행 상황을 알리는 통로.
+public struct SetupObserver: Sendable {
+    public var log: @Sendable (String) -> Void
+    public var warning: @Sendable (String) -> Void
+    public var runtime: @Sendable (InstallEvent) -> Void
+    public var renderer: @Sendable (RendererEvent) -> Void
+
+    public init(
+        log: @escaping @Sendable (String) -> Void = { _ in },
+        warning: @escaping @Sendable (String) -> Void = { _ in },
+        runtime: @escaping @Sendable (InstallEvent) -> Void = { _ in },
+        renderer: @escaping @Sendable (RendererEvent) -> Void = { _ in }
+    ) {
+        self.log = log
+        self.warning = warning
+        self.runtime = runtime
+        self.renderer = renderer
+    }
+}
+
+public final class SetupManager: Sendable {
+    let paths: Paths
+    let runner: any ProcessRunner
+    let github: GitHubReleaseClient
+
+    public init(paths: Paths, runner: any ProcessRunner, github: GitHubReleaseClient = GitHubReleaseClient()) {
+        self.paths = paths
+        self.runner = runner
+        self.github = github
+    }
+
+    // MARK: - 내보내기
+
+    /// 이 기기의 현재 상태를 설정 파일 형태로 만든다.
+    public func snapshot() throws -> SetupFile {
+        let runtimes = RuntimeStore(paths: paths)
+        let bottles = BottleStore(paths: paths).all()
+        let fonts = FontManager(paths: paths, runner: runner)
+
+        var refs: [SetupFile.RuntimeRef] = []
+        func addRuntime(_ id: String) {
+            guard let info = try? runtimes.runtime(id) else { return }
+            let ref = SetupFile.RuntimeRef(flavor: info.flavor, version: info.version)
+            if !refs.contains(ref) { refs.append(ref) }
+        }
+        let defaultID = runtimes.defaultRuntimeID()
+        if let defaultID { addRuntime(defaultID) }
+        for b in bottles { if let id = b.runtime { addRuntime(id) } }
+
+        let bottleSetups = bottles.map { b in
+            SetupFile.BottleSetup(
+                name: b.name,
+                runtime: b.runtime,
+                locale: b.locale,
+                renderer: b.renderer,
+                dxvkVersion: b.renderer == .dxvk ? b.dxvkVersion : nil,
+                env: b.env,
+                dllOverrides: b.dllOverrides,
+                japaneseFonts: ((try? fonts.currentReplacements(bottle: b.name)) ?? [:])["MS Gothic"] != nil
+            )
+        }
+        let home = paths.userHome.path
+        let games = try GameStore(paths: paths).all().map { g in
+            SetupFile.GameSetup(
+                id: g.id, title: g.title, bottle: g.bottle, exe: HomePath.abbreviate(g.exe, home: home),
+                args: g.args, env: g.env, dllOverrides: g.dllOverrides
+            )
+        }
+        return SetupFile(
+            defaultRuntime: defaultID.flatMap { id in (try? runtimes.runtime(id)).map { SetupFile.RuntimeRef(flavor: $0.flavor, version: $0.version) } },
+            runtimes: refs,
+            bottles: bottleSetups,
+            games: games
+        )
+    }
+
+    /// 설정 파일로 쓴다. 기본 위치는 게임 폴더의 tequila-setup.json.
+    @discardableResult
+    public func export(to url: URL? = nil) throws -> URL {
+        let target = url ?? paths.setupFile
+        if url == nil { try paths.ensureGamesDir() }
+        try JSONFile.write(try snapshot(), to: target)
+        return target
+    }
+
+    /// autoExport가 켜진 기기에서만 설정 파일을 갱신한다.
+    public func autoExportIfEnabled() throws {
+        guard (try? Settings.load(paths))?.autoExport == true else { return }
+        try export()
+    }
+
+    public func setAutoExport(_ on: Bool) throws {
+        var settings = try Settings.load(paths)
+        settings.autoExport = on
+        try settings.save(paths)
+    }
+
+    public func load(_ url: URL) throws -> SetupFile {
+        let setup = try JSONFile.read(SetupFile.self, from: url)
+        guard setup.version == 1 else {
+            throw TequilaError.user("지원하지 않는 설정 파일 버전입니다: \(setup.version) (\(url.path))")
+        }
+        return setup
+    }
+
+    // MARK: - 적용
+
+    public struct Report: Sendable, Equatable {
+        public var installedRuntimes: [String] = []
+        public var createdBottles: [String] = []
+        public var updatedBottles: [String] = []
+        public var addedGames: [String] = []
+        public var updatedGames: [String] = []
+        /// 이 기기에 실행 파일이 없는 게임
+        public var missingGameFiles: [String] = []
+    }
+
+    /// 설정 파일 내용을 이 기기에 적용한다. 이미 있는 것은 건너뛰거나 설정만 맞춘다 (여러 번 실행해도 안전).
+    @discardableResult
+    public func apply(_ setup: SetupFile?, observer: SetupObserver = SetupObserver()) throws -> Report {
+        var report = Report()
+        try FileManager.default.createDirectory(at: paths.home, withIntermediateDirectories: true)
+        try paths.ensureGamesDir()
+
+        // 1. 런타임
+        let runtimeManager = RuntimeManager(paths: paths, runner: runner, github: github)
+        let store = runtimeManager.store
+        var wanted = setup?.runtimes ?? []
+        if let def = setup?.defaultRuntime, !wanted.contains(def) { wanted.insert(def, at: 0) }
+        if wanted.isEmpty && store.installed().isEmpty {
+            observer.log("런타임이 없어 최신 wine-staging을 설치합니다")
+            let info = try runtimeManager.install(version: nil, flavor: .staging, events: observer.runtime)
+            report.installedRuntimes.append(info.id)
+        }
+        for ref in wanted where !store.isInstalled(ref.id) {
+            observer.log("런타임 \(ref.id) 설치")
+            try runtimeManager.install(version: ref.version, flavor: ref.flavor, events: observer.runtime)
+            report.installedRuntimes.append(ref.id)
+        }
+        if let def = setup?.defaultRuntime, store.defaultRuntimeID() != def.id {
+            try store.setDefault(def.id)
+            observer.log("기본 런타임: \(def.id)")
+        }
+
+        // 2. 보틀
+        let bottles = BottleManager(paths: paths, runner: runner)
+        let renderer = RendererManager(paths: paths, runner: runner, github: github)
+        let fonts = FontManager(paths: paths, runner: runner)
+        for b in setup?.bottles ?? [] {
+            var config: BottleConfig
+            if bottles.store.exists(b.name) {
+                config = try bottles.store.load(b.name)
+                let before = config
+                config.runtime = b.runtime
+                config.locale = b.locale
+                config.env = b.env
+                config.dllOverrides = b.dllOverrides
+                if config != before {
+                    try bottles.store.save(config)
+                    report.updatedBottles.append(b.name)
+                    observer.log("보틀 \(b.name): 설정 갱신")
+                }
+                if !FileOps.isDirectory(paths.prefixDir(b.name)) {
+                    observer.log("보틀 \(b.name): prefix가 없어 다시 만듭니다")
+                    try bottles.initializePrefix(config)
+                }
+            } else {
+                observer.log("보틀 \(b.name) 생성 (wineboot --init)…")
+                config = try bottles.create(name: b.name, runtime: b.runtime, locale: b.locale)
+                config.env = b.env
+                config.dllOverrides = b.dllOverrides
+                try bottles.store.save(config)
+                report.createdBottles.append(b.name)
+            }
+
+            let needsDXVK = b.renderer == .dxvk && (config.renderer != .dxvk || (b.dxvkVersion != nil && config.dxvkVersion != b.dxvkVersion))
+            if needsDXVK {
+                observer.log("보틀 \(b.name): 렌더러 dxvk")
+                try renderer.switchRenderer(bottle: b.name, to: .dxvk, dxvkVersion: b.dxvkVersion, events: observer.renderer)
+            } else if b.renderer == .wined3d && config.renderer == .dxvk {
+                observer.log("보틀 \(b.name): 렌더러 wined3d")
+                try renderer.switchRenderer(bottle: b.name, to: .wined3d, events: observer.renderer)
+            }
+
+            let hasFonts = ((try? fonts.currentReplacements(bottle: b.name)) ?? [:])["MS Gothic"] != nil
+            if b.japaneseFonts && !hasFonts {
+                observer.log("보틀 \(b.name): 일본어 폰트 치환")
+                try fonts.applyJapaneseReplacements(bottle: b.name)
+            }
+        }
+
+        // 3. 게임
+        let games = GameStore(paths: paths)
+        var profiles = try games.all()
+        let home = paths.userHome.path
+        for g in setup?.games ?? [] {
+            try Identifier.validate(g.id, kind: "게임")
+            if !bottles.store.exists(g.bottle) {
+                observer.warning("게임 \(g.id): 보틀 \(g.bottle)이(가) 설정 파일에 없어 건너뜁니다")
+                continue
+            }
+            if let idx = profiles.firstIndex(where: { $0.id == g.id }) {
+                var before = profiles[idx]
+                before.exe = HomePath.abbreviate(before.exe, home: home)
+                var p = before
+                p.title = g.title
+                p.bottle = g.bottle
+                p.exe = HomePath.abbreviate(g.exe, home: home)
+                p.args = g.args
+                p.env = g.env
+                p.dllOverrides = g.dllOverrides
+                if before != p {
+                    profiles[idx] = p
+                    report.updatedGames.append(g.id)
+                }
+            } else {
+                profiles.append(GameProfile(id: g.id, title: g.title, bottle: g.bottle, exe: g.exe, args: g.args, env: g.env, dllOverrides: g.dllOverrides))
+                report.addedGames.append(g.id)
+            }
+            if !ExecutableTarget.isWindowsPath(g.exe) && !FileOps.exists(URL(fileURLWithPath: HomePath.expand(g.exe, home: home))) {
+                report.missingGameFiles.append(g.id)
+                observer.warning("게임 \(g.id): 실행 파일이 이 기기에 없습니다 — \(g.exe)")
+            }
+        }
+        try games.save(profiles)
+        return report
+    }
+}

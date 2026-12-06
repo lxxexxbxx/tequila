@@ -2,27 +2,27 @@
 import PackageDescription
 
 let package = Package(
-    name: "bottle",
+    name: "tequila",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "bottle", targets: ["bottle"]),
-        .library(name: "BottleKit", targets: ["BottleKit"]),
+        .executable(name: "tequila", targets: ["tequila"]),
+        .library(name: "TequilaKit", targets: ["TequilaKit"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0"),
     ],
     targets: [
-        .target(name: "BottleKit"),
+        .target(name: "TequilaKit"),
         .executableTarget(
-            name: "bottle",
+            name: "tequila",
             dependencies: [
-                "BottleKit",
+                "TequilaKit",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
             ]
         ),
         .testTarget(
-            name: "BottleKitTests",
-            dependencies: ["BottleKit"]
+            name: "TequilaKitTests",
+            dependencies: ["TequilaKit"]
         ),
     ]
 )

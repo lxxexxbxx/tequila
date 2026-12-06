@@ -1,15 +1,15 @@
 #!/bin/zsh
-# 새 맥 세팅: bottle 빌드 → ~/.local/bin에 설치 → bottle init 실행.
+# 새 맥 세팅: tequila 빌드 → ~/.local/bin에 설치 → tequila init 실행.
 # 여러 번 실행해도 안전하다 (이미 된 단계는 건너뛴다).
 #
-#   ./scripts/install.sh                 # ~/games/bottle-setup.json이 있으면 그대로 재현
+#   ./scripts/install.sh                 # ~/games/tequila-setup.json이 있으면 그대로 재현
 #   ./scripts/install.sh --config x.json # 다른 설정 파일로 재현
 #
-# 환경 변수: BOTTLE_BIN_DIR (기본 ~/.local/bin), BOTTLE_HOME, BOTTLE_GAMES
+# 환경 변수: TEQUILA_BIN_DIR (기본 ~/.local/bin), TEQUILA_HOME, TEQUILA_GAMES
 set -euo pipefail
 
 REPO="${0:A:h:h}"
-BIN_DIR="${BOTTLE_BIN_DIR:-$HOME/.local/bin}"
+BIN_DIR="${TEQUILA_BIN_DIR:-$HOME/.local/bin}"
 
 step() { print -P "%B==> $1%b"; }
 fail() { print -P "%F{red}오류:%f $1" >&2; exit 2; }
@@ -32,18 +32,18 @@ fi
 
 step "빌드 (release)"
 swift build -c release --package-path "$REPO"
-BUILT="$(swift build -c release --package-path "$REPO" --show-bin-path)/bottle"
+BUILT="$(swift build -c release --package-path "$REPO" --show-bin-path)/tequila"
 
-step "설치: $BIN_DIR/bottle"
+step "설치: $BIN_DIR/tequila"
 mkdir -p "$BIN_DIR"
-cp -f "$BUILT" "$BIN_DIR/bottle.new"
-mv -f "$BIN_DIR/bottle.new" "$BIN_DIR/bottle"
-chmod +x "$BIN_DIR/bottle"
+cp -f "$BUILT" "$BIN_DIR/tequila.new"
+mv -f "$BIN_DIR/tequila.new" "$BIN_DIR/tequila"
+chmod +x "$BIN_DIR/tequila"
 
 if [[ ":$PATH:" != *":$BIN_DIR:"* ]]; then
   print -P "%F{yellow}주의:%f $BIN_DIR 가 PATH에 없습니다. ~/.zshrc에 다음 줄을 추가하고 새 터미널을 여세요:"
   echo "  export PATH=\"$BIN_DIR:\$PATH\""
 fi
 
-step "bottle init"
-"$BIN_DIR/bottle" init "$@"
+step "tequila init"
+"$BIN_DIR/tequila" init "$@"
