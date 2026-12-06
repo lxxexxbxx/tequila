@@ -91,6 +91,7 @@ $BOTTLE_HOME/
 
 1. `GET https://api.github.com/repos/Gcenx/macOS_Wine_builds/releases`로 릴리스 목록을 받는다. 인증 없이 호출하고, 환경변수 `GITHUB_TOKEN`이 있으면 헤더에 붙인다.
 2. 사용자가 고른 태그(기본: 최신)와 flavor(`staging` 기본, `devel`, `stable`)에 맞는 asset을 고른다. asset 파일명 규칙은 문서에 확정하지 않는다. 첫 구현 때 API 응답의 `assets[].name`을 출력해 확인하고, flavor 이름이 들어간 `.tar.xz` 파일을 고르는 매칭 규칙을 코드와 이 문서에 기록한다.
+   - (2026-12-06 확정) 파일명은 `wine-<flavor>-<태그>-macos-x64.tar.xz`. 규칙: `wine-<flavor>-`로 시작하고 `.tar.xz`로 끝나는 것이 후보, 여럿이면 `macos`/`osx` 포함 → `x64`/`x86_64` 포함 순으로 좁히고, 그래도 여럿이면 `--asset`으로 고르게 한다. 자세한 내용은 docs/NOTES.md.
 3. `cache/downloads/`에 받는다. 이미 같은 파일이 있고 크기가 같으면 다시 받지 않는다.
 4. API 응답에 asset `digest`(sha256)가 있으면 받은 파일과 대조하고, 다르면 설치를 중단한다. 없으면 직접 계산한 sha256만 `runtime.json`에 기록한다.
 5. 임시 디렉터리에 `/usr/bin/tar -xf`로 풀고, 결과물에서 `*.app` 번들을 찾는다.

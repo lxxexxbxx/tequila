@@ -12,6 +12,7 @@ struct BottleCLI: ParsableCommand {
         종료 코드: 0 성공, 1 입력 오류, 2 환경/외부 오류. run/play는 Wine의 종료 코드를 그대로 돌려준다.
         """,
         subcommands: [
+            RuntimeCommand.self,
             DoctorCommand.self,
         ]
     )
