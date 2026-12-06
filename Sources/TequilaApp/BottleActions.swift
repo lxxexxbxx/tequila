@@ -1,0 +1,171 @@
+import Foundation
+import TequilaKit
+
+/// 오래 걸리는 보틀 작업의 진행 상태 (상세 화면·만들기 시트에 보여 준다)
+struct BusyTask {
+    var title: String
+    var lines: [String] = []
+    /// 다운로드 진행률. nil이면 막대 없이 돌아가는 표시
+    var fraction: Double?
+    var failure: String?
+    var finished = false
+}
+
+/// 백그라운드 작업에서 메인 스레드로 진행 상황을 보낸다. DispatchQueue.main은 순서를 지킨다
+final class TaskReporter: Sendable {
+    let key: String
+    let library: Library
+
+    init(key: String, library: Library) {
+        self.key = key
+        self.library = library
+    }
+
+    func log(_ line: String) {
+        let key = key, library = library
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                library.busy[key]?.lines.append(line)
+            }
+        }
+    }
+
+    func renderer(_ event: RendererEvent) {
+        let key = key, library = library
+        let fraction = event.fraction, message = event.message
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                if let fraction {
+                    library.busy[key]?.fraction = fraction
+                } else {
+                    library.busy[key]?.fraction = nil
+                    if let message { library.busy[key]?.lines.append(message) }
+                }
+            }
+        }
+    }
+}
+
+extension Library {
+    func isBusy(_ bottle: String) -> Bool { busy[bottle].map { !$0.finished } ?? false }
+    func hasRunningGames(_ bottle: String) -> Bool { running.values.contains { $0.launch.game.bottle == bottle } }
+
+    /// 보틀 작업을 백그라운드에서 돌린다. 성공하면 진행 표시를 지우고, 실패하면 남겨 둔다
+    func runBottleTask(
+        _ bottle: String, title: String,
+        work: @escaping @Sendable (TaskReporter) throws -> Void,
+        completion: @escaping @MainActor (Bool) -> Void = { _ in }
+    ) {
+        guard !isBusy(bottle) else { return }
+        busy[bottle] = BusyTask(title: title)
+        let reporter = TaskReporter(key: bottle, library: self)
+        Task.detached {
+            var failure: String?
+            do {
+                try work(reporter)
+            } catch {
+                failure = (error as? TequilaError)?.message ?? error.localizedDescription
+            }
+            DispatchQueue.main.async { [failure] in
+                MainActor.assumeIsolated {
+                    if let failure {
+                        self.busy[bottle]?.failure = failure
+                        self.busy[bottle]?.finished = true
+                    } else {
+                        self.busy[bottle] = nil
+                    }
+                    self.syncSetup()
+                    self.reload()
+                    completion(failure == nil)
+                }
+            }
+        }
+    }
+
+    func dismissTask(_ bottle: String) { busy[bottle] = nil }
+
+    // MARK: 만들기·설정
+
+    func createBottle(name: String, runtime: String?, locale: String?, renderer: Renderer, japaneseFonts: Bool,
+                      completion: @escaping @MainActor (Bool) -> Void) throws {
+        try Identifier.validate(name, kind: "보틀")
+        guard !BottleStore(paths: paths).exists(name) else { throw TequilaError.user("이미 있는 보틀입니다: \(name)") }
+        let paths = paths, runner = runner
+        runBottleTask(name, title: "보틀 만드는 중", work: { r in
+            try BottleOperations(paths: paths, runner: runner).create(
+                name: name, runtime: runtime, locale: locale, renderer: renderer, japaneseFonts: japaneseFonts,
+                log: r.log, rendererEvents: r.renderer
+            )
+        }, completion: completion)
+    }
+
+    func switchRenderer(_ bottle: String, to renderer: Renderer) {
+        guard self.bottle(bottle)?.renderer != renderer else { return }
+        let paths = paths, runner = runner
+        runBottleTask(bottle, title: renderer == .dxvk ? "DXVK로 바꾸는 중" : "wined3d로 바꾸는 중") { r in
+            let config = try RendererManager(paths: paths, runner: runner).switchRenderer(bottle: bottle, to: renderer, events: r.renderer)
+            let overrides = RendererOverrides.overrides(for: config)
+            r.log("오버라이드: \(overrides.isEmpty ? "(없음)" : DllOverrides.serialize(overrides))")
+        }
+    }
+
+    func setJapaneseFonts(_ bottle: String, enabled: Bool) {
+        let paths = paths, runner = runner
+        runBottleTask(bottle, title: enabled ? "일본어 폰트 치환 등록" : "일본어 폰트 치환 지우기") { _ in
+            try FontManager(paths: paths, runner: runner).applyJapaneseReplacements(bottle: bottle, remove: !enabled)
+        }
+    }
+
+    func japaneseFontsEnabled(_ bottle: String) async -> Bool {
+        let paths = paths, runner = runner
+        return await Task.detached {
+            !((try? FontManager(paths: paths, runner: runner).currentReplacements(bottle: bottle)) ?? [:]).isEmpty
+        }.value
+    }
+
+    func setLocale(_ bottle: String, _ locale: String?) {
+        guard self.bottle(bottle)?.locale != locale else { return }
+        edit(bottle) { $0.locale = locale }
+    }
+
+    func setRuntime(_ bottle: String, _ runtime: String?) {
+        guard self.bottle(bottle)?.runtime != runtime else { return }
+        edit(bottle) { $0.runtime = runtime }
+    }
+
+    private func edit(_ bottle: String, _ change: (inout BottleConfig) -> Void) {
+        do {
+            let store = BottleStore(paths: paths)
+            var config = try store.load(bottle)
+            change(&config)
+            try store.save(config)
+            syncSetup()
+            reload()
+        } catch {
+            report(error)
+        }
+    }
+
+    // MARK: 초기화·삭제
+
+    func resetBottle(_ bottle: String) {
+        let paths = paths, runner = runner
+        runBottleTask(bottle, title: "prefix 초기화 중") { r in
+            try BottleOperations(paths: paths, runner: runner).reset(name: bottle, log: r.log, rendererEvents: r.renderer)
+        }
+    }
+
+    /// 보틀 폴더를 휴지통으로. removeGames면 이 보틀을 쓰는 게임 프로필도 지운다 (게임 파일은 그대로)
+    func deleteBottle(_ bottle: String, removeGames: Bool) {
+        do {
+            let users = games(in: bottle).map(\.id)
+            _ = try BottleManager(paths: paths, runner: runner).delete(bottle)
+            if removeGames, !users.isEmpty { try GameStore(paths: paths).remove(users) }
+            busy[bottle] = nil
+            syncSetup()
+            reload()
+        } catch {
+            report(error)
+        }
+    }
+}

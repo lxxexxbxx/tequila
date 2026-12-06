@@ -34,16 +34,13 @@ struct CreateCommand: ParsableCommand {
     func run() throws {
         let ctx = AppContext.make()
         defer { ctx.syncSetup() }
-        let manager = BottleManager(paths: ctx.paths, runner: ctx.runner)
         let effectiveLocale = jp ? "ja_JP.UTF-8" : locale
-        let config = try manager.create(
-            name: name, runtime: runtime, locale: effectiveLocale, renderer: .wined3d,
-            progress: { Console.print($0) }
+        let printer = RendererEventPrinter()
+        let config = try BottleOperations(paths: ctx.paths, runner: ctx.runner).create(
+            name: name, runtime: runtime, locale: effectiveLocale, renderer: renderer,
+            log: { Console.print($0) }, rendererEvents: { printer.handle($0) }
         )
-        Console.print(Console.paint("보틀 생성 완료: \(config.name)", .green))
-        if renderer == .dxvk {
-            try RendererCommand.switchRenderer(ctx: ctx, bottle: name, to: .dxvk, dxvkVersion: nil, restore: false)
-        }
+        if renderer == .dxvk { RendererCommand.printSummary(config) }
     }
 }
 
@@ -294,18 +291,15 @@ struct ResetCommand: ParsableCommand {
 
     func run() throws {
         let ctx = AppContext.make()
-        let manager = BottleManager(paths: ctx.paths, runner: ctx.runner)
-        let config = try manager.store.load(name)
+        _ = try BottleStore(paths: ctx.paths).load(name)
         guard try Console.confirm("보틀 \(name)의 prefix(설치한 게임 데이터 포함)를 휴지통으로 보내고 다시 만들까요?", assumeYes: yes) else {
             Console.print("취소했습니다.")
             return
         }
-        try manager.reset(name, progress: { Console.print($0) })
-        if config.renderer == .dxvk {
-            Console.print("렌더러가 dxvk라 DXVK DLL을 다시 복사합니다")
-            try RendererCommand.switchRenderer(ctx: ctx, bottle: name, to: .dxvk, dxvkVersion: config.dxvkVersion, restore: false, forceCopy: true)
-        }
-        Console.print(Console.paint("초기화 완료: \(name)", .green))
+        let printer = RendererEventPrinter()
+        try BottleOperations(paths: ctx.paths, runner: ctx.runner).reset(
+            name: name, log: { Console.print($0) }, rendererEvents: { printer.handle($0) }
+        )
     }
 }
 

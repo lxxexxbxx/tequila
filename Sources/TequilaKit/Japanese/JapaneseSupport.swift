@@ -80,6 +80,13 @@ public final class FontManager: Sendable {
         guard result.succeeded else {
             throw TequilaError.environment("레지스트리 가져오기 실패 (regedit 종료 코드 \(result.exitCode)): \(result.stderr.suffix(400))")
         }
+        // wineserver -w가 돌아온 뒤에도 user.reg가 1초쯤 늦게 써질 때가 있다. 바뀐 내용이 보일 때까지 잠깐(최대 5초) 기다린다
+        let userReg = resolved.prefix.appendingPathComponent("user.reg")
+        guard FileOps.exists(userReg) else { return }
+        for _ in 0..<50 {
+            if ((try? currentReplacements(bottle: name)) ?? [:]).isEmpty == remove { return }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
     }
 
     /// 현재 등록된 치환 목록. prefix의 user.reg를 직접 읽는다

@@ -14,7 +14,13 @@ struct TequilaApp: App {
                 .frame(minWidth: 860, minHeight: 540)
         }
         .commands {
-            CommandGroup(after: .newItem) {
+            CommandGroup(replacing: .newItem) {
+                Button("게임 추가…") { library.sheet = .addGame }
+                    .keyboardShortcut("n")
+                    .disabled(library.bottles.isEmpty)
+                Button("보틀 만들기…") { library.sheet = .createBottle }
+                    .keyboardShortcut("n", modifiers: [.command, .shift])
+                Divider()
                 Button("새로 고침") { library.reload() }
                     .keyboardShortcut("r")
             }
@@ -41,7 +47,6 @@ struct ContentView: View {
     @Environment(Library.self) private var library
     @Environment(\.scenePhase) private var scenePhase
     @State private var selection: SidebarItem?
-    @State private var showingAdd = false
     @State private var search = ""
 
     var body: some View {
@@ -56,7 +61,7 @@ struct ContentView: View {
                 }
                 Section("보틀") {
                     ForEach(library.bottles, id: \.name) { bottle in
-                        Label(bottle.name, systemImage: "shippingbox")
+                        Label(bottle.name, systemImage: library.isBusy(bottle.name) ? "hourglass" : "shippingbox")
                             .badge(library.games(in: bottle.name).count)
                             .tag(SidebarItem.bottle(bottle.name))
                     }
@@ -66,9 +71,14 @@ struct ContentView: View {
             .navigationSplitViewColumnWidth(min: 220, ideal: 260)
             .toolbar {
                 ToolbarItem {
-                    Button { showingAdd = true } label: { Label("게임 추가", systemImage: "plus") }
-                        .disabled(library.bottles.isEmpty)
-                        .help(library.bottles.isEmpty ? "먼저 보틀을 만드세요: tequila create <이름>" : "게임 추가")
+                    Menu {
+                        Button("게임 추가…") { library.sheet = .addGame }
+                            .disabled(library.bottles.isEmpty)
+                        Button("보틀 만들기…") { library.sheet = .createBottle }
+                    } label: {
+                        Label("추가", systemImage: "plus")
+                    }
+                    .help("게임 추가 / 보틀 만들기")
                 }
             }
         } detail: {
@@ -89,8 +99,11 @@ struct ContentView: View {
                 Placeholder()
             }
         }
-        .sheet(isPresented: $showingAdd) {
-            AddGameSheet { added in selection = .game(added.id) }
+        .sheet(item: $library.sheet) { sheet in
+            switch sheet {
+            case .addGame: AddGameSheet { added in selection = .game(added.id) }
+            case .createBottle: CreateBottleSheet { name in selection = .bottle(name) }
+            }
         }
         .alert("tequila", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
             Button("확인", role: .cancel) {}
@@ -137,6 +150,6 @@ struct GameRow: View {
 struct Placeholder: View {
     var body: some View {
         ContentUnavailableView("게임이나 보틀을 고르세요", systemImage: "wineglass",
-                               description: Text("왼쪽 목록에서 고르거나 + 로 게임을 추가하세요"))
+                               description: Text("왼쪽 목록에서 고르거나 + 로 게임 추가·보틀 만들기"))
     }
 }

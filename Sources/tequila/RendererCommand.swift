@@ -42,9 +42,13 @@ struct RendererCommand: ParsableCommand {
             bottle: bottle, to: renderer, dxvkVersion: dxvkVersion, restore: restore, forceCopy: forceCopy,
             events: { printer.handle($0) }
         )
+        printSummary(config)
+    }
+
+    static func printSummary(_ config: BottleConfig) {
         let overrides = RendererOverrides.overrides(for: config)
         let text = overrides.isEmpty ? "(없음)" : DllOverrides.serialize(overrides)
-        Console.print(Console.paint("\(bottle): 렌더러 \(config.renderer.rawValue)", .green) + "  오버라이드 \(text)")
+        Console.print(Console.paint("\(config.name): 렌더러 \(config.renderer.rawValue)", .green) + "  오버라이드 \(text)")
     }
 }
 
@@ -56,33 +60,19 @@ final class RendererEventPrinter: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         switch event {
-        case .usingInstalledDXVK(let c):
-            Console.print("DXVK \(c.version) 사용 (이미 받음)")
-        case .selectedDXVK(let tag, let asset):
-            Console.print("DXVK \(tag): \(asset.name) (\(FileOps.formatBytes(asset.size)))")
-        case .downloading(let received, let total):
-            let percent = total > 0 ? Int(received * 100 / total) : 0
-            if percent != lastPercent {
-                lastPercent = percent
-                Console.progress("다운로드 중 \(percent)%")
+        case .downloading:
+            if let fraction = event.fraction {
+                let percent = Int(fraction * 100)
+                if percent != lastPercent {
+                    lastPercent = percent
+                    Console.progress("다운로드 중 \(percent)%")
+                }
             }
         case .downloaded:
             Console.endProgress()
             Console.print("다운로드 완료")
-        case .verified(let sha, let checked):
-            Console.print(checked ? "sha256 일치: \(sha)" : "sha256 (API digest 없음, 기록만): \(sha)")
-        case .installedDXVK(let c):
-            Console.print("DXVK \(c.version) 준비 완료: x64 \(c.x64.joined(separator: ", ")) / x32 \(c.x32.joined(separator: ", "))")
-        case .foundMoltenVK(let url):
-            Console.print("MoltenVK: \(url.lastPathComponent) 확인")
-        case .backedUp(let path):
-            Console.print("  백업 \(path)")
-        case .copied(let path):
-            Console.print("  복사 \(path)")
-        case .restored(let path):
-            Console.print("  복원 \(path)")
-        case .overridesOnly:
-            Console.print("DLL 파일은 그대로 두고 오버라이드만 바꿉니다")
+        default:
+            if let message = event.message { Console.print(message) }
         }
     }
 }

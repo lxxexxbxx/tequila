@@ -2,17 +2,63 @@ import SwiftUI
 import TequilaKit
 import UniformTypeIdentifiers
 
+/// 로케일 고르기 목록. 목록에 없는 값(예: C.UTF-8)은 그대로 하나 더 보여 준다
+enum LocaleChoice {
+    static let presets: [(value: String?, label: String)] = [
+        (nil, "상속 (설정 안 함)"),
+        ("ja_JP.UTF-8", "일본어 (ja_JP.UTF-8)"),
+        ("ko_KR.UTF-8", "한국어 (ko_KR.UTF-8)"),
+        ("en_US.UTF-8", "영어 (en_US.UTF-8)"),
+        ("zh_CN.UTF-8", "중국어 간체 (zh_CN.UTF-8)"),
+        ("zh_TW.UTF-8", "중국어 번체 (zh_TW.UTF-8)"),
+    ]
+
+    static func options(including current: String?) -> [(value: String?, label: String)] {
+        if presets.contains(where: { $0.value == current }) { return presets }
+        return presets + [(current, current ?? "")]
+    }
+}
+
 struct BottleDetailView: View {
     @Environment(Library.self) private var library
     let bottle: BottleConfig
     @State private var usage: Int64?
+    @State private var fontsEnabled: Bool?
+    @State private var confirmReset = false
+    @State private var confirmDelete = false
 
     var body: some View {
+        let busy = library.busy[bottle.name]
+        let locked = library.isBusy(bottle.name) || library.hasRunningGames(bottle.name)
         Form {
-            Section {
-                LabeledContent("런타임", value: bottle.runtime ?? "기본 런타임")
-                LabeledContent("렌더러", value: bottle.renderer == .dxvk ? "DXVK \(bottle.dxvkVersion ?? "")" : "wined3d")
-                LabeledContent("로케일", value: bottle.locale ?? "-")
+            if let busy { BusySection(bottle: bottle.name, task: busy) }
+
+            Section("설정") {
+                Picker("런타임", selection: Binding(get: { bottle.runtime }, set: { library.setRuntime(bottle.name, $0) })) {
+                    Text("기본 (\(library.defaultRuntimeID ?? "없음"))").tag(String?.none)
+                    ForEach(library.runtimes, id: \.id) { Text($0.id).tag(Optional($0.id)) }
+                    if let r = bottle.runtime, !library.runtimes.contains(where: { $0.id == r }) {
+                        Text("\(r) (설치 안 됨)").tag(Optional(r))
+                    }
+                }
+                Picker("렌더러", selection: Binding(get: { bottle.renderer }, set: { library.switchRenderer(bottle.name, to: $0) })) {
+                    Text("wined3d — DX9 이하, 2D 게임").tag(Renderer.wined3d)
+                    Text("DXVK — DX10/11 (Unity, Unreal 등)").tag(Renderer.dxvk)
+                }
+                if bottle.renderer == .dxvk, let v = bottle.dxvkVersion {
+                    LabeledContent("DXVK 버전", value: v)
+                }
+                Picker("언어 (LANG)", selection: Binding(get: { bottle.locale }, set: { library.setLocale(bottle.name, $0) })) {
+                    ForEach(LocaleChoice.options(including: bottle.locale), id: \.label) { Text($0.label).tag($0.value) }
+                }
+                Toggle(isOn: Binding(get: { fontsEnabled ?? false }, set: { on in
+                    fontsEnabled = on
+                    library.setJapaneseFonts(bottle.name, enabled: on)
+                })) {
+                    Text("일본어 폰트 치환")
+                    Text("MS 고딕·명조 등을 macOS 히라기노로 바꿔 글자가 □로 나오지 않게 합니다").font(.caption)
+                }
+                .disabled(fontsEnabled == nil)
                 LabeledContent("디스크 사용량") {
                     if let usage {
                         Text(ByteCountFormatter.string(fromByteCount: usage, countStyle: .file))
@@ -21,6 +67,11 @@ struct BottleDetailView: View {
                     }
                 }
                 LabeledContent("만든 날", value: bottle.createdAt.formatted(date: .abbreviated, time: .omitted))
+            }
+            .disabled(locked)
+
+            if library.hasRunningGames(bottle.name) {
+                Text("이 보틀에서 게임이 실행 중이라 설정을 바꿀 수 없습니다").font(.caption).foregroundStyle(.secondary)
             }
             if !bottle.env.isEmpty {
                 Section("환경변수") {
@@ -53,11 +104,148 @@ struct BottleDetailView: View {
                     Button("모두 종료", role: .destructive) { library.killBottle(bottle.name) }
                         .help("이 보틀의 wineserver -k")
                 }
+                .disabled(library.isBusy(bottle.name))
+            }
+            Section("관리") {
+                HStack {
+                    Button("prefix 초기화…") { confirmReset = true }
+                    Spacer()
+                    Button("보틀 삭제…", role: .destructive) { confirmDelete = true }
+                }
+                .disabled(locked)
             }
         }
         .formStyle(.grouped)
         .navigationTitle(bottle.name)
         .task { usage = await library.diskUsage(bottle.name) }
+        .task(id: library.isBusy(bottle.name)) { fontsEnabled = await library.japaneseFontsEnabled(bottle.name) }
+        .confirmationDialog("\(bottle.name)의 prefix를 다시 만들까요?", isPresented: $confirmReset) {
+            Button("초기화", role: .destructive) { library.resetBottle(bottle.name) }
+        } message: {
+            Text("prefix(drive_c에 설치한 프로그램 포함)를 휴지통으로 보내고 새로 만듭니다. 보틀 설정, ~/games의 세이브, DXVK·폰트 치환은 다시 적용됩니다.")
+        }
+        .confirmationDialog("\(bottle.name) 보틀을 휴지통으로 보낼까요?", isPresented: $confirmDelete) {
+            let users = library.games(in: bottle.name)
+            if users.isEmpty {
+                Button("휴지통으로", role: .destructive) { library.deleteBottle(bottle.name, removeGames: false) }
+            } else {
+                Button("보틀과 게임 등록 \(users.count)개 지우기", role: .destructive) { library.deleteBottle(bottle.name, removeGames: true) }
+                Button("보틀만 지우기") { library.deleteBottle(bottle.name, removeGames: false) }
+            }
+        } message: {
+            Text("게임 파일과 ~/games/saves의 세이브는 그대로 둡니다. 같은 이름으로 다시 만들면 세이브가 연결됩니다.")
+        }
+    }
+}
+
+/// 진행 중이거나 실패한 보틀 작업
+struct BusySection: View {
+    @Environment(Library.self) private var library
+    let bottle: String
+    let task: BusyTask
+
+    var body: some View {
+        Section {
+            HStack {
+                if task.failure == nil {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                }
+                Text(task.failure == nil ? task.title : "\(task.title) 실패").bold()
+                Spacer()
+                if task.finished { Button("닫기") { library.dismissTask(bottle) } }
+            }
+            if let fraction = task.fraction {
+                ProgressView(value: fraction) { Text("다운로드 \(Int(fraction * 100))%").font(.caption) }
+            }
+            if let failure = task.failure {
+                Text(failure).foregroundStyle(.orange).textSelection(.enabled)
+            }
+            if !task.lines.isEmpty {
+                Text(task.lines.suffix(6).joined(separator: "\n"))
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(6)
+                    .textSelection(.enabled)
+            }
+        }
+    }
+}
+
+struct CreateBottleSheet: View {
+    @Environment(Library.self) private var library
+    @Environment(\.dismiss) private var dismiss
+    let onCreated: (String) -> Void
+
+    @State private var name = ""
+    @State private var runtime: String?
+    @State private var locale: String? = "ja_JP.UTF-8"
+    @State private var renderer: Renderer = .wined3d
+    @State private var japaneseFonts = true
+    @State private var started: String?
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("보틀 만들기").font(.title3.bold()).padding([.top, .horizontal], 20)
+            Form {
+                TextField("이름", text: $name, prompt: Text("예: jp, unity, steam"))
+                    .disabled(started != nil)
+                Text("소문자, 숫자, _, - 만 (최대 32자)").font(.caption).foregroundStyle(.secondary)
+                Picker("런타임", selection: $runtime) {
+                    Text("기본 (\(library.defaultRuntimeID ?? "없음"))").tag(String?.none)
+                    ForEach(library.runtimes, id: \.id) { Text($0.id).tag(Optional($0.id)) }
+                }
+                Picker("언어 (LANG)", selection: $locale) {
+                    ForEach(LocaleChoice.presets, id: \.label) { Text($0.label).tag($0.value) }
+                }
+                Picker("렌더러", selection: $renderer) {
+                    Text("wined3d — DX9 이하, 2D 게임").tag(Renderer.wined3d)
+                    Text("DXVK — DX10/11 (Unity, Unreal 등)").tag(Renderer.dxvk)
+                }
+                Toggle("일본어 폰트 치환", isOn: $japaneseFonts)
+                if let started, let task = library.busy[started] {
+                    BusySection(bottle: started, task: task)
+                }
+                if let error { Text(error).foregroundStyle(.red).font(.callout) }
+            }
+            .formStyle(.grouped)
+            .disabled(started != nil && library.isBusy(started!))
+            HStack {
+                if library.runtimes.isEmpty {
+                    Text("설치된 Wine 런타임이 없습니다: tequila runtime install").font(.caption).foregroundStyle(.orange)
+                }
+                Spacer()
+                Button(started == nil ? "취소" : "닫기") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                    .disabled(started.map { library.isBusy($0) } ?? false)
+                if started == nil || library.busy[started!]?.failure != nil {
+                    Button("만들기", action: create).keyboardShortcut(.defaultAction)
+                        .disabled(name.isEmpty || library.runtimes.isEmpty)
+                }
+            }
+            .padding(20)
+        }
+        .frame(width: 540)
+        .onChange(of: locale) { _, value in japaneseFonts = value == "ja_JP.UTF-8" }
+    }
+
+    private func create() {
+        error = nil
+        let bottle = name.trimmingCharacters(in: .whitespaces)
+        if let started { library.dismissTask(started) }
+        do {
+            try library.createBottle(name: bottle, runtime: runtime, locale: locale, renderer: renderer, japaneseFonts: japaneseFonts) { ok in
+                if ok {
+                    onCreated(bottle)
+                    dismiss()
+                }
+            }
+            started = bottle
+        } catch {
+            self.error = (error as? TequilaError)?.message ?? error.localizedDescription
+        }
     }
 }
 

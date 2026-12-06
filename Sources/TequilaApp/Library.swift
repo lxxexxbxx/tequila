@@ -11,6 +11,11 @@ struct RunningGame: Identifiable {
     var stopping = false
 }
 
+enum AppSheet: String, Identifiable {
+    case addGame, createBottle
+    var id: String { rawValue }
+}
+
 /// 끝난 실행의 결과 (상세 화면에 보여 준다)
 struct FinishedRun {
     let exitCode: Int32
@@ -28,7 +33,13 @@ final class Library {
     private(set) var bottles: [BottleConfig] = []
     private(set) var running: [String: RunningGame] = [:]
     private(set) var lastRun: [String: FinishedRun] = [:]
+    private(set) var runtimes: [RuntimeInfo] = []
+    private(set) var defaultRuntimeID: String?
+    /// 보틀 이름 → 진행 중이거나 실패한 작업
+    var busy: [String: BusyTask] = [:]
     var errorMessage: String?
+    /// 열려 있는 시트 (메뉴 막대 명령에서도 연다)
+    var sheet: AppSheet?
 
     init() {
         paths = Paths.resolve()
@@ -47,6 +58,9 @@ final class Library {
             report(error)
         }
         bottles = BottleStore(paths: paths).all().sorted { $0.name < $1.name }
+        let store = RuntimeStore(paths: paths)
+        runtimes = store.installed().sorted { $0.id < $1.id }
+        defaultRuntimeID = store.defaultRuntimeID()
     }
 
     func game(_ id: String) -> GameProfile? { games.first { $0.id == id } }
@@ -58,7 +72,7 @@ final class Library {
     }
 
     /// CLI처럼 설정이 바뀌면 tequila-setup.json을 갱신한다 (켜져 있을 때만)
-    private func syncSetup() {
+    func syncSetup() {
         try? SetupManager(paths: paths, runner: runner).autoExportIfEnabled()
     }
 

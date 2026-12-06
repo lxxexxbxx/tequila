@@ -428,4 +428,30 @@ struct WineLauncherTests {
         #expect(fake.requests[1].executable.hasSuffix("/wineserver"))
         #expect(try BottleStore(paths: home.paths).load("new").locale == "ja_JP.UTF-8")
     }
+
+    @Test func operationsCreateAddsJapaneseFonts() throws {
+        let home = try Self.makeHome()
+        let fake = FakeProcessRunner()
+        let paths = home.paths
+        fake.responder = { req in
+            if req.arguments == ["wineboot", "--init"] {
+                try? FileManager.default.createDirectory(at: paths.prefixDir("jp2").appendingPathComponent("drive_c/windows/system32"), withIntermediateDirectories: true)
+            }
+            return nil
+        }
+        let lines = LockedLines()
+        let config = try BottleOperations(paths: home.paths, runner: fake).create(
+            name: "jp2", runtime: nil, locale: "ja_JP.UTF-8", renderer: .wined3d, japaneseFonts: true, log: { lines.append($0) }
+        )
+        #expect(config.renderer == .wined3d)
+        #expect(fake.requests.map { $0.arguments.first ?? "" } == ["wineboot", "-w", "regedit", "-w"])
+        #expect(lines.all.contains("보틀 생성 완료: jp2"))
+    }
+}
+
+final class LockedLines: @unchecked Sendable {
+    private let lock = NSLock()
+    private var lines: [String] = []
+    func append(_ s: String) { lock.lock(); lines.append(s); lock.unlock() }
+    var all: [String] { lock.lock(); defer { lock.unlock() }; return lines }
 }
