@@ -87,6 +87,24 @@ git clone <이 레포> && cd tequila
    - 구글 드라이브가 바꾼 파일 이름(`'` → `_` 등)도 찾는다
    - 보틀에 이미 있는 레지스트리 키(맥에서 플레이한 기록일 수 있음)는 건드리지 않는다. `--update`면 윈도우 것으로 덮어쓴다
 
+### RPG Maker MV/MZ 등 NW.js 게임: 맥용 NW.js로 실행
+
+윈도우판 RPG Maker MV/MZ 게임에 들어 있는 32비트 NW.js는 Wine에서 시작하자마자 죽는다. 게임 본체(`www/`)는 HTML5라서
+맥용 NW.js로 게임 폴더를 열면 Wine 없이 그대로 돌아간다 (더 빠르고, 세이브도 게임 폴더 안 `www/save` 그대로).
+
+```sh
+tequila nwjs install                 # nwjs.io 공식 맥 빌드 (체크섬 확인). init이 필요하면 알아서 설치
+tequila game launcher <id> nwjs      # 이미 등록한 게임 바꾸기 (wine으로 되돌리기도 가능)
+```
+
+exe 옆에 `nw.dll`과 `package.json`이 있으면 `import`·`game add`가 자동으로 NW.js 실행으로 등록한다.
+`package.json`의 `name`이 비어 있으면(MV 게임에 흔함) 새 NW.js가 거부하므로, 게임 폴더는 그대로 두고
+`nwjs-games/<id>/app`에 이름을 채운 `package.json`과 게임 파일 링크를 만들어 연다.
+
+Electron 게임(예: `resources/app.asar`)은 Wine으로 실행하되, 창이 빈 화면이면 실행 인자로
+`--disable-gpu --disable-direct-composition --disable-gpu-compositing --in-process-gpu --no-sandbox`를 준다
+(`tequila game add ... -- <인자>`).
+
 ## 빠른 시작
 
 ```sh
@@ -125,7 +143,8 @@ tequila renderer jp wined3d          # 오버라이드만 b로 되돌림 (--rest
 | `kill <name>` / `kill --all` | `wineserver -k` |
 | `shell <name>` | 합성 환경 + 런타임 bin이 PATH에 들어간 셸 |
 | `renderer <name> wined3d\|dxvk [--dxvk-version] [--restore]` | 렌더러 전환 |
-| `game add\|list\|remove`, `play <id>` | 게임 프로필 |
+| `game add\|list\|remove\|launcher`, `play <id>` | 게임 프로필. `launcher <id> wine\|nwjs`로 실행 방식 전환 |
+| `nwjs install [버전]\|list` | 맥용 NW.js (RPG Maker MV/MZ 등) |
 | `saves <name> [--open]` | 세이브 폴더 연결 확인과 레지스트리 세이브 동기화 |
 | `fonts <name> --jp \| --remove \| --show` | 일본어 폰트 치환 |
 | `extract <archive> [--to] [--encoding cp932]` | 압축 해제 (`--to` 생략 시 `~/games/<압축 파일 이름>`) |
@@ -144,6 +163,8 @@ tequila renderer jp wined3d          # 오버라이드만 b로 되돌림 (--rest
 settings.json  games.json
 runtimes/<flavor>-<version>/{runtime.json, Wine Staging.app}
 components/dxvk/<version>/{component.json, x64/, x32/}
+components/nwjs/<version>/nwjs.app
+nwjs-games/<id>/{app/, profile/}   NW.js 게임 래퍼와 사용자 데이터
 bottles/<name>/{bottle.json, prefix/, logs/}
 cache/downloads/  cache/tmp/
 ```

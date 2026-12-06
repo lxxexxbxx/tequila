@@ -87,6 +87,25 @@ public enum LogWriter {
         return url
     }
 
+    /// Wine을 거치지 않는 실행(맥용 NW.js 등)의 로그
+    public static func createNative(in directory: URL, exeName: String, command: [String], runner: String, workingDirectory: String?, start: Date) throws -> URL {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var url = directory.appendingPathComponent(fileName(date: start, exeName: exeName))
+        var n = 2
+        while FileOps.exists(url) {
+            url = directory.appendingPathComponent("\(timestamp(start))-\(sanitize(exeName))-\(n).log")
+            n += 1
+        }
+        var text = "# tequila 실행 로그\n"
+        text += "명령: \(command.map(quote).joined(separator: " "))\n"
+        text += "실행: \(runner)\n"
+        if let wd = workingDirectory { text += "작업 디렉터리: \(wd)\n" }
+        text += "시작: \(isoTime(start))\n"
+        text += "----- 출력 -----\n"
+        try Data(text.utf8).write(to: url)
+        return url
+    }
+
     public static func appendFooter(to url: URL, end: Date, exitCode: Int32) {
         let text = "----- 종료 -----\n종료: \(isoTime(end))\n종료 코드: \(exitCode)\n"
         append(text, to: url)

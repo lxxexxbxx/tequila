@@ -6,7 +6,7 @@ struct GameCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "game",
         abstract: "게임 프로필 관리 (games.json)",
-        subcommands: [Add.self, List.self, Remove.self]
+        subcommands: [Add.self, List.self, Remove.self, Launcher.self]
     )
 
     struct Add: ParsableCommand {
@@ -33,6 +33,9 @@ struct GameCommand: ParsableCommand {
         @Option(name: .customLong("dll"), help: "게임 전용 DLL 오버라이드 이름=모드 (여러 번 가능)")
         var dll: [String] = []
 
+        @Option(help: "실행 방식: wine 또는 nwjs (맥용 NW.js). 생략하면 exe 옆에 nw.dll·package.json이 있을 때 nwjs")
+        var launcher: GameLauncher?
+
         @Argument(parsing: .postTerminator, help: "게임에 넘길 인자 (-- 뒤)")
         var args: [String] = []
 
@@ -47,13 +50,15 @@ struct GameCommand: ParsableCommand {
                 let (name, mode) = try DllOverrides.parseAssignment(item)
                 overrides[name] = mode
             }
+            let chosen = launcher ?? (NWJSApp.appDirectory(forExe: target.path) != nil ? .nwjs : .wine)
             let profile = GameProfile(
                 id: id, title: title, bottle: bottle, exe: target.path, args: args,
-                env: try EnvironmentKey.parseAssignments(env), dllOverrides: overrides
+                env: try EnvironmentKey.parseAssignments(env), dllOverrides: overrides, launcher: chosen
             )
             try GameStore(paths: ctx.paths).add(profile)
             let home = ctx.paths.userHome.path
             Console.print("등록했습니다: \(id) → \(bottle) : \(HomePath.abbreviate(target.path, home: home))")
+            if chosen == .nwjs { LauncherCommand.explainNWJS(ctx) }
             if target.path.hasPrefix("/"), !target.path.hasPrefix(ctx.paths.gamesDir.path + "/") {
                 Console.warning("게임 폴더(\(HomePath.abbreviate(ctx.paths.gamesDir.path, home: home))) 밖의 경로입니다. 다른 기기에서도 쓰려면 게임 폴더 아래로 옮기는 것을 권장합니다.")
             }
@@ -83,6 +88,32 @@ struct GameCommand: ParsableCommand {
                 ]
             }
             Console.table(["ID", "제목", "보틀", "마지막 실행", "실행 파일"], rows)
+        }
+    }
+
+    struct Launcher: ParsableCommand {
+        static let configuration = CommandConfiguration(
+            abstract: "게임 실행 방식 바꾸기: wine(보틀의 Wine) 또는 nwjs(맥용 NW.js)"
+        )
+
+        @Argument(help: "게임 id")
+        var id: String
+
+        @Argument(help: "wine 또는 nwjs")
+        var launcher: GameLauncher
+
+        func run() throws {
+            let ctx = AppContext.make()
+            defer { ctx.syncSetup() }
+            let store = GameStore(paths: ctx.paths)
+            var game = try store.get(id)
+            if launcher == .nwjs, NWJSApp.appDirectory(forExe: HomePath.expand(game.exe, home: ctx.paths.userHome.path)) == nil {
+                throw TequilaError.user("NW.js 게임 폴더가 아닙니다 (exe 옆에 nw.dll, package.json 필요): \(game.exe)")
+            }
+            game.launcher = launcher
+            try store.update(game)
+            Console.print("\(id): \(launcher == .nwjs ? "맥용 NW.js로 실행" : "Wine으로 실행")")
+            if launcher == .nwjs { LauncherCommand.explainNWJS(ctx) }
         }
     }
 
@@ -128,6 +159,14 @@ struct PlayCommand: ParsableCommand {
         let ctx = AppContext.make()
         let store = GameStore(paths: ctx.paths)
         var game = try store.get(id)
+        if game.launcher == .nwjs {
+            Console.print("\(game.displayTitle) (맥용 NW.js)")
+            let code = try NWJSFlow.execute(ctx: ctx, game: game, extraEnv: try EnvironmentKey.parseAssignments(env), detach: detach, verbose: verbose)
+            game.lastPlayedAt = Date()
+            try store.update(game)
+            if code != 0 { throw ExitCode(code) }
+            return
+        }
         Console.print("\(game.displayTitle) (\(game.bottle))")
         let options = LaunchOptions(
             bottle: game.bottle, command: .executable(game.exe), arguments: game.args,
@@ -137,5 +176,15 @@ struct PlayCommand: ParsableCommand {
         game.lastPlayedAt = Date()
         try store.update(game)
         if code != 0 { throw ExitCode(code) }
+    }
+}
+
+enum LauncherCommand {
+    /// NW.js가 아직 없으면 설치 방법을 알린다
+    static func explainNWJS(_ ctx: AppContext) {
+        Console.print(Console.paint("  맥용 NW.js로 실행합니다 (Wine 없이). 세이브는 게임 폴더 안 그대로", .dim))
+        if NWJSManager(paths: ctx.paths, runner: ctx.runner).installedVersions().isEmpty {
+            Console.warning("맥용 NW.js가 아직 없습니다: tequila nwjs install")
+        }
     }
 }

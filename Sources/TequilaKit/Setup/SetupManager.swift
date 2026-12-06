@@ -75,8 +75,10 @@ public struct SetupFile: Codable, Equatable, Sendable {
         public var args: [String]
         public var env: [String: String]
         public var dllOverrides: [String: String]
+        public var launcher: GameLauncher
 
-        public init(id: String, title: String? = nil, bottle: String, exe: String, args: [String] = [], env: [String: String] = [:], dllOverrides: [String: String] = [:]) {
+        public init(id: String, title: String? = nil, bottle: String, exe: String, args: [String] = [], env: [String: String] = [:], dllOverrides: [String: String] = [:], launcher: GameLauncher = .wine) {
+            self.launcher = launcher
             self.id = id
             self.title = title
             self.bottle = bottle
@@ -86,7 +88,7 @@ public struct SetupFile: Codable, Equatable, Sendable {
             self.dllOverrides = dllOverrides
         }
 
-        enum CodingKeys: String, CodingKey { case id, title, bottle, exe, args, env, dllOverrides }
+        enum CodingKeys: String, CodingKey { case id, title, bottle, exe, args, env, dllOverrides, launcher }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -97,6 +99,7 @@ public struct SetupFile: Codable, Equatable, Sendable {
             args = try c.decodeIfPresent([String].self, forKey: .args) ?? []
             env = try c.decodeIfPresent([String: String].self, forKey: .env) ?? [:]
             dllOverrides = try c.decodeIfPresent([String: String].self, forKey: .dllOverrides) ?? [:]
+            launcher = try c.decodeIfPresent(GameLauncher.self, forKey: .launcher) ?? .wine
         }
 
         public func encode(to encoder: Encoder) throws {
@@ -108,6 +111,7 @@ public struct SetupFile: Codable, Equatable, Sendable {
             try c.encode(args, forKey: .args)
             try c.encode(env, forKey: .env)
             try c.encode(dllOverrides, forKey: .dllOverrides)
+            if launcher != .wine { try c.encode(launcher, forKey: .launcher) }
         }
     }
 
@@ -220,7 +224,7 @@ public final class SetupManager: Sendable {
         let games = try GameStore(paths: paths).all().map { g in
             SetupFile.GameSetup(
                 id: g.id, title: g.title, bottle: g.bottle, exe: HomePath.abbreviate(g.exe, home: home),
-                args: g.args, env: g.env, dllOverrides: g.dllOverrides
+                args: g.args, env: g.env, dllOverrides: g.dllOverrides, launcher: g.launcher
             )
         }
         return SetupFile(
@@ -277,6 +281,8 @@ public final class SetupManager: Sendable {
         public var restoredRegistry: [String] = []
         /// 이 기기에 실행 파일이 없는 게임
         public var missingGameFiles: [String] = []
+        /// 새로 설치한 맥용 NW.js 버전
+        public var installedNWJS: String?
     }
 
     /// 설정 파일 내용을 이 기기에 적용한다. 이미 있는 것은 건너뛰거나 설정만 맞춘다 (여러 번 실행해도 안전).
@@ -390,12 +396,13 @@ public final class SetupManager: Sendable {
                 p.args = g.args
                 p.env = g.env
                 p.dllOverrides = g.dllOverrides
+                p.launcher = g.launcher
                 if before != p {
                     profiles[idx] = p
                     report.updatedGames.append(g.id)
                 }
             } else {
-                profiles.append(GameProfile(id: g.id, title: g.title, bottle: g.bottle, exe: g.exe, args: g.args, env: g.env, dllOverrides: g.dllOverrides))
+                profiles.append(GameProfile(id: g.id, title: g.title, bottle: g.bottle, exe: g.exe, args: g.args, env: g.env, dllOverrides: g.dllOverrides, launcher: g.launcher))
                 report.addedGames.append(g.id)
             }
             if !ExecutableTarget.isWindowsPath(g.exe) && !FileOps.exists(URL(fileURLWithPath: HomePath.expand(g.exe, home: home))) {
@@ -404,6 +411,19 @@ public final class SetupManager: Sendable {
             }
         }
         try games.save(profiles)
+
+        // 4. 맥용 NW.js (NW.js로 실행하는 게임이 있을 때만)
+        if profiles.contains(where: { $0.launcher == .nwjs }) {
+            let nwjs = NWJSManager(paths: paths, runner: runner)
+            if nwjs.installedVersions().isEmpty {
+                observer.log("NW.js로 실행하는 게임이 있어 맥용 NW.js를 설치합니다")
+                do {
+                    report.installedNWJS = try nwjs.install(version: nil, log: observer.log)
+                } catch {
+                    observer.warning("맥용 NW.js 설치 실패: \(error.localizedDescription) — 나중에 `tequila nwjs install`")
+                }
+            }
+        }
         return report
     }
 }

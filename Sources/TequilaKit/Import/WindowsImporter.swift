@@ -54,6 +54,8 @@ public struct WindowsImporter: Sendable {
         public var gameID: String?
         public var exe: String?
         public var alreadyRegistered = false
+        /// 새로 등록한 게임의 실행 방식 (NW.js 게임이면 맥용 NW.js)
+        public var launcher: GameLauncher = .wine
         public var warnings: [String] = []
     }
 
@@ -277,10 +279,13 @@ public struct WindowsImporter: Sendable {
         }
         let id = Identifier.unique(from: names, taken: Set(profiles.map(\.id)))
         let exe = result.gameDir.appendingPathComponent(chosen.relativePath).path
-        try games.add(GameProfile(id: id, title: game.displayTitle, bottle: config.name, exe: exe))
+        // NW.js 게임(RPG Maker MV/MZ 등)은 윈도우판 32비트 NW.js가 Wine에서 죽으므로 맥용 NW.js로 실행한다
+        let launcher: GameLauncher = NWJSApp.appDirectory(forExe: exe) != nil ? .nwjs : .wine
+        try games.add(GameProfile(id: id, title: game.displayTitle, bottle: config.name, exe: exe, launcher: launcher))
         result.gameID = id
         result.exe = HomePath.abbreviate(exe, home: home)
-        if game.engine == "unity" || game.engine == "unreal", config.renderer != .dxvk {
+        result.launcher = launcher
+        if launcher == .wine, game.engine == "unity" || game.engine == "unreal", config.renderer != .dxvk {
             result.warnings.append("\(game.engine!) 게임은 대개 DirectX 11 이상이라 DXVK가 필요합니다: tequila renderer \(config.name) dxvk")
         }
     }

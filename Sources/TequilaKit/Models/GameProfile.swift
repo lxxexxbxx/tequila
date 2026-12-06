@@ -1,5 +1,13 @@
 import Foundation
 
+/// 게임을 무엇으로 실행할지
+public enum GameLauncher: String, Codable, Sendable, CaseIterable {
+    /// 보틀의 Wine으로 exe 실행
+    case wine
+    /// 맥용 NW.js로 게임 폴더(package.json) 실행. Wine을 거치지 않는다 (RPG Maker MV/MZ 등)
+    case nwjs
+}
+
 /// games.json의 항목 하나.
 public struct GameProfile: Codable, Equatable, Sendable {
     public var id: String
@@ -10,6 +18,7 @@ public struct GameProfile: Codable, Equatable, Sendable {
     public var args: [String]
     public var env: [String: String]
     public var dllOverrides: [String: String]
+    public var launcher: GameLauncher
     public var lastPlayedAt: Date?
 
     public init(
@@ -20,6 +29,7 @@ public struct GameProfile: Codable, Equatable, Sendable {
         args: [String] = [],
         env: [String: String] = [:],
         dllOverrides: [String: String] = [:],
+        launcher: GameLauncher = .wine,
         lastPlayedAt: Date? = nil
     ) {
         self.id = id
@@ -29,11 +39,12 @@ public struct GameProfile: Codable, Equatable, Sendable {
         self.args = args
         self.env = env
         self.dllOverrides = dllOverrides
+        self.launcher = launcher
         self.lastPlayedAt = lastPlayedAt
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, title, bottle, exe, args, env, dllOverrides, lastPlayedAt
+        case id, title, bottle, exe, args, env, dllOverrides, launcher, lastPlayedAt
     }
 
     public init(from decoder: Decoder) throws {
@@ -45,6 +56,7 @@ public struct GameProfile: Codable, Equatable, Sendable {
         args = try c.decodeIfPresent([String].self, forKey: .args) ?? []
         env = try c.decodeIfPresent([String: String].self, forKey: .env) ?? [:]
         dllOverrides = try c.decodeIfPresent([String: String].self, forKey: .dllOverrides) ?? [:]
+        launcher = try c.decodeIfPresent(GameLauncher.self, forKey: .launcher) ?? .wine
         lastPlayedAt = try c.decodeIfPresent(Date.self, forKey: .lastPlayedAt)
     }
 
@@ -57,6 +69,7 @@ public struct GameProfile: Codable, Equatable, Sendable {
         try c.encode(args, forKey: .args)
         try c.encode(env, forKey: .env)
         try c.encode(dllOverrides, forKey: .dllOverrides)
+        try c.encode(launcher, forKey: .launcher)
         try c.encode(lastPlayedAt, forKey: .lastPlayedAt)
     }
 

@@ -113,6 +113,7 @@ struct ImportCommand: ParsableCommand {
             if !parts.isEmpty { Console.print("  " + parts.joined(separator: ", ")) }
             if let id = game.gameID {
                 Console.print("  \(game.alreadyRegistered ? "이미 등록됨" : "등록"): \(id) → \(game.exe ?? "")")
+                if !game.alreadyRegistered, game.launcher == .nwjs { LauncherCommand.explainNWJS(ctx) }
                 Console.print(Console.paint("  실행: tequila play \(id)", .dim))
             }
             for w in game.warnings { Console.warning(w) }

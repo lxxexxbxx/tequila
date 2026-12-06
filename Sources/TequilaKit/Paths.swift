@@ -70,6 +70,11 @@ public struct Paths: Sendable, Equatable {
 
     public var componentsDir: URL { home.appendingPathComponent("components", isDirectory: true) }
     public var dxvkRoot: URL { componentsDir.appendingPathComponent("dxvk", isDirectory: true) }
+    /// 맥용 NW.js (components/nwjs/<버전>/nwjs.app). RPG Maker MV/MZ 등 NW.js 게임을 Wine 없이 실행한다
+    public var nwjsRoot: URL { componentsDir.appendingPathComponent("nwjs", isDirectory: true) }
+    public func nwjsDir(_ version: String) -> URL { nwjsRoot.appendingPathComponent(version, isDirectory: true) }
+    /// NW.js 게임별 작업 폴더 (이름을 고친 package.json 래퍼, 사용자 데이터)
+    public func nwjsGameDir(_ id: String) -> URL { home.appendingPathComponent("nwjs-games", isDirectory: true).appendingPathComponent(id, isDirectory: true) }
     public func dxvkDir(_ version: String) -> URL { dxvkRoot.appendingPathComponent(version, isDirectory: true) }
 
     // MARK: 보틀
