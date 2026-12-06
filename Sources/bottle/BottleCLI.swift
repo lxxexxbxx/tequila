@@ -13,6 +13,20 @@ struct BottleCLI: ParsableCommand {
         """,
         subcommands: [
             RuntimeCommand.self,
+            CreateCommand.self,
+            ListCommand.self,
+            InfoCommand.self,
+            SetCommand.self,
+            EnvCommand.self,
+            DllCommand.self,
+            ResetCommand.self,
+            DeleteCommand.self,
+            OpenCommand.self,
+            RunCommand.self,
+            ToolCommand.self,
+            KillCommand.self,
+            ShellCommand.self,
+            RendererCommand.self,
             DoctorCommand.self,
         ]
     )

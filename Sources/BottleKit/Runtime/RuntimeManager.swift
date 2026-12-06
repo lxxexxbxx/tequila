@@ -173,7 +173,7 @@ public final class RuntimeManager: RuntimeSource, Sendable {
         let sha = try FileOps.sha256(of: archive)
         if let expected = asset.sha256 {
             guard expected == sha else {
-                try? FileOps.trash(archive)
+                _ = try? FileOps.trash(archive)
                 throw BottleError.environment("sha256 불일치로 설치를 중단합니다 (기대 \(expected), 실제 \(sha)). 받은 파일은 휴지통으로 옮겼습니다")
             }
         }
