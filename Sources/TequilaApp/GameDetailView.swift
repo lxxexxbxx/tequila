@@ -72,21 +72,13 @@ struct GameDetailView: View {
                     }
                 }
                 LabeledContent("실행 파일") {
-                    Text(game.exe).lineLimit(2).truncationMode(.middle).textSelection(.enabled)
-                }
-                if !game.args.isEmpty {
-                    LabeledContent("실행 인자") { Text(game.args.joined(separator: " ")).textSelection(.enabled) }
-                }
-                if !game.env.isEmpty {
-                    LabeledContent("환경변수") {
-                        Text(game.env.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: "\n"))
-                            .textSelection(.enabled)
+                    HStack {
+                        Text(game.exe).lineLimit(2).truncationMode(.middle).textSelection(.enabled)
+                        Button("바꾸기…", action: chooseExe)
                     }
                 }
-                if !game.dllOverrides.isEmpty {
-                    LabeledContent("DLL") {
-                        Text(game.dllOverrides.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ", "))
-                    }
+                ArgumentsField(args: game.args) { args in
+                    edit { $0.args = args }
                 }
                 HStack {
                     if let folder = library.gameFolder(game) {
@@ -94,6 +86,23 @@ struct GameDetailView: View {
                     }
                     Spacer()
                     Button("등록 해제…", role: .destructive) { confirmRemove = true }
+                }
+            }
+
+            Section {
+                EnvEditor(env: game.env) { env in edit { $0.env = env } }
+            } header: {
+                Text("게임 환경변수")
+            } footer: {
+                Text("보틀 환경변수보다 우선합니다.").font(.caption).foregroundStyle(.secondary)
+            }
+            if game.launcher == .wine {
+                Section {
+                    DllEditor(overrides: game.dllOverrides) { dlls in edit { $0.dllOverrides = dlls } }
+                } header: {
+                    Text("게임 DLL 오버라이드")
+                } footer: {
+                    Text("보틀·렌더러 설정보다 우선합니다. 게임 폴더에 넣은 DLL(모드 등)을 쓰려면 n,b로 정하세요.").font(.caption).foregroundStyle(.secondary)
                 }
             }
 
@@ -129,6 +138,27 @@ struct GameDetailView: View {
         }
         guard let last = game.lastPlayedAt else { return "아직 실행하지 않음" }
         return "마지막 실행 \(last.formatted(.relative(presentation: .named)))"
+    }
+
+    /// 최신 프로필에 고쳐 저장한다 (편집 도중 다른 값이 바뀌었어도 덮어쓰지 않게)
+    private func edit(_ change: (inout GameProfile) -> Void) {
+        guard var current = library.game(game.id) else { return }
+        change(&current)
+        library.update(current)
+    }
+
+    private func chooseExe() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.item]
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = library.gameFolder(game)
+        panel.message = "새 실행 파일(.exe, .bat, .msi)을 고르세요"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        edit { g in
+            g.exe = url.path
+            // NW.js 게임이 아니게 됐으면 Wine으로
+            if g.launcher == .nwjs, NWJSApp.appDirectory(forExe: url.path) == nil { g.launcher = .wine }
+        }
     }
 
     private func binding<T>(_ key: WritableKeyPath<GameProfile, T>) -> Binding<T> {

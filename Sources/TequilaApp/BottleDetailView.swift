@@ -73,16 +73,25 @@ struct BottleDetailView: View {
             if library.hasRunningGames(bottle.name) {
                 Text("이 보틀에서 게임이 실행 중이라 설정을 바꿀 수 없습니다").font(.caption).foregroundStyle(.secondary)
             }
-            if !bottle.env.isEmpty {
-                Section("환경변수") {
-                    ForEach(bottle.env.sorted { $0.key < $1.key }, id: \.key) { LabeledContent($0.key, value: $0.value) }
-                }
+            Section {
+                EnvEditor(env: bottle.env) { library.setEnv(bottle.name, $0) }
+            } header: {
+                Text("환경변수")
+            } footer: {
+                Text("이 보틀의 모든 게임에 씁니다. 게임마다 다르게 하려면 게임 화면에서 정하세요.").font(.caption).foregroundStyle(.secondary)
             }
-            if !bottle.dllOverrides.isEmpty {
-                Section("DLL 오버라이드") {
-                    ForEach(bottle.dllOverrides.sorted { $0.key < $1.key }, id: \.key) { LabeledContent($0.key, value: $0.value.isEmpty ? "끔" : $0.value) }
-                }
+            .disabled(locked)
+            Section {
+                DllEditor(
+                    overrides: bottle.dllOverrides, renderer: RendererOverrides.overrides(for: bottle),
+                    rendererName: bottle.renderer.rawValue
+                ) { library.setDllOverrides(bottle.name, $0) }
+            } header: {
+                Text("DLL 오버라이드")
+            } footer: {
+                Text("흐린 줄은 렌더러가 넣는 값입니다. 같은 DLL을 직접 정하면 그 값을 씁니다.").font(.caption).foregroundStyle(.secondary)
             }
+            .disabled(locked)
             Section("게임") {
                 let games = library.games(in: bottle.name)
                 if games.isEmpty { Text("없음").foregroundStyle(.secondary) }
@@ -94,15 +103,24 @@ struct BottleDetailView: View {
                     }
                 }
             }
+            SavesSection(bottle: bottle.name, locked: locked)
             Section("도구") {
                 HStack {
                     Button("drive_c 열기") { library.open(library.driveC(bottle.name)) }
                     Button("winecfg") { library.runTool(.winecfg, bottle: bottle.name) }
                     Button("작업 관리자") { library.runTool(.taskmgr, bottle: bottle.name) }
                     Button("레지스트리") { library.runTool(.regedit, bottle: bottle.name) }
+                    Button("탐색기") { library.runTool(.explorer, bottle: bottle.name) }
                     Spacer()
                     Button("모두 종료", role: .destructive) { library.killBottle(bottle.name) }
                         .help("이 보틀의 wineserver -k")
+                }
+                HStack {
+                    Button("터미널에서 셸 열기") { library.openTerminal(bottle.name, .shell) }
+                        .help("WINEPREFIX 등 이 보틀 환경과 런타임의 wine을 PATH에 넣은 셸 (tequila shell)")
+                    Button("터미널에서 cmd") { library.openTerminal(bottle.name, .cmd) }
+                        .help("이 보틀의 Windows 명령 프롬프트 (tequila tool cmd)")
+                    Spacer()
                 }
                 .disabled(library.isBusy(bottle.name))
             }

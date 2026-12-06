@@ -8,6 +8,7 @@ struct ComponentsView: View {
             RuntimeTab().tabItem { Label("Wine 런타임", systemImage: "wineglass") }
             NWJSTab().tabItem { Label("NW.js", systemImage: "globe") }
             SteamTab().tabItem { Label("Steam", systemImage: "arrow.down.circle") }
+            DoctorTab().tabItem { Label("진단", systemImage: "stethoscope") }
         }
         .frame(width: 640, height: 500)
     }
@@ -189,5 +190,69 @@ private struct SteamTab: View {
         }
         .formStyle(.grouped)
         .onAppear { account = library.savedSteamAccount() ?? "" }
+    }
+}
+
+/// `tequila doctor`: 실행 환경 점검
+private struct DoctorTab: View {
+    @Environment(Library.self) private var library
+    @State private var checks: [DoctorCheck] = []
+    @State private var running = false
+
+    var body: some View {
+        Form {
+            Section {
+                if running && checks.isEmpty {
+                    HStack { ProgressView().controlSize(.small); Text("점검 중…").foregroundStyle(.secondary) }
+                }
+                ForEach(Array(checks.enumerated()), id: \.offset) { _, check in
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Image(systemName: icon(check.status)).foregroundStyle(color(check.status))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(check.title).bold()
+                            Text(check.detail).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+                            if let fix = check.fix {
+                                Text("→ \(fix)").font(.callout).textSelection(.enabled)
+                            }
+                        }
+                    }
+                }
+            } header: {
+                HStack {
+                    Text("실행 환경 점검")
+                    Spacer()
+                    Button("다시 점검", action: run).disabled(running)
+                }
+            } footer: {
+                Text("CLI의 tequila doctor와 같습니다. 런타임, Rosetta 2, 디스크 공간, 보틀 상태를 확인합니다.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear { if checks.isEmpty { run() } }
+    }
+
+    private func run() {
+        running = true
+        Task {
+            checks = await library.runDoctor()
+            running = false
+        }
+    }
+
+    private func icon(_ status: CheckStatus) -> String {
+        switch status {
+        case .ok: return "checkmark.circle.fill"
+        case .warn: return "exclamationmark.triangle.fill"
+        case .fail: return "xmark.octagon.fill"
+        }
+    }
+
+    private func color(_ status: CheckStatus) -> Color {
+        switch status {
+        case .ok: return .green
+        case .warn: return .orange
+        case .fail: return .red
+        }
     }
 }

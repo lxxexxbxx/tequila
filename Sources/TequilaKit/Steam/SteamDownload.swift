@@ -200,9 +200,7 @@ extension SteamCMD {
         """
     }
 
-    static func shellQuote(_ s: String) -> String {
-        "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'"
-    }
+    static func shellQuote(_ s: String) -> String { ShellQuote.quote(s) }
 }
 
 /// 자라는 로그 파일을 따라 읽으며 \n, \r로 나눈 줄을 돌려준다 (steamcmd는 진행 줄을 \r로 덮어쓴다)

@@ -86,6 +86,11 @@ extension Library {
     /// 창에 끌어다 놓은 파일: 압축 파일이면 풀어서 추가, exe면 게임 추가 시트
     func handleDrop(_ urls: [URL]) -> Bool {
         guard let url = urls.first else { return false }
+        if Self.isTransferPackage(url) {
+            pendingImport = url
+            sheet = .importTransfer
+            return true
+        }
         if ArchiveExtractor.isArchive(url) {
             pendingArchive = url
             sheet = .addArchive

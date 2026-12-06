@@ -26,6 +26,9 @@ struct TequilaApp: App {
                     .keyboardShortcut("n", modifiers: [.command, .shift])
                 Button("Steam 게임 받기…") { library.sheet = .steamGet }
                     .keyboardShortcut("n", modifiers: [.command, .option])
+                Button("윈도우에서 가져오기…") { library.sheet = .importTransfer }
+                    .keyboardShortcut("i", modifiers: [.command, .shift])
+                    .disabled(library.bottles.isEmpty)
                 Divider()
                 Button("새로 고침") { library.reload() }
                     .keyboardShortcut("r")
@@ -116,10 +119,12 @@ struct ContentView: View {
                             .disabled(library.bottles.isEmpty)
                         Button("보틀 만들기…") { library.sheet = .createBottle }
                         Button("Steam 게임 받기…") { library.sheet = .steamGet }
+                        Button("윈도우에서 가져오기…") { library.sheet = .importTransfer }
+                            .disabled(library.bottles.isEmpty)
                     } label: {
                         Label("추가", systemImage: "plus")
                     }
-                    .help("게임 추가 / 보틀 만들기 / Steam 게임 받기")
+                    .help("게임 추가 / 보틀 만들기 / Steam 게임 받기 / 윈도우에서 가져오기")
                 }
             }
         } detail: {
@@ -152,6 +157,7 @@ struct ContentView: View {
             case .createBottle: CreateBottleSheet { name in selection = .bottle(name) }
             case .steamGet: SteamGetSheet { appid in selection = .download(appid) }
             case .addArchive: ArchiveSheet { added in selection = .game(added.id) }
+            case .importTransfer: ImportSheet()
             }
         }
         .alert("tequila", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
@@ -182,7 +188,7 @@ struct ContentView: View {
         if library.bottles.isEmpty {
             library.errorMessage = "보틀이 없습니다. 보틀을 먼저 만드세요 (⇧⌘N)"
         } else if !library.handleDrop(urls) {
-            library.errorMessage = "압축 파일이나 exe가 아닙니다: \(urls[0].lastPathComponent)"
+            library.errorMessage = "압축 파일, exe, 전송 폴더가 아닙니다: \(urls[0].lastPathComponent)"
         }
     }
 

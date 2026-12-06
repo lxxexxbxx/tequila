@@ -139,6 +139,14 @@ extension Library {
         edit(bottle) { $0.runtime = runtime }
     }
 
+    func setEnv(_ bottle: String, _ env: [String: String]) {
+        edit(bottle) { $0.env = env }
+    }
+
+    func setDllOverrides(_ bottle: String, _ overrides: [String: String]) {
+        edit(bottle) { $0.dllOverrides = overrides }
+    }
+
     private func edit(_ bottle: String, _ change: (inout BottleConfig) -> Void) {
         do {
             let store = BottleStore(paths: paths)

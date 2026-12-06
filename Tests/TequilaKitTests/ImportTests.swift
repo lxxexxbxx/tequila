@@ -348,3 +348,41 @@ struct WindowsImporterTests {
         }
     }
 }
+
+@Suite("가져오기 미리보기")
+struct ImportPreviewTests {
+    @Test func previewDoesNotChangeAnythingAndReflectsState() throws {
+        let home = try WineLauncherTests.makeHome()
+        let package = home.url.appendingPathComponent("transfer")
+        try WindowsImporterTests.makePackage(package)
+        let importer = WindowsImporter(paths: home.paths, runner: FakeProcessRunner())
+
+        let before = try importer.preview(package: package, bottle: "jp")
+        let g = try #require(before.games.first)
+        #expect(g.title == "Sampler's bad day" && g.engine == "unity")
+        #expect(g.hasSource && !g.destinationExists && g.registeredID == nil)
+        #expect(g.candidates.map(\.relativePath) == ["Sampler.exe"] && !g.ambiguous)
+        #expect(g.saves == 1 && g.registry == 1 && g.missing == 0)
+        #expect(before.extraSaves == 1)
+        #expect(!FileOps.exists(home.paths.gamesDir.appendingPathComponent("Sampler")))
+
+        _ = try importer.run(package: package, options: .init(bottle: "jp"))
+        let after = try #require(try importer.preview(package: package, bottle: "jp").games.first)
+        #expect(after.destinationExists)
+        #expect(after.registeredID == "sampler-s-bad-day")
+        #expect(after.candidates.isEmpty)
+    }
+
+    @Test func ambiguousAndMissingFiles() throws {
+        let home = try WineLauncherTests.makeHome()
+        let package = home.url.appendingPathComponent("transfer")
+        try makeTree(package, ["games/Pack/Alpha.exe": "", "games/Pack/Beta.exe": ""])
+        try JSONFile.write(TransferManifest(games: [.init(
+            name: "Pack", folder: "games/Pack",
+            saves: [.init(profilePath: "AppData/Roaming/Pack", package: "saves/Pack/AppData/Roaming/Pack")]
+        )]), to: package.appendingPathComponent("manifest.json"))
+        let g = try #require(try WindowsImporter(paths: home.paths, runner: FakeProcessRunner()).preview(package: package, bottle: "jp").games.first)
+        #expect(g.ambiguous && g.candidates.count == 2)
+        #expect(g.missing == 1)
+    }
+}

@@ -1,0 +1,158 @@
+import SwiftUI
+import TequilaKit
+
+/// 환경변수 목록 편집 (보틀·게임 공용). 같은 이름으로 다시 추가하면 값을 바꾼다
+struct EnvEditor: View {
+    let env: [String: String]
+    let onChange: ([String: String]) -> Void
+    @State private var input = ""
+    @State private var error: String?
+
+    var body: some View {
+        ForEach(env.sorted { $0.key < $1.key }, id: \.key) { item in
+            HStack {
+                Text(item.key).font(.callout.monospaced())
+                Spacer()
+                Text(item.value).font(.callout.monospaced()).foregroundStyle(.secondary)
+                    .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                Button { remove(item.key) } label: { Image(systemName: "minus.circle") }
+                    .buttonStyle(.borderless).help("지우기")
+            }
+        }
+        HStack {
+            TextField("추가", text: $input, prompt: Text("KEY=VALUE"))
+                .font(.callout.monospaced())
+                .onSubmit(add)
+            Button("추가", action: add).disabled(input.isEmpty)
+        }
+        if let warning { Text(warning).font(.caption).foregroundStyle(.orange) }
+        if let error { Text(error).font(.caption).foregroundStyle(.red) }
+    }
+
+    private var warning: String? {
+        let key = input.split(separator: "=", maxSplits: 1).first.map(String.init) ?? ""
+        switch key {
+        case "WINEDLLOVERRIDES": return "WINEDLLOVERRIDES를 직접 정하면 DLL 오버라이드와 렌더러 설정 대신 이 값을 그대로 씁니다. 아래 DLL 오버라이드를 권장합니다"
+        case "WINEPREFIX": return "WINEPREFIX를 바꾸면 이 보틀의 prefix 대신 다른 경로를 씁니다"
+        default: return nil
+        }
+    }
+
+    private func add() {
+        do {
+            let (k, v) = try EnvironmentKey.parseAssignment(input.trimmingCharacters(in: .whitespaces))
+            var changed = env
+            changed[k] = v
+            onChange(changed)
+            input = ""
+            error = nil
+        } catch {
+            self.error = (error as? TequilaError)?.message ?? error.localizedDescription
+        }
+    }
+
+    private func remove(_ key: String) {
+        var changed = env
+        changed[key] = nil
+        onChange(changed)
+    }
+}
+
+/// DLL 오버라이드 편집. renderer는 렌더러가 넣는 값 (흐리게 보여 주고, 같은 이름을 직접 정하면 그 값이 이긴다)
+struct DllEditor: View {
+    let overrides: [String: String]
+    var renderer: [String: String] = [:]
+    var rendererName = ""
+    let onChange: ([String: String]) -> Void
+    @State private var name = ""
+    @State private var mode = "n,b"
+    @State private var error: String?
+
+    static let modes: [(value: String, label: String)] = [
+        ("n,b", "n,b — 게임 폴더 것 먼저"),
+        ("n", "n — 게임 폴더 것만"),
+        ("b", "b — Wine 것만"),
+        ("b,n", "b,n — Wine 것 먼저"),
+        ("", "끔 — 불러오지 않음"),
+    ]
+
+    var body: some View {
+        ForEach(overrides.sorted { $0.key < $1.key }, id: \.key) { item in
+            HStack {
+                Text(item.key).font(.callout.monospaced())
+                Spacer()
+                Picker("", selection: Binding(get: { item.value }, set: { set(item.key, $0) })) {
+                    ForEach(Self.modes, id: \.value) { Text($0.label).tag($0.value) }
+                    if !Self.modes.contains(where: { $0.value == item.value }) { Text(item.value).tag(item.value) }
+                }
+                .labelsHidden().fixedSize()
+                Button { set(item.key, nil) } label: { Image(systemName: "minus.circle") }
+                    .buttonStyle(.borderless).help("지우기")
+            }
+        }
+        ForEach(renderer.sorted { $0.key < $1.key }.filter { overrides[$0.key] == nil }, id: \.key) { item in
+            HStack {
+                Text(item.key).font(.callout.monospaced())
+                Spacer()
+                Text("\(item.value.isEmpty ? "끔" : item.value) (렌더러 \(rendererName))").font(.callout)
+            }
+            .foregroundStyle(.secondary)
+        }
+        HStack {
+            TextField("추가", text: $name, prompt: Text("DLL 이름 (예: d3d9, xinput1_3)"))
+                .font(.callout.monospaced())
+                .onSubmit(add)
+            Picker("", selection: $mode) {
+                ForEach(Self.modes, id: \.value) { Text($0.label).tag($0.value) }
+            }
+            .labelsHidden().fixedSize()
+            Button("추가", action: add).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+        }
+        if let error { Text(error).font(.caption).foregroundStyle(.red) }
+    }
+
+    private func set(_ dll: String, _ value: String?) {
+        var changed = overrides
+        changed[dll] = value
+        onChange(changed)
+    }
+
+    private func add() {
+        do {
+            let (dll, m) = try DllOverrides.parseAssignment("\(name)=\(mode)")
+            set(dll, m)
+            name = ""
+            error = nil
+        } catch {
+            self.error = (error as? TequilaError)?.message ?? error.localizedDescription
+        }
+    }
+}
+
+/// 실행 인자 한 줄. 입력을 마칠 때 나눠 저장한다 (공백이 든 인자는 따옴표로)
+struct ArgumentsField: View {
+    let args: [String]
+    let onChange: ([String]) -> Void
+    @State private var text = ""
+    @State private var error: String?
+
+    var body: some View {
+        TextField("실행 인자", text: $text, prompt: Text("예: -windowed \"-name=두 단어\""))
+            .font(.callout.monospaced())
+            .onAppear { text = ArgumentLine.join(args) }
+            .onChange(of: args) { text = ArgumentLine.join(args) }
+            .onSubmit(save)
+            .onDisappear(perform: save)
+        if let error { Text(error).font(.caption).foregroundStyle(.red) }
+    }
+
+    private func save() {
+        do {
+            let parsed = try ArgumentLine.split(text)
+            error = nil
+            if parsed != args { onChange(parsed) }
+        } catch {
+            self.error = (error as? TequilaError)?.message ?? error.localizedDescription
+        }
+    }
+}

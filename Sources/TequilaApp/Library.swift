@@ -12,7 +12,7 @@ struct RunningGame: Identifiable {
 }
 
 enum AppSheet: String, Identifiable {
-    case addGame, createBottle, steamGet, addArchive
+    case addGame, createBottle, steamGet, addArchive, importTransfer
     var id: String { rawValue }
 }
 
@@ -43,6 +43,7 @@ final class Library {
     /// 끌어다 놓거나 고른 파일 (시트가 열리면서 가져간다)
     var pendingArchive: URL?
     var pendingExe: URL?
+    var pendingImport: URL?
     /// appid → Steam 받기 진행 상태
     var downloads: [Int: SteamDownload] = [:]
     @ObservationIgnored var steamCancels: [Int: SteamCancel] = [:]
