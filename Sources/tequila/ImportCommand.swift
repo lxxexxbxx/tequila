@@ -44,25 +44,43 @@ struct ImportCommand: ParsableCommand {
         func short(_ url: URL) -> String { HomePath.abbreviate(url.path, home: home) }
 
         if dryRun {
+            let importer = WindowsImporter(paths: ctx.paths, runner: ctx.runner)
+            let existingKeys = WindowsImporter.registryKeys(in: ctx.paths.prefixDir(bottleName).appendingPathComponent("user.reg"))
             Console.print("전송 폴더: \(packageURL.path) (만든 시각 \(manifest.createdAt ?? "?"))")
             Console.print("보틀: \(bottleName)")
             for game in manifest.games {
-                let dest = ctx.paths.gamesDir.appendingPathComponent(game.name, isDirectory: true)
+                let (dest, nested) = importer.locateGameDir(game)
+                let hasDir = FileOps.isDirectory(dest)
                 Console.print()
                 Console.print(Console.paint("\(game.displayTitle) [\(game.engine ?? "unknown")]", .bold))
                 if let source = WindowsImporter.gameSource(game, package: packageURL) {
-                    Console.print("  게임 폴더 → \(short(dest))\(FileOps.exists(dest) ? " (이미 있음: 없는 파일만 복사)" : "")")
+                    Console.print("  게임 폴더 → \(short(dest))\(hasDir ? " (이미 있음: 없는 파일만 복사)" : "")")
                     printCandidates(ExeFinder.candidates(in: source, title: game.title))
-                } else if FileOps.isDirectory(dest) {
-                    Console.print("  게임 폴더: \(short(dest)) (이미 있음)")
+                } else if hasDir {
+                    Console.print("  게임 폴더: \(short(dest)) (\(nested ? "찾음" : "이미 있음"))")
                     printCandidates(ExeFinder.candidates(in: dest, title: game.title))
                 } else {
-                    Console.print(Console.paint("  게임 폴더: 없음 — \(short(dest))에 두면 등록됩니다 (세이브는 지금도 들어감)", .yellow))
+                    Console.print(Console.paint("  게임 폴더: 못 찾음 — \(short(dest)) 또는 ~/games/<아무 폴더>/\(game.name)에 두면 등록됩니다", .yellow))
                 }
                 for save in game.saves {
-                    Console.print("  세이브 → \(short(savesDir.appendingPathComponent(save.profilePath)))\(save.reason.map { "  — \($0)" } ?? "")")
+                    let found = LenientPath.resolve(packageURL, save.package) != nil
+                    let line = "  세이브 → \(short(savesDir.appendingPathComponent(save.profilePath)))\(save.reason.map { "  — \($0)" } ?? "")"
+                    Console.print(found ? line : Console.paint(line + " (전송 폴더에 없음)", .yellow))
                 }
-                for reg in game.registry { Console.print("  레지스트리 → 보틀 \(bottleName): \(reg.key)") }
+                for save in game.gameSaves {
+                    let found = LenientPath.resolve(packageURL, save.package) != nil
+                    let line = "  게임 폴더 안 세이브 → \(hasDir ? short(dest.appendingPathComponent(save.path)) : save.path + " (게임 폴더가 없어 넣지 못함)")"
+                    Console.print(found && hasDir ? line : Console.paint(line + (found ? "" : " (전송 폴더에 없음)"), .yellow))
+                }
+                for reg in game.registry {
+                    let found = LenientPath.resolve(packageURL, reg.file) != nil
+                    var line = "  레지스트리 → 보틀 \(bottleName): \(reg.key)"
+                    if !found { line += " (전송 폴더에 없음)" }
+                    else if WindowsImporter.contains(existingKeys, key: reg.key) {
+                        line += update ? " (이미 있음: 덮어씀)" : " (이미 있음: 건너뜀, --update면 덮어씀)"
+                    }
+                    Console.print(found ? line : Console.paint(line, .yellow))
+                }
             }
             for save in manifest.extraSaves {
                 Console.print("추가 세이브 → \(short(savesDir.appendingPathComponent(save.profilePath)))")
@@ -87,9 +105,11 @@ struct ImportCommand: ParsableCommand {
             var parts: [String] = []
             if game.copiedFiles > 0 { parts.append("게임 파일 \(game.copiedFiles)개 복사") }
             if game.saveFiles > 0 { parts.append("세이브 파일 \(game.saveFiles)개") }
+            if game.gameSaveFiles > 0 { parts.append("게임 폴더 안 세이브 파일 \(game.gameSaveFiles)개") }
             if game.replacedFiles > 0 { parts.append("\(game.replacedFiles)개 새것으로 교체") }
             if game.skippedFiles > 0 { parts.append("이미 있어 건너뜀 \(game.skippedFiles)개") }
             if !game.registryKeys.isEmpty { parts.append("레지스트리 키 \(game.registryKeys.count)개") }
+            if !game.registrySkipped.isEmpty { parts.append("이미 있는 레지스트리 키 \(game.registrySkipped.count)개 건너뜀 (--update면 덮어씀)") }
             if !parts.isEmpty { Console.print("  " + parts.joined(separator: ", ")) }
             if let id = game.gameID {
                 Console.print("  \(game.alreadyRegistered ? "이미 등록됨" : "등록"): \(id) → \(game.exe ?? "")")

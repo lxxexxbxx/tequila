@@ -106,6 +106,21 @@ struct ExeFinderTests {
     }
 }
 
+@Suite("이름이 바뀐 파일 찾기")
+struct LenientPathTests {
+    @Test func findsDriveMangledAndNormalizedNames() throws {
+        let home = try TempHome()
+        let nfd = "예시".decomposedStringWithCanonicalMapping
+        try makeTree(home.url, ["saves/Sampler_s bad day/a.txt": "", "\(nfd) 게임/b.txt": "", "x/Foo Bar/": "", "y/Foo_Bar/": "", "y/foo-bar/": ""])
+        #expect(LenientPath.resolve(home.url, "saves/Sampler's bad day/a.txt")?.lastPathComponent == "a.txt")
+        #expect(LenientPath.resolve(home.url, "예시 게임/b.txt") != nil)
+        #expect(LenientPath.resolve(home.url, "x/foo_bar") != nil)
+        // 후보가 둘이면 고르지 않는다
+        #expect(LenientPath.resolve(home.url, "y/FOO BAR") == nil)
+        #expect(LenientPath.resolve(home.url, "saves/없음") == nil)
+    }
+}
+
 @Suite("병합 복사")
 struct MergeCopyTests {
     @Test func skipsExistingAndReplacesOlderWhenAsked() throws {
@@ -203,6 +218,7 @@ struct WindowsImporterTests {
         #expect(first.games[0].saveFiles == 1)
         #expect(first.games[0].registryKeys.count == 1)
         #expect(first.games[0].warnings.count == 1)
+        #expect(first.games[0].warnings[0].contains("세이브는 넣었습니다"))
 
         // 맥에서 다시 받아 ~/games/Sampler에 풀어 둔 뒤 다시 import하면 등록된다
         try makeTree(home.paths.gamesDir.appendingPathComponent("Sampler"), ["Sampler.exe": "", "Sampler_Data/": ""])
@@ -210,7 +226,79 @@ struct WindowsImporterTests {
         #expect(second.games[0].gameID == "sampler-s-bad-day")
         #expect(second.games[0].exe == "~/games/Sampler/Sampler.exe")
         #expect(second.games[0].copiedFiles == 0)
-        #expect(!second.games[0].warnings.contains { $0.contains("게임 파일이 없어") })
+        #expect(!second.games[0].warnings.contains { $0.contains("찾지 못해") })
+    }
+
+    /// 구글 드라이브를 거쳐 이름이 바뀐 전송 폴더 + DLsite에서 다시 받아 ~/games/RJ.../<이름>에 푼 게임
+    @Test func driveMangledPackageAndNestedGameFolder() throws {
+        let home = try WineLauncherTests.makeHome()
+        let package = home.url.appendingPathComponent("transfer")
+        try makeTree(package, [
+            "saves/Sampler_s bad day/AppData/LocalLow/SampleDev/Sampler_s bad day/save.dat": "win-save",
+            "registry/Sampler_s bad day-1.reg": "Windows Registry Editor Version 5.00",
+            "gamesaves/g01-1/file1.rpgsave": "mv-save",
+            "gamesaves/g01-2": "config",
+        ])
+        let manifest = TransferManifest(games: [
+            .init(name: "Sampler's bad day", engine: "nwjs",
+                  saves: [.init(profilePath: "AppData/LocalLow/SampleDev/Sampler's bad day", package: "saves/Sampler's bad day/AppData/LocalLow/SampleDev/Sampler's bad day")],
+                  gameSaves: [.init(path: "www/save", package: "gamesaves/g01-1"), .init(path: "config.rpgsave", package: "gamesaves/g01-2", isFile: true)],
+                  registry: [.init(key: "HKCU\\Software\\SampleDev\\Sampler's bad day", file: "registry/Sampler's bad day-1.reg")]),
+        ])
+        try JSONFile.write(manifest, to: package.appendingPathComponent("manifest.json"))
+        let nested = home.paths.gamesDir.appendingPathComponent("RJ01234567/Sampler's bad day")
+        try makeTree(nested, ["Game.exe": "", "www/index.html": ""])
+
+        let importer = WindowsImporter(paths: home.paths, runner: FakeProcessRunner())
+        let located = importer.locateGameDir(manifest.games[0])
+        #expect(located.nested && located.url.resolvingSymlinksInPath().path == nested.resolvingSymlinksInPath().path)
+        let game = try #require(try importer.run(package: package, options: .init(bottle: "jp")).games.first)
+        #expect(game.warnings.isEmpty)
+        #expect(game.saveFiles == 1 && game.gameSaveFiles == 2)
+        #expect(game.registryKeys.count == 1)
+        #expect(game.exe == "~/games/RJ01234567/Sampler's bad day/Game.exe")
+        #expect(game.gameID == "sampler-s-bad-day")
+        #expect(try String(contentsOf: nested.appendingPathComponent("www/save/file1.rpgsave"), encoding: .utf8) == "mv-save")
+        #expect(try String(contentsOf: nested.appendingPathComponent("config.rpgsave"), encoding: .utf8) == "config")
+        #expect(FileOps.exists(home.paths.savesDir("jp").appendingPathComponent("AppData/LocalLow/SampleDev/Sampler's bad day/save.dat")))
+    }
+
+    @Test func nonLatinTitleUsesRJFolderForID() throws {
+        let home = try WineLauncherTests.makeHome()
+        let package = home.url.appendingPathComponent("transfer")
+        try makeTree(package, [:])
+        try JSONFile.write(TransferManifest(games: [.init(name: "예시 게임 둘")]), to: package.appendingPathComponent("manifest.json"))
+        try makeTree(home.paths.gamesDir.appendingPathComponent("RJ01000001/예시 게임 둘"), ["Game.exe": ""])
+        let game = try WindowsImporter(paths: home.paths, runner: FakeProcessRunner()).run(package: package, options: .init(bottle: "jp")).games[0]
+        #expect(game.gameID == "rj01000001")
+    }
+
+    @Test func existingRegistryKeyIsKeptUnlessUpdate() throws {
+        let home = try WineLauncherTests.makeHome()
+        let package = home.url.appendingPathComponent("transfer")
+        try Self.makePackage(package)
+        try "WINE REGISTRY Version 2\n\n[Software\\\\SampleDev\\\\Sampler\\\\Sub] 1700000000\n\"a\"=dword:00000001\n\n"
+            .write(to: home.paths.prefixDir("jp").appendingPathComponent("user.reg"), atomically: true, encoding: .utf8)
+        let fake = FakeProcessRunner()
+        let kept = try WindowsImporter(paths: home.paths, runner: fake).run(package: package, options: .init(bottle: "jp"))
+        #expect(kept.games[0].registrySkipped == ["HKCU\\Software\\SampleDev\\Sampler"])
+        #expect(kept.games[0].registryKeys.isEmpty)
+        #expect(!fake.requests.contains { $0.arguments.first == "regedit" })
+
+        let updated = try WindowsImporter(paths: home.paths, runner: fake).run(package: package, options: .init(bottle: "jp", replaceOlder: true))
+        #expect(updated.games[0].registryKeys.count == 1)
+    }
+
+    @Test func missingGameFolderWarnsAboutGameSaves() throws {
+        let home = try WineLauncherTests.makeHome()
+        let package = home.url.appendingPathComponent("transfer")
+        try makeTree(package, ["gamesaves/g01-1/file1.rpgsave": "mv-save"])
+        try JSONFile.write(TransferManifest(games: [.init(name: "MV", gameSaves: [.init(path: "www/save", package: "gamesaves/g01-1")])]),
+                           to: package.appendingPathComponent("manifest.json"))
+        let game = try WindowsImporter(paths: home.paths, runner: FakeProcessRunner()).run(package: package, options: .init(bottle: "jp")).games[0]
+        #expect(game.warnings.count == 1)
+        #expect(!game.warnings[0].contains("세이브는 넣었습니다"))
+        #expect(game.warnings[0].contains("1개는 넣지 못했습니다"))
     }
 
     @Test func ambiguousExeAsksAndCanSkip() throws {

@@ -67,7 +67,8 @@ git clone <이 레포> && cd tequila
    - Ren'Py: `options.rpy`의 `config.save_directory` → `AppData\Roaming\RenPy\<이름>`
    - Unreal: `AppData\Local\<프로젝트>\Saved`
    - 그 외: AppData, Saved Games, 문서(My Games)에서 게임·exe·제품 이름과 같은 폴더, 같은 이름의 레지스트리 키
-   - RPG Maker·울프RPG 등 게임 폴더 안에 저장하는 게임은 게임 폴더째로 옮겨진다
+   - RPG Maker·울프RPG 등 게임 폴더 안에 저장하는 게임: `www/save`, `save`, `Save01.rvdata2` 등을 따로 담는다
+     (게임 폴더째 옮기면 그 안에 있고, `-NoGameFiles`여도 세이브만 따로 옮겨진다)
    - 못 찾은 세이브는 `-Extra "$env:APPDATA\Foo"`, 게임 파일 없이 세이브만은 `-NoGameFiles`
 2. 전송 폴더(외장 드라이브 등)를 맥에 연결하고:
 
@@ -79,6 +80,12 @@ git clone <이 레포> && cd tequila
    게임은 `~/games/<이름>`, 세이브는 `~/games/saves/jp/...`, 레지스트리는 보틀(과 `wine-user.reg`)로 들어가고 게임이 등록된다.
    실행 파일 후보가 여럿이면 묻는다 (`--yes`면 가장 그럴듯한 것). 이미 있는 파일은 덮어쓰지 않으며, `--update`는 윈도우 쪽이
    더 새로운 파일만 바꾼다 (기존 파일은 휴지통으로). 게임 데이터는 git 레포가 아니라 `~/games`에만 들어간다.
+
+   - 게임 파일은 빼고 옮겨도 된다 (용량이 커서 `games/`를 빼고 구글 드라이브 등으로 옮긴 경우). 게임을 맥에서 다시 받아
+     `~/games/<이름>`이나 `~/games/<아무 폴더>/<이름>`(예: DLsite `~/games/RJ01234567/<이름>`)에 두면 찾아서 등록한다.
+     `<이름>`은 윈도우의 게임 폴더 이름이다
+   - 구글 드라이브가 바꾼 파일 이름(`'` → `_` 등)도 찾는다
+   - 보틀에 이미 있는 레지스트리 키(맥에서 플레이한 기록일 수 있음)는 건드리지 않는다. `--update`면 윈도우 것으로 덮어쓴다
 
 ## 빠른 시작
 

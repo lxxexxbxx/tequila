@@ -37,9 +37,12 @@ public struct Paths: Sendable, Equatable {
         return Paths(home: base, gamesDir: games)
     }
 
+    /// 모든 보틀의 세이브 폴더가 들어 있는 ~/games/saves
+    public var savesRoot: URL { gamesDir.appendingPathComponent("saves", isDirectory: true) }
+
     /// 보틀의 세이브 폴더. prefix의 AppData 등이 여기로 링크된다.
     public func savesDir(_ bottle: String) -> URL {
-        gamesDir.appendingPathComponent("saves", isDirectory: true).appendingPathComponent(bottle, isDirectory: true)
+        savesRoot.appendingPathComponent(bottle, isDirectory: true)
     }
 
     /// 새 기기 세팅에 쓰는 설정 파일. 게임 폴더와 함께 옮기도록 게임 폴더 안에 둔다.

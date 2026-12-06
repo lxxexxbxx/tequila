@@ -77,8 +77,11 @@ function Normalize([string]$s) {
 
 # 너무 흔해서 세이브 폴더 이름 비교에 쓰면 안 되는 이름
 $GenericNames = @('game', 'games', 'rmmzgame', 'rmmvgame', 'nw', 'nwjs', 'electron', 'app', 'player', 'launcher',
-    'setup', 'config', 'windows', 'win64', 'win32', 'data', 'save', 'saves', 'bin', 'unity', 'unitycrashhandler64',
-    'unitycrashhandler32', 'unins000', 'readme', 'manual')
+    'setup', 'config', 'configuration', 'settings', 'setting', 'options', 'option', 'windows', 'win64', 'win32', 'x64', 'x86',
+    'data', 'save', 'saves', 'savedata', 'bin', 'unity', 'unitycrashhandler64', 'unitycrashhandler32', 'unins000', 'readme',
+    'manual', 'update', 'updater', 'uninstall', 'crash', 'crashreporter', 'log', 'logs', 'cache', 'temp', 'tmp', 'user',
+    'userdata', 'default', 'profile', 'local', 'roaming', 'system', 'common', 'shared', 'resources', 'plugins', 'tools',
+    'www', 'steam', 'portable', 'patch', 'mod', 'mods', 'tool', 'editor', 'server', 'client', 'helper', 'service')
 
 # 사용자 폴더 아래 경로 → profilePath (AppData/LocalLow/회사/게임). 밖이면 $null
 function Get-ProfilePath([string]$full) {
@@ -133,7 +136,7 @@ function Add-Save($game, [string]$path, [string]$reason) {
     # 이미 담은 폴더를 품는 상위 폴더면 그것들을 이 폴더로 대신한다
     $inner = @($game.Saves | Where-Object { $_.ProfilePath.StartsWith($profilePath + '/') })
     foreach ($s in $inner) { $game.Saves.Remove($s) | Out-Null }
-    $game.Saves.Add([ordered]@{ ProfilePath = $profilePath; Source = $path; Reason = $reason }) | Out-Null
+    $game.Saves.Add([ordered]@{ ProfilePath = $profilePath; Source = $path; Reason = $reason; Package = $null }) | Out-Null
 }
 
 $HasRegistry = Test-Path 'HKCU:\Software'
@@ -147,24 +150,65 @@ function Add-RegistryKey($game, [string]$key, [string]$reason) {
     foreach ($r in $game.Registry) {
         if ($key -eq $r.Key -or $key.StartsWith($r.Key + '\')) { return }
     }
-    $game.Registry.Add([ordered]@{ Key = $key; Reason = $reason }) | Out-Null
+    $game.Registry.Add([ordered]@{ Key = $key; Reason = $reason; File = $null }) | Out-Null
+}
+
+# 게임 폴더 안에서 실제 게임이 있는 폴더 (DLsite 압축처럼 한두 단계 안쪽에 있는 경우)
+function Get-MainDir([string]$dir) {
+    $cur = $dir
+    for ($i = 0; $i -lt 2; $i++) {
+        if (Get-ChildItem -LiteralPath $cur -Filter '*.exe' -File -ErrorAction SilentlyContinue | Select-Object -First 1) { break }
+        $subs = @(Get-ChildItem -LiteralPath $cur -Directory -ErrorAction SilentlyContinue)
+        if ($subs.Count -ne 1) { break }
+        $cur = $subs[0].FullName
+    }
+    return $cur
+}
+
+# 게임 폴더 안의 세이브 (RPG Maker MV/MZ www/save·save, 울프 Save, VX Ace/XP/2000 세이브 파일 등). 게임 폴더 기준 상대 경로
+$GameSaveDirNames = @('save', 'saves', 'savedata', 'save_data', 'savefile', 'savefiles')
+$GameSaveFilePatterns = @('Save*.rvdata2', 'Save*.rvdata', 'Save*.rxdata', 'Save*.lsd', '*.rpgsave', '*.rmmzsave')
+function Get-GameFolderSaves([string]$dir) {
+    $base = $dir.TrimEnd('\', '/')
+    $found = New-Object System.Collections.Generic.List[object]
+    $dirs = @(Get-ChildItem -LiteralPath $dir -Directory -Recurse -Depth 4 -Force -ErrorAction SilentlyContinue |
+        Where-Object { $GameSaveDirNames -contains $_.Name.ToLowerInvariant() } | Sort-Object { $_.FullName.Length })
+    foreach ($d in $dirs) {
+        $rel = $d.FullName.Substring($base.Length + 1) -replace '[\\/]', '/'
+        if ($found | Where-Object { $rel.StartsWith($_.Path + '/') }) { continue }
+        if (-not (Get-ChildItem -LiteralPath $d.FullName -File -Recurse -Force -ErrorAction SilentlyContinue | Select-Object -First 1)) { continue }
+        $found.Add([ordered]@{ Path = $rel; Source = $d.FullName; IsFile = $false; Package = $null }) | Out-Null
+    }
+    foreach ($pattern in $GameSaveFilePatterns) {
+        foreach ($f in @(Get-ChildItem -LiteralPath $dir -Filter $pattern -File -Recurse -Depth 3 -Force -ErrorAction SilentlyContinue)) {
+            $rel = $f.FullName.Substring($base.Length + 1) -replace '[\\/]', '/'
+            if ($found | Where-Object { $rel.StartsWith($_.Path + '/') -or $rel -eq $_.Path }) { continue }
+            $found.Add([ordered]@{ Path = $rel; Source = $f.FullName; IsFile = $true; Package = $null }) | Out-Null
+        }
+    }
+    return ,$found
 }
 
 function Get-GameInfo([string]$dir) {
     $name = Split-Path $dir -Leaf
     $game = [ordered]@{
-        Name     = $name
-        Title    = $name
-        Engine   = 'unknown'
-        Source   = $dir
-        Tokens   = New-Object System.Collections.Generic.List[string]
-        Saves    = New-Object System.Collections.Generic.List[object]
-        Registry = New-Object System.Collections.Generic.List[object]
+        Name      = $name
+        Title     = $name
+        Engine    = 'unknown'
+        Source    = $dir
+        # 강한 이름(게임 폴더·제목·제품·프로젝트)과 약한 이름(exe 파일 이름)
+        Tokens    = New-Object System.Collections.Generic.List[string]
+        WeakTokens = New-Object System.Collections.Generic.List[string]
+        Saves     = New-Object System.Collections.Generic.List[object]
+        Registry  = New-Object System.Collections.Generic.List[object]
+        GameSaves = $null
     }
     $game.Tokens.Add($name) | Out-Null
+    $main = Get-MainDir $dir
+    if ($main -ne $dir) { $game.Tokens.Add((Split-Path $main -Leaf)) | Out-Null }
 
     # Unity
-    $appInfo = Get-ChildItem -LiteralPath $dir -Filter 'app.info' -Recurse -Depth 3 -File -ErrorAction SilentlyContinue |
+    $appInfo = Get-ChildItem -LiteralPath $dir -Filter 'app.info' -Recurse -Depth 4 -File -ErrorAction SilentlyContinue |
         Where-Object { $_.Directory.Name -like '*_Data' } | Select-Object -First 1
     if ($appInfo) {
         $lines = @(Get-Content -LiteralPath $appInfo.FullName -Encoding UTF8)
@@ -183,9 +227,9 @@ function Get-GameInfo([string]$dir) {
     }
 
     # Ren'Py
-    if ((Test-Path -LiteralPath (Join-Path $dir 'renpy') -PathType Container) -and $env:APPDATA) {
+    if ((Test-Path -LiteralPath (Join-Path $main 'renpy') -PathType Container) -and $env:APPDATA) {
         $game.Engine = 'renpy'
-        $options = Join-Path $dir 'game\options.rpy'
+        $options = Join-Path $main 'game\options.rpy'
         if (Test-Path -LiteralPath $options) {
             $m = Select-String -LiteralPath $options -Pattern 'config\.save_directory\s*=\s*["'']([^"'']+)["'']' | Select-Object -First 1
             if ($m) {
@@ -197,8 +241,8 @@ function Get-GameInfo([string]$dir) {
     }
 
     # Unreal
-    if ((Test-Path -LiteralPath (Join-Path $dir 'Engine') -PathType Container) -and $env:LOCALAPPDATA) {
-        Get-ChildItem -LiteralPath $dir -Directory -ErrorAction SilentlyContinue |
+    if ((Test-Path -LiteralPath (Join-Path $main 'Engine') -PathType Container) -and $env:LOCALAPPDATA) {
+        Get-ChildItem -LiteralPath $main -Directory -ErrorAction SilentlyContinue |
             Where-Object { $_.Name -ne 'Engine' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'Binaries\Win64')) } |
             ForEach-Object {
                 $game.Engine = 'unreal'
@@ -207,36 +251,46 @@ function Get-GameInfo([string]$dir) {
             }
     }
 
-    # RPG Maker MV/MZ, NW.js, Electron 게임의 package.json 이름
-    $pkg = Join-Path $dir 'package.json'
+    # RPG Maker MV/MZ, NW.js, Electron 게임의 package.json
+    $pkg = Join-Path $main 'package.json'
     if (Test-Path -LiteralPath $pkg) {
         try {
             $json = Get-Content -LiteralPath $pkg -Raw -Encoding UTF8 | ConvertFrom-Json
             if ($json.name) { $game.Tokens.Add([string]$json.name) | Out-Null }
-            if ($game.Engine -eq 'unknown') { $game.Engine = 'nwjs' }
         } catch { }
+        if ($game.Engine -eq 'unknown') {
+            if (Test-Path -LiteralPath (Join-Path $main 'www') -PathType Container) { $game.Engine = 'rpgmaker-mv' }
+            elseif (Test-Path -LiteralPath (Join-Path $main 'js\rmmz_core.js')) { $game.Engine = 'rpgmaker-mz' }
+            else { $game.Engine = 'nwjs' }
+        }
     }
     if ($game.Engine -eq 'unknown') {
-        if (Test-Path -LiteralPath (Join-Path $dir 'Game.rgss3a')) { $game.Engine = 'rpgmaker-vxace' }
-        elseif (Test-Path -LiteralPath (Join-Path $dir 'Data.wolf')) { $game.Engine = 'wolfrpg' }
-        elseif (Test-Path -LiteralPath (Join-Path $dir 'Data') -PathType Container) {
-            if (Get-ChildItem -LiteralPath (Join-Path $dir 'Data') -Filter '*.wolf' -ErrorAction SilentlyContinue | Select-Object -First 1) { $game.Engine = 'wolfrpg' }
+        if (Test-Path -LiteralPath (Join-Path $main 'Game.rgss3a')) { $game.Engine = 'rpgmaker-vxace' }
+        elseif (Test-Path -LiteralPath (Join-Path $main 'Data.wolf')) { $game.Engine = 'wolfrpg' }
+        elseif (Test-Path -LiteralPath (Join-Path $main 'Data') -PathType Container) {
+            if (Get-ChildItem -LiteralPath (Join-Path $main 'Data') -Filter '*.wolf' -ErrorAction SilentlyContinue | Select-Object -First 1) { $game.Engine = 'wolfrpg' }
         }
     }
 
-    foreach ($exe in @(Get-ExeNames $dir)) { $game.Tokens.Add($exe) | Out-Null }
+    foreach ($exe in @(Get-ExeNames $dir)) { $game.WeakTokens.Add($exe) | Out-Null }
 
-    # 이름이 같은 폴더·레지스트리 키 찾기
-    $tokens = @($game.Tokens | ForEach-Object { Normalize $_ } | Where-Object { $_.Length -ge 3 -and $GenericNames -notcontains $_ } | Select-Object -Unique)
-    if ($tokens.Count -gt 0) {
+    $game.GameSaves = Get-GameFolderSaves $dir
+
+    # 이름이 같은 폴더·레지스트리 키 찾기.
+    # 강한 이름은 AppData\<이름>, AppData\<회사>\<이름> 둘 다, 약한 이름(exe)은 AppData\<이름>만 (흔한 이름 오인 방지)
+    $strong = @($game.Tokens | ForEach-Object { Normalize $_ } | Where-Object { $_.Length -ge 3 -and $GenericNames -notcontains $_ } | Select-Object -Unique)
+    $weak = @($game.WeakTokens | ForEach-Object { Normalize $_ } | Where-Object { $_.Length -ge 5 -and $GenericNames -notcontains $_ } | Select-Object -Unique)
+    $top = @($strong + $weak | Select-Object -Unique)
+    if ($top.Count -gt 0) {
         foreach ($root in $ProfileRoots) {
             foreach ($d1 in @(Get-ChildItem -LiteralPath $root.Path -Directory -Force -ErrorAction SilentlyContinue)) {
-                if ($tokens -contains (Normalize $d1.Name)) {
+                if ($top -contains (Normalize $d1.Name)) {
                     Add-Save $game $d1.FullName "이름 일치 ($($d1.Name))"
                     continue
                 }
+                if ($strong.Count -eq 0) { continue }
                 foreach ($d2 in @(Get-ChildItem -LiteralPath $d1.FullName -Directory -Force -ErrorAction SilentlyContinue)) {
-                    if ($tokens -contains (Normalize $d2.Name)) {
+                    if ($strong -contains (Normalize $d2.Name)) {
                         Add-Save $game $d2.FullName "이름 일치 ($($d1.Name)\$($d2.Name))"
                     }
                 }
@@ -246,12 +300,13 @@ function Get-GameInfo([string]$dir) {
             foreach ($vendor in @(Get-ChildItem -LiteralPath 'HKCU:\Software' -ErrorAction SilentlyContinue)) {
                 $v = $vendor.PSChildName
                 if ($SystemVendors -contains $v.ToLowerInvariant()) { continue }
-                if ($tokens -contains (Normalize $v)) {
+                if ($top -contains (Normalize $v)) {
                     Add-RegistryKey $game "Software\$v" "이름 일치 ($v)"
                     continue
                 }
+                if ($strong.Count -eq 0) { continue }
                 foreach ($sub in @(Get-ChildItem -LiteralPath $vendor.PSPath -ErrorAction SilentlyContinue)) {
-                    if ($tokens -contains (Normalize $sub.PSChildName)) {
+                    if ($strong -contains (Normalize $sub.PSChildName)) {
                         Add-RegistryKey $game "Software\$v\$($sub.PSChildName)" "이름 일치 ($v\$($sub.PSChildName))"
                     }
                 }
@@ -308,12 +363,16 @@ $usedNames = @{}
 $manifestGames = New-Object System.Collections.Generic.List[object]
 $totalBytes = [int64]0
 
+$gameIndex = 0
 foreach ($dir in $gameDirs) {
     $info = Get-GameInfo $dir
     $safe = Get-SafeName $info.Name
     $unique = $safe; $n = 2
     while ($usedNames.ContainsKey($unique.ToLowerInvariant())) { $unique = "$safe ($n)"; $n++ }
     $usedNames[$unique.ToLowerInvariant()] = $true
+    # 세이브·레지스트리는 영문 번호 이름으로 담는다 (구글 드라이브 등이 ' 같은 문자를 바꿔도 깨지지 않게)
+    $gameIndex++
+    $gid = 'g{0:D2}' -f $gameIndex
 
     $gameBytes = if ($NoGameFiles) { [int64]0 } else { Get-FolderBytes $dir }
     $totalBytes += $gameBytes
@@ -322,26 +381,35 @@ foreach ($dir in $gameDirs) {
     Write-Host "   게임 폴더: $dir$(if ($NoGameFiles) { ' (복사 안 함)' } else { "  ($(Format-Bytes $gameBytes))" })"
 
     $saves = New-Object System.Collections.Generic.List[object]
+    $k = 1
     foreach ($s in $info.Saves) {
         $bytes = Get-FolderBytes $s.Source
         $totalBytes += $bytes
         Write-Host "   세이브: $($s.Source)  ($(Format-Bytes $bytes)) — $($s.Reason)"
-        $saves.Add([ordered]@{
-            profilePath = $s.ProfilePath
-            package     = "saves/$unique/$($s.ProfilePath)"
-            reason      = $s.Reason
-            bytes       = $bytes
-        }) | Out-Null
+        $s.Package = "saves/$gid-$k"
+        $saves.Add([ordered]@{ profilePath = $s.ProfilePath; package = $s.Package; reason = $s.Reason; bytes = $bytes }) | Out-Null
+        $k++
+    }
+    $gameSaves = New-Object System.Collections.Generic.List[object]
+    $k = 1
+    foreach ($g in $info.GameSaves) {
+        $bytes = if ($g.IsFile) { [int64](Get-Item -LiteralPath $g.Source).Length } else { Get-FolderBytes $g.Source }
+        if ($NoGameFiles) { $totalBytes += $bytes }
+        Write-Host "   게임 폴더 안 세이브: $($g.Path)  ($(Format-Bytes $bytes))"
+        $g.Package = "gamesaves/$gid-$k"
+        $gameSaves.Add([ordered]@{ path = $g.Path; package = $g.Package; isFile = [bool]$g.IsFile; bytes = $bytes }) | Out-Null
+        $k++
     }
     $registry = New-Object System.Collections.Generic.List[object]
     $i = 1
     foreach ($r in $info.Registry) {
         Write-Host "   레지스트리: HKCU\$($r.Key) — $($r.Reason)"
-        $registry.Add([ordered]@{ key = "HKCU\$($r.Key)"; file = "registry/$unique-$i.reg"; reason = $r.Reason }) | Out-Null
+        $r.File = "registry/$gid-$i.reg"
+        $registry.Add([ordered]@{ key = "HKCU\$($r.Key)"; file = $r.File; reason = $r.Reason }) | Out-Null
         $i++
     }
-    if ($saves.Count -eq 0 -and $registry.Count -eq 0) {
-        Write-Host '   (게임 폴더 밖의 세이브를 찾지 못함 — 게임 폴더 안에 저장하는 게임이면 괜찮습니다)' -ForegroundColor DarkGray
+    if ($saves.Count -eq 0 -and $registry.Count -eq 0 -and $gameSaves.Count -eq 0) {
+        Write-Host '   (세이브를 찾지 못함 — 아직 플레이하지 않았거나 알 수 없는 위치. 알면 -Extra로 추가)' -ForegroundColor DarkGray
     }
 
     $manifestGames.Add([ordered]@{
@@ -351,6 +419,7 @@ foreach ($dir in $gameDirs) {
         folder     = $(if ($NoGameFiles) { $null } else { "games/$unique" })
         sourcePath = $dir
         saves      = $saves.ToArray()
+        gameSaves  = $gameSaves.ToArray()
         registry   = $registry.ToArray()
     }) | Out-Null
 
@@ -360,15 +429,22 @@ foreach ($dir in $gameDirs) {
             Copy-Tree $dir (Join-Path $outFull "games\$unique")
         }
         foreach ($s in $info.Saves) {
-            Copy-Tree $s.Source (Join-Path $outFull ("saves\$unique\" + ($s.ProfilePath -replace '/', '\')))
+            Copy-Tree $s.Source (Join-Path $outFull ($s.Package -replace '/', '\'))
         }
-        $i = 1
+        foreach ($g in $info.GameSaves) {
+            $target = Join-Path $outFull ($g.Package -replace '/', '\')
+            if ($g.IsFile) {
+                New-Item -ItemType Directory -Force -Path (Split-Path $target -Parent) | Out-Null
+                Copy-Item -LiteralPath $g.Source -Destination $target -Force
+            } else {
+                Copy-Tree $g.Source $target
+            }
+        }
         foreach ($r in $info.Registry) {
             $regDir = Join-Path $outFull 'registry'
             New-Item -ItemType Directory -Force -Path $regDir | Out-Null
-            & reg.exe export "HKCU\$($r.Key)" (Join-Path $regDir "$unique-$i.reg") /y | Out-Null
+            & reg.exe export "HKCU\$($r.Key)" (Join-Path $outFull ($r.File -replace '/', '\')) /y | Out-Null
             if ($LASTEXITCODE -ne 0) { Write-Warning "레지스트리 내보내기 실패: HKCU\$($r.Key)" }
-            $i++
         }
     }
 }
@@ -382,8 +458,9 @@ foreach ($e in $Extra) {
     $bytes = Get-FolderBytes $full
     $totalBytes += $bytes
     Write-Host "추가 세이브: $full  ($(Format-Bytes $bytes))"
-    $extraSaves.Add([ordered]@{ profilePath = $profilePath; package = "saves/_extra/$profilePath"; reason = '-Extra'; bytes = $bytes }) | Out-Null
-    if (-not $DryRun) { Copy-Tree $full (Join-Path $outFull ("saves\_extra\" + ($profilePath -replace '/', '\'))) }
+    $extraPackage = 'saves/extra-{0}' -f ($extraSaves.Count + 1)
+    $extraSaves.Add([ordered]@{ profilePath = $profilePath; package = $extraPackage; reason = '-Extra'; bytes = $bytes }) | Out-Null
+    if (-not $DryRun) { Copy-Tree $full (Join-Path $outFull ($extraPackage -replace '/', '\')) }
 }
 
 Write-Host ''

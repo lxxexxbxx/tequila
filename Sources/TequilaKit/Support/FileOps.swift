@@ -78,6 +78,27 @@ public enum FileOps {
         return (copied, skipped, replaced)
     }
 
+    /// 파일 하나를 mergeCopy와 같은 규칙으로 복사한다.
+    public static func mergeCopyFile(
+        from src: URL, to dst: URL, replaceOlder: Bool = false,
+        trash: (URL) throws -> Void = { _ = try FileOps.trash($0) }
+    ) throws -> (copied: Int, skipped: Int, replaced: Int) {
+        let fm = FileManager.default
+        try fm.createDirectory(at: dst.deletingLastPathComponent(), withIntermediateDirectories: true)
+        guard fm.fileExists(atPath: dst.path) else {
+            try fm.copyItem(at: src, to: dst)
+            return (1, 0, 0)
+        }
+        let mine = (try? src.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        let theirs = (try? dst.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        if replaceOlder, let mine, let theirs, mine > theirs.addingTimeInterval(2) {
+            try trash(dst)
+            try fm.copyItem(at: src, to: dst)
+            return (0, 0, 1)
+        }
+        return (0, 1, 0)
+    }
+
     public static func exists(_ url: URL) -> Bool {
         FileManager.default.fileExists(atPath: url.path)
     }

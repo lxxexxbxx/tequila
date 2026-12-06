@@ -6,10 +6,12 @@ import Foundation
 /// <전송 폴더>/
 ///   manifest.json
 ///   games/<이름>/...                      게임 폴더
-///   saves/<이름>/<profilePath>/...        세이브 (profilePath = AppData/LocalLow/회사/게임 등)
-///   saves/_extra/<profilePath>/...        -Extra로 지정한 세이브
-///   registry/<이름>-<n>.reg               reg export 결과 (UTF-16)
+///   saves/g01-1/...                       세이브 (manifest의 profilePath = AppData/LocalLow/회사/게임 등)
+///   saves/extra-1/...                     -Extra로 지정한 세이브
+///   gamesaves/g01-1/...                   게임 폴더 안 세이브 (www/save 등)
+///   registry/g01-1.reg                    reg export 결과 (UTF-16)
 /// ```
+/// 예전 스크립트는 `saves/<이름>/<profilePath>`, `registry/<이름>-<n>.reg`처럼 이름을 썼다. 어느 쪽이든 manifest의 경로를 따른다.
 public struct TransferManifest: Codable, Equatable, Sendable {
     public static let format = "tequila-transfer"
     public static let fileName = "manifest.json"
@@ -42,6 +44,32 @@ public struct TransferManifest: Codable, Equatable, Sendable {
         }
     }
 
+    /// 게임 폴더 안에 있는 세이브 (RPG Maker www/save 등). 게임 파일 없이 옮길 때를 위해 따로 담는다
+    public struct GameSave: Codable, Equatable, Sendable {
+        /// 게임 폴더 기준 경로 (www/save, Save01.rvdata2 등)
+        public var path: String
+        public var package: String
+        public var isFile: Bool
+        public var bytes: Int64?
+
+        public init(path: String, package: String, isFile: Bool = false, bytes: Int64? = nil) {
+            self.path = path
+            self.package = package
+            self.isFile = isFile
+            self.bytes = bytes
+        }
+
+        enum CodingKeys: String, CodingKey { case path, package, isFile, bytes }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            path = try c.decode(String.self, forKey: .path)
+            package = try c.decode(String.self, forKey: .package)
+            isFile = try c.decodeIfPresent(Bool.self, forKey: .isFile) ?? false
+            bytes = try c.decodeIfPresent(Int64.self, forKey: .bytes)
+        }
+    }
+
     public struct Game: Codable, Equatable, Sendable {
         /// 맥의 ~/games/<name> 폴더 이름
         public var name: String
@@ -52,19 +80,21 @@ public struct TransferManifest: Codable, Equatable, Sendable {
         public var folder: String?
         public var sourcePath: String?
         public var saves: [Save]
+        public var gameSaves: [GameSave]
         public var registry: [RegistryExport]
 
-        public init(name: String, title: String? = nil, engine: String? = nil, folder: String? = nil, sourcePath: String? = nil, saves: [Save] = [], registry: [RegistryExport] = []) {
+        public init(name: String, title: String? = nil, engine: String? = nil, folder: String? = nil, sourcePath: String? = nil, saves: [Save] = [], gameSaves: [GameSave] = [], registry: [RegistryExport] = []) {
             self.name = name
             self.title = title
             self.engine = engine
             self.folder = folder
             self.sourcePath = sourcePath
             self.saves = saves
+            self.gameSaves = gameSaves
             self.registry = registry
         }
 
-        enum CodingKeys: String, CodingKey { case name, title, engine, folder, sourcePath, saves, registry }
+        enum CodingKeys: String, CodingKey { case name, title, engine, folder, sourcePath, saves, gameSaves, registry }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -74,6 +104,7 @@ public struct TransferManifest: Codable, Equatable, Sendable {
             folder = try c.decodeIfPresent(String.self, forKey: .folder)
             sourcePath = try c.decodeIfPresent(String.self, forKey: .sourcePath)
             saves = try c.decodeIfPresent([Save].self, forKey: .saves) ?? []
+            gameSaves = try c.decodeIfPresent([GameSave].self, forKey: .gameSaves) ?? []
             registry = try c.decodeIfPresent([RegistryExport].self, forKey: .registry) ?? []
         }
 
@@ -132,6 +163,10 @@ public struct TransferManifest: Codable, Equatable, Sendable {
             if let folder = game.folder { try Self.checkRelative(folder, what: "게임 폴더") }
             for save in game.saves { try Self.checkSave(save) }
             for reg in game.registry { try Self.checkRelative(reg.file, what: "레지스트리 파일") }
+            for save in game.gameSaves {
+                try Self.checkRelative(save.package, what: "게임 폴더 안 세이브")
+                try Self.checkRelative(save.path, what: "게임 폴더 안 세이브 위치")
+            }
         }
         for save in extraSaves { try Self.checkSave(save) }
     }

@@ -44,6 +44,12 @@ public struct WindowsImporter: Sendable {
         public var replacedFiles = 0
         public var saveFiles = 0
         public var registryKeys: [String] = []
+        /// 보틀에 이미 있어 넣지 않은 레지스트리 키 (--update면 덮어쓴다)
+        public var registrySkipped: [String] = []
+        /// 게임 폴더 안에 넣은 세이브 파일 수 (RPG Maker www/save 등)
+        public var gameSaveFiles = 0
+        /// 게임 폴더를 ~/games/<이름>이 아닌 곳(~/games/RJ.../<이름> 등)에서 찾았다
+        public var foundElsewhere = false
         /// 등록(또는 이미 등록되어 있던) 게임 id
         public var gameID: String?
         public var exe: String?
@@ -74,24 +80,29 @@ public struct WindowsImporter: Sendable {
         let games = GameStore(paths: paths)
         let home = paths.userHome.path
 
-        for game in manifest.games {
-            var result = GameResult(name: game.name, title: game.displayTitle, gameDir: paths.gamesDir.appendingPathComponent(game.name, isDirectory: true))
+        let userReg = paths.prefixDir(config.name).appendingPathComponent("user.reg")
+        let existingKeys = Self.registryKeys(in: userReg)
 
-            // 1. 게임 파일. 전송 폴더에 없으면(-NoGameFiles, 또는 games/만 빼고 옮긴 경우) ~/games/<이름>에 직접 둔 것을 쓴다
+        for game in manifest.games {
+            let located = locateGameDir(game)
+            var result = GameResult(name: game.name, title: game.displayTitle, gameDir: located.url)
+            result.foundElsewhere = located.nested
+
+            // 1. 게임 파일. 전송 폴더에 없으면(-NoGameFiles, 또는 games/만 빼고 옮긴 경우) ~/games에 직접 둔 것을 쓴다
             if let source = Self.gameSource(game, package: package) {
                 log("\(game.displayTitle): 게임 폴더 복사 → \(HomePath.abbreviate(result.gameDir.path, home: home))")
                 let r = try FileOps.mergeCopy(from: source, into: result.gameDir, replaceOlder: options.replaceOlder, trash: trash)
                 result.copiedFiles = r.copied
                 result.skippedFiles = r.skipped
                 result.replacedFiles = r.replaced
-            } else if !FileOps.isDirectory(result.gameDir) {
-                result.warnings.append("게임 파일이 없어 등록하지 않았습니다 (세이브는 넣었습니다). 게임 폴더를 \(HomePath.abbreviate(result.gameDir.path, home: home))에 두고 다시 import하면 등록됩니다")
+            } else if located.nested {
+                log("\(game.displayTitle): 게임 폴더 \(HomePath.abbreviate(result.gameDir.path, home: home))")
             }
+            let hasGameDir = FileOps.isDirectory(result.gameDir)
 
-            // 2. 세이브
+            // 2. 세이브 (보틀 사용자 폴더)
             for save in game.saves {
-                let source = package.appendingPathComponent(save.package, isDirectory: true)
-                guard FileOps.isDirectory(source) else {
+                guard let source = LenientPath.resolve(package, save.package), FileOps.isDirectory(source) else {
                     result.warnings.append("전송 폴더에 세이브가 없습니다: \(save.package)")
                     continue
                 }
@@ -102,11 +113,32 @@ public struct WindowsImporter: Sendable {
                 result.replacedFiles += r.replaced
             }
 
-            // 3. 레지스트리
+            // 3. 게임 폴더 안 세이브
+            var missedGameSaves = 0
+            for save in game.gameSaves {
+                guard let source = LenientPath.resolve(package, save.package), FileOps.exists(source) else {
+                    result.warnings.append("전송 폴더에 세이브가 없습니다: \(save.package)")
+                    continue
+                }
+                guard hasGameDir else { missedGameSaves += 1; continue }
+                let target = result.gameDir.appendingPathComponent(save.path, isDirectory: !save.isFile)
+                log("\(game.displayTitle): 게임 폴더 안 세이브 \(save.path)")
+                let r = FileOps.isDirectory(source)
+                    ? try FileOps.mergeCopy(from: source, into: target, replaceOlder: options.replaceOlder, trash: trash)
+                    : try FileOps.mergeCopyFile(from: source, to: target, replaceOlder: options.replaceOlder, trash: trash)
+                result.gameSaveFiles += r.copied + r.replaced
+                result.skippedFiles += r.skipped
+                result.replacedFiles += r.replaced
+            }
+
+            // 4. 레지스트리. 보틀에 이미 있는 키는 (맥에서 플레이한 기록일 수 있으니) --update가 아니면 건드리지 않는다
             for reg in game.registry {
-                let file = package.appendingPathComponent(reg.file)
-                guard FileOps.exists(file) else {
+                guard let file = LenientPath.resolve(package, reg.file), FileOps.exists(file) else {
                     result.warnings.append("전송 폴더에 레지스트리 파일이 없습니다: \(reg.file)")
+                    continue
+                }
+                if !options.replaceOlder, Self.contains(existingKeys, key: reg.key) {
+                    result.registrySkipped.append(reg.key)
                     continue
                 }
                 log("\(game.displayTitle): 레지스트리 \(reg.key)")
@@ -118,16 +150,25 @@ public struct WindowsImporter: Sendable {
                 }
             }
 
-            // 4. 게임 프로필
-            if FileOps.isDirectory(result.gameDir) {
+            // 5. 게임 프로필
+            if hasGameDir {
                 try register(game: game, result: &result, options: options, games: games, config: config)
+            } else {
+                var message = "게임 폴더를 찾지 못해 등록하지 않았습니다"
+                if result.saveFiles > 0 || !result.registryKeys.isEmpty {
+                    message += " (세이브는 넣었습니다)"
+                } else if result.skippedFiles > 0 || !result.registrySkipped.isEmpty {
+                    message += " (세이브는 이미 들어 있습니다)"
+                }
+                if missedGameSaves > 0 { message += ". 게임 폴더 안에 들어갈 세이브 \(missedGameSaves)개는 넣지 못했습니다" }
+                message += ". 게임을 \(HomePath.abbreviate(result.gameDir.path, home: home)) (또는 ~/games/<아무 폴더>/\(game.name))에 두고 다시 import하세요"
+                result.warnings.append(message)
             }
             report.games.append(result)
         }
 
         for save in manifest.extraSaves {
-            let source = package.appendingPathComponent(save.package, isDirectory: true)
-            guard FileOps.isDirectory(source) else { continue }
+            guard let source = LenientPath.resolve(package, save.package), FileOps.isDirectory(source) else { continue }
             log("추가 세이브 \(save.profilePath)")
             let r = try FileOps.mergeCopy(from: source, into: savesDir.appendingPathComponent(save.profilePath, isDirectory: true), replaceOlder: options.replaceOlder, trash: trash)
             report.extraSaveFiles += r.copied + r.replaced
@@ -143,9 +184,47 @@ public struct WindowsImporter: Sendable {
 
     /// 전송 폴더 안의 게임 폴더. 없으면 nil
     public static func gameSource(_ game: TransferManifest.Game, package: URL) -> URL? {
-        guard let folder = game.folder else { return nil }
-        let url = package.appendingPathComponent(folder, isDirectory: true)
+        guard let folder = game.folder, let url = LenientPath.resolve(package, folder) else { return nil }
         return FileOps.isDirectory(url) ? url : nil
+    }
+
+    /// 이 기기의 게임 폴더. ~/games/<이름> → ~/games/*/<이름> → ~/games/*/*/<이름> 순으로 찾는다
+    /// (DLsite에서 다시 받아 ~/games/RJ01234567/<이름>에 푼 경우). 못 찾으면 ~/games/<이름> (nested=false, 없는 폴더)
+    public func locateGameDir(_ game: TransferManifest.Game) -> (url: URL, nested: Bool) {
+        let root = paths.gamesDir
+        if let direct = LenientPath.child(of: root, named: game.name), FileOps.isDirectory(direct) {
+            return (direct, false)
+        }
+        var level = [root]
+        for _ in 0..<2 {
+            level = level.flatMap(Self.subdirectories).filter { $0.standardizedFileURL != paths.savesRoot.standardizedFileURL }
+            let hits = level.compactMap { LenientPath.child(of: $0, named: game.name) }.filter(FileOps.isDirectory)
+            if hits.count == 1 { return (hits[0], true) }
+            if hits.count > 1 { break }
+        }
+        return (root.appendingPathComponent(game.name, isDirectory: true), false)
+    }
+
+    /// 숨김 폴더와 링크를 뺀 하위 폴더. 경로는 dir에 이름을 붙여 만든다 (/private 같은 실제 경로로 바뀌지 않게)
+    static func subdirectories(_ dir: URL) -> [URL] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+        return names.filter { !$0.hasPrefix(".") }.sorted().map { dir.appendingPathComponent($0, isDirectory: true) }.filter {
+            let v = try? $0.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            return v?.isDirectory == true && v?.isSymbolicLink != true
+        }
+    }
+
+    /// user.reg에 있는 키 이름 (소문자, `Software\회사\제품` 형태, 백슬래시 하나)
+    public static func registryKeys(in userReg: URL) -> Set<String> {
+        guard let text = try? String(contentsOf: userReg, encoding: .utf8) else { return [] }
+        return Set(WineRegistryFile(parsing: text).sections.map { $0.displayName.lowercased() })
+    }
+
+    /// `HKCU\Software\회사\제품`이나 그 하위 키가 보틀에 있는지
+    public static func contains(_ keys: Set<String>, key: String) -> Bool {
+        var k = key.lowercased()
+        for prefix in ["hkey_current_user\\", "hkcu\\"] where k.hasPrefix(prefix) { k = String(k.dropFirst(prefix.count)) }
+        return keys.contains(k) || keys.contains { $0.hasPrefix(k + "\\") }
     }
 
     /// 윈도우 reg export 파일(UTF-16)을 보틀에 넣는다.
@@ -178,7 +257,10 @@ public struct WindowsImporter: Sendable {
             result.warnings.append("실행 파일을 고르지 않아 등록하지 않았습니다")
             return
         }
-        let id = Identifier.unique(from: [game.title ?? "", game.name], taken: Set(profiles.map(\.id)))
+        // 제목이 한글·일본어뿐이면 영문 id를 못 만드니, ~/games/RJ01234567/<이름>에서 찾았으면 RJ 번호를 쓴다
+        var names = [game.title ?? "", game.name]
+        if result.foundElsewhere { names.append(result.gameDir.deletingLastPathComponent().lastPathComponent) }
+        let id = Identifier.unique(from: names, taken: Set(profiles.map(\.id)))
         let exe = result.gameDir.appendingPathComponent(chosen.relativePath).path
         try games.add(GameProfile(id: id, title: game.displayTitle, bottle: config.name, exe: exe))
         result.gameID = id
