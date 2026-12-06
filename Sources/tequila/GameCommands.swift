@@ -157,24 +157,23 @@ struct PlayCommand: ParsableCommand {
 
     func run() throws {
         let ctx = AppContext.make()
-        let store = GameStore(paths: ctx.paths)
-        var game = try store.get(id)
-        if game.launcher == .nwjs {
-            Console.print("\(game.displayTitle) (맥용 NW.js)")
-            let code = try NWJSFlow.execute(ctx: ctx, game: game, extraEnv: try EnvironmentKey.parseAssignments(env), detach: detach, verbose: verbose)
-            game.lastPlayedAt = Date()
-            try store.update(game)
-            if code != 0 { throw ExitCode(code) }
+        let game = try GameStore(paths: ctx.paths).get(id)
+        let launch = try GameLaunch.start(game, paths: ctx.paths, runner: ctx.runner, options: .init(
+            extraEnv: try EnvironmentKey.parseAssignments(env), debug: debug, detach: detach, verbose: verbose
+        ))
+        Console.print("\(game.displayTitle) (\(launch.runnerDescription))")
+        for w in launch.warnings { Console.warning(w) }
+        if detach {
+            Console.print("PID \(launch.handle.pid)")
+            if let log = launch.logFile { Console.print("로그: \(log.path)") }
             return
         }
-        Console.print("\(game.displayTitle) (\(game.bottle))")
-        let options = LaunchOptions(
-            bottle: game.bottle, command: .executable(game.exe), arguments: game.args,
-            cliEnv: try EnvironmentKey.parseAssignments(env), debug: debug, detach: detach, verbose: verbose, game: game
-        )
-        let code = try LaunchFlow.execute(ctx: ctx, options: options)
-        game.lastPlayedAt = Date()
-        try store.update(game)
+        if let log = launch.logFile { Console.print("로그: \(log.path)") }
+        let code = LaunchFlow.waitForwardingInterrupt(launch.handle) {
+            Console.errorRaw("5초 안에 끝나지 않아 강제 종료")
+            launch.forceStop()
+        }
+        for note in launch.finish(exitCode: code) { Console.print(Console.paint(note, .dim)) }
         if code != 0 { throw ExitCode(code) }
     }
 }

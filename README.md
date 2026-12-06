@@ -1,6 +1,6 @@
 # tequila
 
-macOS(Apple Silicon)에서 Windows 게임을 돌리기 위한 Wine 런처 CLI.
+macOS(Apple Silicon)에서 Windows 게임을 돌리기 위한 Wine 런처. CLI(`tequila`)와 GUI 앱(`Tequila.app`)이 같은 데이터를 쓴다.
 Wine은 [Gcenx/macOS_Wine_builds](https://github.com/Gcenx/macOS_Wine_builds) 빌드를 받아 쓰고,
 게임마다 보틀(WINEPREFIX)을 나눠 관리한다. 명세는 [docs/SPEC.md](docs/SPEC.md), 구현 중 확인한 사실은 [docs/NOTES.md](docs/NOTES.md).
 
@@ -124,6 +124,18 @@ tequila play <id>
   `~/Library/Application Support/Steam`에 steamcmd가 보관하고, 만료되면 `tequila steam login`을 다시 한다
 - Steam 클라이언트가 없어 게임 안에서 `SteamAPI_Init`은 실패한다 — 그래도 계속 진행하는 게임(업적·클라우드 없이)만 된다
 
+## GUI 앱
+
+`./scripts/install.sh`가 CLI와 함께 `~/Applications/Tequila.app`도 만든다 (앱만 다시 만들려면 `./scripts/build-app.sh`).
+Xcode 없이 Command Line Tools로 빌드하고 ad-hoc 서명한다.
+
+- 게임 목록·검색, 실행/종료(한 번 더 누르면 강제 종료), 마지막 실행 결과와 레지스트리 세이브 저장 알림
+- 게임 설정: 제목, 보틀, 실행 방식(Wine/맥용 NW.js), 게임 폴더 열기, 등록 해제(파일은 그대로), 실행 로그 보기
+- 게임 추가: exe를 고르고 보틀 선택 (id는 제목에서 자동)
+- 보틀: 런타임·렌더러·로케일·디스크 사용량·게임, drive_c 열기, winecfg·작업 관리자·레지스트리, 모두 종료
+- 게임은 새 세션으로 띄우므로 앱을 꺼도 계속 돈다. 터미널에서 CLI로 바꾼 내용은 앱으로 돌아오면(⌘R로도) 반영된다
+- 아직 CLI에서만: 보틀 만들기·렌더러 전환, 런타임 설치, import, extract, steam, 폰트 치환
+
 ## 빠른 시작
 
 ```sh
@@ -197,6 +209,7 @@ cache/downloads/  cache/tmp/
 
 ## 구조
 
-- `Sources/TequilaKit` — 코어 (나중에 SwiftUI GUI에서 재사용). 외부 프로세스는 모두 `ProcessRunner`를 거친다
+- `Sources/TequilaKit` — 코어 (CLI·GUI 공용). 외부 프로세스는 모두 `ProcessRunner`를 거친다. 게임 실행은 `GameLaunch`
 - `Sources/tequila` — CLI (인자 파싱과 출력만)
+- `Sources/TequilaApp` — SwiftUI GUI (`scripts/build-app.sh`가 `Tequila.app`으로 묶는다)
 - `Tests/TequilaKitTests` — Wine 없이 도는 단위 테스트 (가짜 `ProcessRunner`, 임시 `TEQUILA_HOME`)

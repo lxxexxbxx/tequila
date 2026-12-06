@@ -129,3 +129,41 @@ public enum LogWriter {
         return removed
     }
 }
+
+extension LogWriter {
+    /// 게임 실행 로그 (새것부터). Wine 게임은 exe 이름, NW.js 게임은 게임 id로 남는다
+    public static func logs(for game: GameProfile, paths: Paths) -> [URL] {
+        let name: String
+        switch game.launcher {
+        case .nwjs:
+            name = game.id
+        case .wine:
+            let file = game.exe.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? game.exe
+            if let dot = file.lastIndex(of: "."), dot != file.startIndex { name = String(file[..<dot]) } else { name = file }
+        }
+        return logs(in: paths.logsDir(game.bottle), exeName: name)
+    }
+
+    /// 폴더에서 exeName으로 남은 로그 (새것부터)
+    public static func logs(in directory: URL, exeName: String) -> [URL] {
+        let suffix = "-\(sanitize(exeName)).log"
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        return names
+            .filter { isManagedLogName($0) && String($0.dropFirst(15)) == suffix }
+            .sorted(by: >)
+            .map { directory.appendingPathComponent($0) }
+    }
+
+    /// 로그 끝부분 (최대 maxBytes)
+    public static func tail(of url: URL, maxBytes: Int = 200_000) -> String {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return "" }
+        defer { try? handle.close() }
+        let size = (try? handle.seekToEnd()) ?? 0
+        let start = size > UInt64(maxBytes) ? size - UInt64(maxBytes) : 0
+        try? handle.seek(toOffset: start)
+        let data = (try? handle.readToEnd()) ?? Data()
+        var text = String(decoding: data, as: UTF8.self)
+        if start > 0, let newline = text.firstIndex(of: "\n") { text = String(text[text.index(after: newline)...]) }
+        return text
+    }
+}
