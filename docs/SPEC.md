@@ -310,45 +310,45 @@ Phase 0부터 순서대로 진행하고, 각 Phase의 완료 기준을 맥에서
 
 ### Phase 0. 뼈대와 점검
 
-- [ ] Swift 패키지 생성(`BottleKit`, `bottle`, `BottleKitTests`), swift-argument-parser 추가
-- [ ] `Paths`(BOTTLE\_HOME 처리), `ProcessRunner` 프로토콜과 실제 구현
-- [ ] `bottle doctor`(런타임 관련 항목은 "런타임 없음"으로 표시)
+- [x] Swift 패키지 생성(`BottleKit`, `bottle`, `BottleKitTests`), swift-argument-parser 추가
+- [x] `Paths`(BOTTLE\_HOME 처리), `ProcessRunner` 프로토콜과 실제 구현
+- [x] `bottle doctor`(런타임 관련 항목은 "런타임 없음"으로 표시)
 
 완료 기준: `swift build -c release`와 `swift test` 통과. `bottle doctor`가 arm64, Rosetta 2, macOS 버전을 올바르게 보고.
 
 ### Phase 1. 런타임
 
-- [ ] `runtime available`, `install`, `list`, `default`, `remove`
-- [ ] asset 매칭 규칙 확정 후 이 문서의 런타임 섹션에 기록
+- [x] `runtime available`, `install`, `list`, `default`, `remove`
+- [x] asset 매칭 규칙 확정 후 이 문서의 런타임 섹션에 기록
 
 완료 기준: `bottle runtime install`로 최신 staging을 설치하고 `runtime.json`에 `wine --version` 결과가 들어간다. 같은 명령을 다시 실행하면 다운로드 없이 "이미 설치됨"으로 끝난다. 번들에 quarantine 속성이 없다.
 
 ### Phase 2. 보틀과 실행
 
-- [ ] `create`, `list`, `info`, `reset`, `delete`, `open`
-- [ ] `run`, `tool`, `kill`, `shell`, 로그 기록
-- [ ] `EnvironmentBuilder` 기본 단계(1, 2, 7) 구현과 단위 테스트
+- [x] `create`, `list`, `info`, `reset`, `delete`, `open`
+- [x] `run`, `tool`, `kill`, `shell`, 로그 기록
+- [x] `EnvironmentBuilder` 기본 단계(1, 2, 7) 구현과 단위 테스트
 
 완료 기준: `bottle create test` 후 `bottle tool test winecfg`와 `bottle run test 'C:\windows\notepad.exe'`의 창이 화면에 뜬다. 로그 파일이 생기고, `bottle kill test` 후 해당 wineserver 프로세스가 없다. `bottle delete test`가 휴지통으로 옮긴다.
 
 ### Phase 3. 설정과 게임 프로필
 
-- [ ] `set`, `env`, `create --jp`
-- [ ] `game add`, `list`, `remove`, `play`
-- [ ] `EnvironmentBuilder` 전체 단계와 `WINEDLLOVERRIDES` 직렬화 테스트
+- [x] `set`, `env`, `create --jp`
+- [x] `game add`, `list`, `remove`, `play`
+- [x] `EnvironmentBuilder` 전체 단계와 `WINEDLLOVERRIDES` 직렬화 테스트
 
 완료 기준: 사용자가 제공한 DLsite 게임 하나(RPG Maker 또는 Wolf RPG)를 `bottle play`로 실행해 타이틀 화면이 뜬다. 글자 깨짐은 기록만 하고 Phase 5에서 다룬다.
 
 ### Phase 4. DXVK
 
-- [ ] DXVK-macOS 다운로드, MoltenVK 확인, 백업, 복사, 오버라이드 전환, `--restore`
+- [x] DXVK-macOS 다운로드, MoltenVK 확인, 백업, 복사, 오버라이드 전환, `--restore`
 
 완료 기준: DX11 프로그램을 `WINEDEBUG=+loaddll`로 실행했을 때 로그에 `d3d11.dll`이 native로 로드됐다고 찍힌다. `wined3d`로 되돌리면 builtin으로 로드된다.
 
 ### Phase 5. 일본어 편의 기능
 
-- [ ] `bottle fonts <name> --jp`
-- [ ] `bottle extract`
+- [x] `bottle fonts <name> --jp`
+- [x] `bottle extract`
 
 완료 기준: Phase 3의 게임에서 메뉴와 대사가 일본어로 보인다. Shift-JIS 파일명이 들어있는 zip을 풀었을 때 Finder에서 일본어 파일명이 정상으로 보인다.
 
