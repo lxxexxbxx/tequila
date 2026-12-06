@@ -51,6 +51,35 @@ git clone <이 레포> && cd tequila
 - `tequila saves <보틀> [--open]`: 연결 상태와 레지스트리 키 확인, 양방향 동기화, Finder로 열기
 - 보틀을 지우거나 reset해도 세이브 폴더는 남는다. 같은 이름으로 다시 만들면 다시 연결된다
 
+### 윈도우에서 옮기기 (게임 + 세이브 + 레지스트리)
+
+1. 윈도우에서 레포의 `scripts/windows/tequila-export.ps1`을 받아 PowerShell로 실행한다:
+
+   ```powershell
+   # 먼저 무엇을 담을지 확인
+   powershell -ExecutionPolicy Bypass -File .\tequila-export.ps1 -GamesRoot D:\Games -Out E:\tequila-transfer -DryRun
+   # 담기 (게임 폴더를 하나씩 지정해도 된다: -Games "D:\Games\A","D:\Games\B")
+   powershell -ExecutionPolicy Bypass -File .\tequila-export.ps1 -GamesRoot D:\Games -Out E:\tequila-transfer
+   ```
+
+   게임 폴더를 통째로 담고, 그 게임의 세이브를 찾아 함께 담는다. AppData 전체는 담지 않는다 (브라우저 등 무관한 데이터 때문).
+   - Unity: `<게임>_Data\app.info`의 회사/제품 → `AppData\LocalLow\<회사>\<제품>`, 레지스트리 `HKCU\Software\<회사>\<제품>`
+   - Ren'Py: `options.rpy`의 `config.save_directory` → `AppData\Roaming\RenPy\<이름>`
+   - Unreal: `AppData\Local\<프로젝트>\Saved`
+   - 그 외: AppData, Saved Games, 문서(My Games)에서 게임·exe·제품 이름과 같은 폴더, 같은 이름의 레지스트리 키
+   - RPG Maker·울프RPG 등 게임 폴더 안에 저장하는 게임은 게임 폴더째로 옮겨진다
+   - 못 찾은 세이브는 `-Extra "$env:APPDATA\Foo"`, 게임 파일 없이 세이브만은 `-NoGameFiles`
+2. 전송 폴더(외장 드라이브 등)를 맥에 연결하고:
+
+   ```sh
+   tequila import /Volumes/<드라이브>/tequila-transfer --bottle jp --dry-run   # 확인
+   tequila import /Volumes/<드라이브>/tequila-transfer --bottle jp
+   ```
+
+   게임은 `~/games/<이름>`, 세이브는 `~/games/saves/jp/...`, 레지스트리는 보틀(과 `wine-user.reg`)로 들어가고 게임이 등록된다.
+   실행 파일 후보가 여럿이면 묻는다 (`--yes`면 가장 그럴듯한 것). 이미 있는 파일은 덮어쓰지 않으며, `--update`는 윈도우 쪽이
+   더 새로운 파일만 바꾼다 (기존 파일은 휴지통으로). 게임 데이터는 git 레포가 아니라 `~/games`에만 들어간다.
+
 ## 빠른 시작
 
 ```sh
@@ -93,6 +122,7 @@ tequila renderer jp wined3d          # 오버라이드만 b로 되돌림 (--rest
 | `saves <name> [--open]` | 세이브 폴더 연결 확인과 레지스트리 세이브 동기화 |
 | `fonts <name> --jp \| --remove \| --show` | 일본어 폰트 치환 |
 | `extract <archive> [--to] [--encoding cp932]` | 압축 해제 (`--to` 생략 시 `~/games/<압축 파일 이름>`) |
+| `import <전송 폴더> [--bottle] [--update] [--dry-run] [--yes]` | 윈도우 전송 폴더의 게임·세이브·레지스트리 들이기와 게임 등록 |
 | `init [--config <파일>]` | 새 기기 세팅: 게임 폴더·런타임 준비, `tequila-setup.json` 적용, 이후 자동 갱신 켜기 |
 | `export [--to <파일>]` | 현재 설정을 `~/games/tequila-setup.json`(또는 지정 위치)에 저장 |
 | `doctor` | 환경 점검 |

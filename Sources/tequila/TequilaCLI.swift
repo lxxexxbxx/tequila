@@ -32,6 +32,7 @@ struct TequilaCLI: ParsableCommand {
             SavesCommand.self,
             FontsCommand.self,
             ExtractCommand.self,
+            ImportCommand.self,
             DoctorCommand.self,
             InitCommand.self,
             ExportCommand.self,

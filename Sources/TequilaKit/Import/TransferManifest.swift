@@ -1,0 +1,155 @@
+import Foundation
+
+/// 윈도우의 scripts/windows/tequila-export.ps1이 만드는 전송 폴더의 manifest.json.
+///
+/// ```
+/// <전송 폴더>/
+///   manifest.json
+///   games/<이름>/...                      게임 폴더
+///   saves/<이름>/<profilePath>/...        세이브 (profilePath = AppData/LocalLow/회사/게임 등)
+///   saves/_extra/<profilePath>/...        -Extra로 지정한 세이브
+///   registry/<이름>-<n>.reg               reg export 결과 (UTF-16)
+/// ```
+public struct TransferManifest: Codable, Equatable, Sendable {
+    public static let format = "tequila-transfer"
+    public static let fileName = "manifest.json"
+
+    public struct Save: Codable, Equatable, Sendable {
+        /// 윈도우 사용자 폴더 기준 경로 (AppData/LocalLow/SampleDev/Game). 맥의 ~/games/saves/<보틀>/ 아래 같은 경로로 간다
+        public var profilePath: String
+        /// 전송 폴더 안 위치
+        public var package: String
+        public var reason: String?
+        public var bytes: Int64?
+
+        public init(profilePath: String, package: String, reason: String? = nil, bytes: Int64? = nil) {
+            self.profilePath = profilePath
+            self.package = package
+            self.reason = reason
+            self.bytes = bytes
+        }
+    }
+
+    public struct RegistryExport: Codable, Equatable, Sendable {
+        public var key: String
+        public var file: String
+        public var reason: String?
+
+        public init(key: String, file: String, reason: String? = nil) {
+            self.key = key
+            self.file = file
+            self.reason = reason
+        }
+    }
+
+    public struct Game: Codable, Equatable, Sendable {
+        /// 맥의 ~/games/<name> 폴더 이름
+        public var name: String
+        public var title: String?
+        /// unity, renpy, unreal, nwjs, rpgmaker-vxace, wolfrpg, unknown
+        public var engine: String?
+        /// 전송 폴더 안 게임 폴더. nil이면 게임 파일 없이 세이브만 (-NoGameFiles)
+        public var folder: String?
+        public var sourcePath: String?
+        public var saves: [Save]
+        public var registry: [RegistryExport]
+
+        public init(name: String, title: String? = nil, engine: String? = nil, folder: String? = nil, sourcePath: String? = nil, saves: [Save] = [], registry: [RegistryExport] = []) {
+            self.name = name
+            self.title = title
+            self.engine = engine
+            self.folder = folder
+            self.sourcePath = sourcePath
+            self.saves = saves
+            self.registry = registry
+        }
+
+        enum CodingKeys: String, CodingKey { case name, title, engine, folder, sourcePath, saves, registry }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            name = try c.decode(String.self, forKey: .name)
+            title = try c.decodeIfPresent(String.self, forKey: .title)
+            engine = try c.decodeIfPresent(String.self, forKey: .engine)
+            folder = try c.decodeIfPresent(String.self, forKey: .folder)
+            sourcePath = try c.decodeIfPresent(String.self, forKey: .sourcePath)
+            saves = try c.decodeIfPresent([Save].self, forKey: .saves) ?? []
+            registry = try c.decodeIfPresent([RegistryExport].self, forKey: .registry) ?? []
+        }
+
+        public var displayTitle: String { title?.isEmpty == false ? title! : name }
+    }
+
+    public var format: String
+    public var version: Int
+    public var createdAt: String?
+    public var games: [Game]
+    public var extraSaves: [Save]
+
+    public init(version: Int = 1, createdAt: String? = nil, games: [Game] = [], extraSaves: [Save] = []) {
+        self.format = Self.format
+        self.version = version
+        self.createdAt = createdAt
+        self.games = games
+        self.extraSaves = extraSaves
+    }
+
+    enum CodingKeys: String, CodingKey { case format, version, createdAt, games, extraSaves }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        format = try c.decode(String.self, forKey: .format)
+        version = try c.decode(Int.self, forKey: .version)
+        createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt)
+        games = try c.decodeIfPresent([Game].self, forKey: .games) ?? []
+        extraSaves = try c.decodeIfPresent([Save].self, forKey: .extraSaves) ?? []
+    }
+
+    /// 전송 폴더의 manifest.json을 읽고 경로를 검사한다.
+    public static func load(from package: URL) throws -> TransferManifest {
+        let url = package.appendingPathComponent(fileName)
+        guard FileOps.exists(url) else {
+            throw TequilaError.user("전송 폴더가 아닙니다 (manifest.json 없음): \(package.path) — 윈도우에서 scripts/windows/tequila-export.ps1로 만드세요")
+        }
+        var data = try Data(contentsOf: url)
+        if data.starts(with: [0xEF, 0xBB, 0xBF]) { data = data.dropFirst(3) }
+        let manifest: TransferManifest
+        do {
+            manifest = try JSONDecoder().decode(TransferManifest.self, from: data)
+        } catch {
+            throw TequilaError.user("manifest.json을 읽지 못했습니다: \(error)")
+        }
+        guard manifest.format == format else { throw TequilaError.user("tequila 전송 폴더가 아닙니다 (format=\(manifest.format))") }
+        guard manifest.version == 1 else { throw TequilaError.user("지원하지 않는 전송 폴더 버전입니다: \(manifest.version)") }
+        try manifest.validate()
+        return manifest
+    }
+
+    /// 전송 폴더 밖이나 세이브 폴더 밖으로 쓰는 경로를 막는다.
+    public func validate() throws {
+        for game in games {
+            try Self.checkRelative(game.name, what: "게임 이름", singleComponent: true)
+            if let folder = game.folder { try Self.checkRelative(folder, what: "게임 폴더") }
+            for save in game.saves { try Self.checkSave(save) }
+            for reg in game.registry { try Self.checkRelative(reg.file, what: "레지스트리 파일") }
+        }
+        for save in extraSaves { try Self.checkSave(save) }
+    }
+
+    static func checkSave(_ save: Save) throws {
+        try checkRelative(save.package, what: "세이브")
+        try checkRelative(save.profilePath, what: "세이브 위치")
+        let first = save.profilePath.split(separator: "/").first.map(String.init) ?? ""
+        guard SaveManager.linkedFolders.contains(first) else {
+            throw TequilaError.user("세이브 위치는 \(SaveManager.linkedFolders.joined(separator: ", ")) 아래여야 합니다: \(save.profilePath)")
+        }
+    }
+
+    static func checkRelative(_ path: String, what: String, singleComponent: Bool = false) throws {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        let bad = path.isEmpty || path.hasPrefix("/") || path.contains("\\")
+            || parts.contains { $0.isEmpty || $0 == "." || $0 == ".." }
+            || (singleComponent && parts.count != 1)
+        if bad { throw TequilaError.user("manifest.json의 \(what) 경로가 올바르지 않습니다: \(path)") }
+    }
+}

@@ -36,6 +36,48 @@ public enum FileOps {
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
+    /// src 아래 파일을 dst 아래 같은 위치로 복사한다. 이미 있는 파일은 건너뛴다.
+    /// replaceOlder면 src 쪽이 더 새로운 파일은 dst 쪽을 휴지통으로 보내고 바꾼다.
+    /// 심볼릭 링크는 따라가지 않고 건너뛴다.
+    public static func mergeCopy(
+        from src: URL, into dst: URL, replaceOlder: Bool = false,
+        trash: (URL) throws -> Void = { _ = try FileOps.trash($0) }
+    ) throws -> (copied: Int, skipped: Int, replaced: Int) {
+        let fm = FileManager.default
+        var copied = 0, skipped = 0, replaced = 0
+        try fm.createDirectory(at: dst, withIntermediateDirectories: true)
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .contentModificationDateKey]
+        guard let enumerator = fm.enumerator(at: src, includingPropertiesForKeys: keys, options: []) else {
+            throw TequilaError.environment("폴더를 읽을 수 없습니다: \(src.path)")
+        }
+        let base = src.standardizedFileURL.path
+        for case let url as URL in enumerator {
+            let path = url.standardizedFileURL.path
+            guard path.hasPrefix(base + "/") else { continue }
+            let target = dst.appendingPathComponent(String(path.dropFirst(base.count + 1)))
+            let values = try url.resourceValues(forKeys: Set(keys))
+            if values.isSymbolicLink == true { continue }
+            if values.isDirectory == true {
+                try fm.createDirectory(at: target, withIntermediateDirectories: true)
+                continue
+            }
+            if fm.fileExists(atPath: target.path) {
+                let existing = (try? target.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+                if replaceOlder, let mine = values.contentModificationDate, let theirs = existing, mine > theirs.addingTimeInterval(2) {
+                    try trash(target)
+                    try fm.copyItem(at: url, to: target)
+                    replaced += 1
+                } else {
+                    skipped += 1
+                }
+                continue
+            }
+            try fm.copyItem(at: url, to: target)
+            copied += 1
+        }
+        return (copied, skipped, replaced)
+    }
+
     public static func exists(_ url: URL) -> Bool {
         FileManager.default.fileExists(atPath: url.path)
     }

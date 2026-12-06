@@ -16,6 +16,35 @@ public enum Identifier {
         return true
     }
 
+    /// 제목이나 폴더 이름에서 규칙에 맞는 id를 만든다. 영숫자가 없으면 nil (예: 일본어만 있는 제목).
+    public static func suggest(from text: String) -> String? {
+        var out = ""
+        for s in text.lowercased().unicodeScalars {
+            if ("a"..."z").contains(s) || ("0"..."9").contains(s) {
+                out.unicodeScalars.append(s)
+            } else if !out.isEmpty, !out.hasSuffix("-") {
+                out.append("-")
+            }
+        }
+        while out.hasSuffix("-") { out.removeLast() }
+        out = String(out.prefix(32))
+        while out.hasSuffix("-") { out.removeLast() }
+        return isValid(out) ? out : nil
+    }
+
+    /// 후보 중 첫 번째로 쓸 수 있는 id. 이미 있으면 -2, -3…을 붙인다.
+    public static func unique(from texts: [String], fallback: String = "game", taken: Set<String>) -> String {
+        let base = texts.lazy.compactMap { suggest(from: $0) }.first ?? fallback
+        if !taken.contains(base) { return base }
+        var n = 2
+        while true {
+            let suffix = "-\(n)"
+            let candidate = String(base.prefix(32 - suffix.count)) + suffix
+            if !taken.contains(candidate) { return candidate }
+            n += 1
+        }
+    }
+
     public static func validate(_ value: String, kind: String) throws {
         guard isValid(value) else {
             throw TequilaError.user("\(kind) 이름이 규칙에 맞지 않습니다: '\(value)' (소문자, 숫자, _, - 만 사용, 영숫자로 시작, 최대 32자)")
