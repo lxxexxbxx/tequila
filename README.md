@@ -108,25 +108,21 @@ Electron 게임(예: `resources/app.asar`)은 Wine으로 실행하되, 창이 �
 ## Steam 게임 (steamcmd로 받기)
 
 윈도우 Steam 클라이언트는 Wine에서 창이 빈 화면이라 쓸 수 없다 (docs/NOTES.md). 대신 Valve의 맥용 steamcmd로
-윈도우 빌드를 받아 tequila로 실행한다. steamcmd는 수동으로 `components/steamcmd`에 둔다:
+윈도우 빌드를 받아 tequila로 실행한다.
 
 ```sh
-D="$HOME/Library/Application Support/tequila/components/steamcmd"; mkdir -p "$D" && cd "$D"
-curl -sSfLO https://steamcdn-a.akamaihd.net/client/installer/steamcmd_osx.tar.gz && tar -xzf steamcmd_osx.tar.gz
-./steamcmd.sh +quit                  # 자체 업데이트 (x86_64, Rosetta)
+tequila steam install                # steamcmd 받기 + 자체 업데이트 (components/steamcmd, Rosetta)
+tequila steam login <계정>            # 비밀번호·Steam Guard는 직접 입력. 계정 이름을 settings.json에 기억
+tequila steam get <appid>            # ~/games/steam/<제목>에 받고 steam 보틀에 등록. 다시 하면 업데이트
+tequila play <id>
 ```
 
-받기 (비밀번호·Steam Guard는 직접 입력. 한 번 로그인하면 `~/Library/Application Support/Steam`에 남는다):
-
-```sh
-"$HOME/Library/Application Support/tequila/components/steamcmd/steamcmd.sh" \
-  +@sSteamCmdForcePlatformType windows +force_install_dir "$HOME/games/steam/<이름>" \
-  +login <계정> +app_update <appid> validate +quit
-tequila game add <id> --bottle steam --exe ~/games/steam/<이름>/<게임>.exe
-```
-
-비밀번호 입력은 화면에 보이지 않으므로 입력 소스를 영문으로 두고 친다. Steam 클라이언트가 없어 게임 안에서
-`SteamAPI_Init`은 실패한다 — 그래도 계속 진행하는 게임(업적·클라우드 없이)만 된다.
+- appid는 상점 주소 `store.steampowered.com/app/<appid>/`의 숫자
+- `get` 옵션: `--id`, `--bottle`(기본 steam), `--dir`, `--validate`(파일 전체 검사), `--no-add`(받기만)
+- 보틀이 없으면 먼저 `tequila create steam && tequila renderer steam dxvk`
+- 비밀번호 입력은 화면에 보이지 않으므로 입력 소스를 영문으로 두고 친다. 로그인 정보는
+  `~/Library/Application Support/Steam`에 steamcmd가 보관하고, 만료되면 `tequila steam login`을 다시 한다
+- Steam 클라이언트가 없어 게임 안에서 `SteamAPI_Init`은 실패한다 — 그래도 계속 진행하는 게임(업적·클라우드 없이)만 된다
 
 ## 빠른 시작
 
@@ -168,6 +164,7 @@ tequila renderer jp wined3d          # 오버라이드만 b로 되돌림 (--rest
 | `renderer <name> wined3d\|dxvk [--dxvk-version] [--restore]` | 렌더러 전환 |
 | `game add\|list\|remove\|launcher`, `play <id>` | 게임 프로필. `launcher <id> wine\|nwjs`로 실행 방식 전환 |
 | `nwjs install [버전]\|list` | 맥용 NW.js (RPG Maker MV/MZ 등) |
+| `steam install\|login [계정]\|get <appid>` | 맥용 steamcmd로 Steam 게임 윈도우 빌드 받기·업데이트와 등록 |
 | `saves <name> [--open]` | 세이브 폴더 연결 확인과 레지스트리 세이브 동기화 |
 | `fonts <name> --jp \| --remove \| --show` | 일본어 폰트 치환 |
 | `extract <archive> [--to] [--encoding cp932]` | 압축 해제 (`--to` 생략 시 `~/games/<압축 파일 이름>`) |
@@ -187,7 +184,7 @@ settings.json  games.json
 runtimes/<flavor>-<version>/{runtime.json, Wine Staging.app}
 components/dxvk/<version>/{component.json, x64/, x32/}
 components/nwjs/<version>/nwjs.app
-components/steamcmd/                 맥용 steamcmd (수동)
+components/steamcmd/                 맥용 steamcmd (tequila steam install)
 nwjs-games/<id>/{app/, profile/}   NW.js 게임 래퍼와 사용자 데이터
 bottles/<name>/{bottle.json, prefix/, logs/}
 cache/downloads/  cache/tmp/

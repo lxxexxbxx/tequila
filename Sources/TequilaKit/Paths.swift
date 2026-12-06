@@ -76,6 +76,8 @@ public struct Paths: Sendable, Equatable {
     /// NW.js 게임별 작업 폴더 (이름을 고친 package.json 래퍼, 사용자 데이터)
     public func nwjsGameDir(_ id: String) -> URL { home.appendingPathComponent("nwjs-games", isDirectory: true).appendingPathComponent(id, isDirectory: true) }
     public func dxvkDir(_ version: String) -> URL { dxvkRoot.appendingPathComponent(version, isDirectory: true) }
+    /// Valve의 맥용 steamcmd (Steam 게임 윈도우 빌드 받기)
+    public var steamcmdDir: URL { componentsDir.appendingPathComponent("steamcmd", isDirectory: true) }
 
     // MARK: 보틀
 
