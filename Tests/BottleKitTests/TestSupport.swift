@@ -11,7 +11,8 @@ final class TempHome {
         url = FileManager.default.temporaryDirectory
             .appendingPathComponent("bottle-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        paths = Paths(home: url)
+        // 게임 폴더와 홈도 임시 디렉터리 안으로 — 실제 ~/games를 건드리지 않는다
+        paths = Paths(home: url, gamesDir: url.appendingPathComponent("user/games"), userHome: url.appendingPathComponent("user"))
     }
 
     deinit {

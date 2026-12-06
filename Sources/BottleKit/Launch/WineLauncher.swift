@@ -88,7 +88,7 @@ public final class WineLauncher: Sendable {
 
         switch options.command {
         case .executable(let input):
-            let t = try ExecutableTarget.classify(input, currentDirectory: options.currentDirectory)
+            let t = try ExecutableTarget.classify(input, currentDirectory: options.currentDirectory, homeDirectory: paths.userHome.path)
             target = t
             wineArgs = t.wineArguments(extra: options.arguments)
             if let dir = t.macDirectory {

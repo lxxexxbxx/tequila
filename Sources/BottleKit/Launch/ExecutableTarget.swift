@@ -57,6 +57,7 @@ public struct ExecutableTarget: Sendable, Equatable {
     public static func classify(
         _ input: String,
         currentDirectory: String,
+        homeDirectory: String = NSHomeDirectory(),
         fileExists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
     ) throws -> ExecutableTarget {
         let trimmed = input.trimmingCharacters(in: .whitespaces)
@@ -67,7 +68,7 @@ public struct ExecutableTarget: Sendable, Equatable {
             return ExecutableTarget(location: target.location, kind: kind(forFileName: target.fileName))
         }
 
-        var path = (trimmed as NSString).expandingTildeInPath
+        var path = HomePath.expand(trimmed, home: homeDirectory)
         if !path.hasPrefix("/") {
             path = (currentDirectory as NSString).appendingPathComponent(path)
         }

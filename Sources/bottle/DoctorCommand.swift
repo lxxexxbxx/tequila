@@ -11,6 +11,13 @@ struct DoctorCommand: ParsableCommand {
     func run() throws {
         let ctx = AppContext.make()
         let checks = Doctor(paths: ctx.paths, runner: ctx.runner).run()
+        Self.printChecks(checks)
+        if checks.contains(where: { $0.status == .fail }) {
+            throw ExitCode(2)
+        }
+    }
+
+    static func printChecks(_ checks: [DoctorCheck]) {
         for check in checks {
             let tag: String
             switch check.status {
@@ -22,9 +29,6 @@ struct DoctorCommand: ParsableCommand {
             if let fix = check.fix {
                 Console.print("       → \(fix)")
             }
-        }
-        if checks.contains(where: { $0.status == .fail }) {
-            throw ExitCode(2)
         }
     }
 }

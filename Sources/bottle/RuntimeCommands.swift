@@ -60,6 +60,7 @@ struct RuntimeCommand: ParsableCommand {
 
         func run() throws {
             let ctx = AppContext.make()
+            defer { ctx.syncSetup() }
             let manager = RuntimeManager(paths: ctx.paths, runner: ctx.runner)
             let reporter = ProgressReporter()
             try manager.install(version: version, flavor: flavor, assetName: asset) { event in
@@ -108,6 +109,7 @@ struct RuntimeCommand: ParsableCommand {
 
         func run() throws {
             let ctx = AppContext.make()
+            defer { ctx.syncSetup() }
             try RuntimeStore(paths: ctx.paths).setDefault(id)
             Console.print("기본 런타임: \(id)")
         }
@@ -124,6 +126,7 @@ struct RuntimeCommand: ParsableCommand {
 
         func run() throws {
             let ctx = AppContext.make()
+            defer { ctx.syncSetup() }
             let manager = RuntimeManager(paths: ctx.paths, runner: ctx.runner)
             _ = try manager.store.runtime(id)
             guard try Console.confirm("런타임 \(id)을(를) 휴지통으로 옮길까요?", assumeYes: yes) else {

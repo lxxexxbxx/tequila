@@ -13,8 +13,15 @@ public struct GameStore: Sendable {
         return try JSONFile.read([GameProfile].self, from: paths.gamesFile)
     }
 
+    /// macOS 경로는 홈 기준(~/...)으로 바꿔 저장한다. 사용자명이 다른 기기에서도 그대로 쓰기 위해서다.
     public func save(_ games: [GameProfile]) throws {
-        try JSONFile.write(games.sorted { $0.id < $1.id }, to: paths.gamesFile)
+        let home = paths.userHome.path
+        let normalized = games.map { game -> GameProfile in
+            var g = game
+            g.exe = HomePath.abbreviate(g.exe, home: home)
+            return g
+        }
+        try JSONFile.write(normalized.sorted { $0.id < $1.id }, to: paths.gamesFile)
     }
 
     public func get(_ id: String) throws -> GameProfile {

@@ -32,6 +32,8 @@ struct BottleCLI: ParsableCommand {
             FontsCommand.self,
             ExtractCommand.self,
             DoctorCommand.self,
+            InitCommand.self,
+            ExportCommand.self,
         ]
     )
 

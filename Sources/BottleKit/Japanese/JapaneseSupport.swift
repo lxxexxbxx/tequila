@@ -146,8 +146,8 @@ public struct ArchiveExtractor: Sendable {
         self.runner = runner
     }
 
-    /// 대상 디렉터리를 정한다. 지정하지 않으면 압축 파일 옆에 확장자를 뺀 이름으로 만든다.
-    public static func destination(for archive: URL, to: String?, currentDirectory: String) -> URL {
+    /// 대상 디렉터리를 정한다. 지정하지 않으면 게임 폴더(~/games) 아래에 확장자를 뺀 이름으로 만든다.
+    public static func destination(for archive: URL, to: String?, currentDirectory: String, gamesDirectory: URL) -> URL {
         if let to {
             let expanded = (to as NSString).expandingTildeInPath
             let path = expanded.hasPrefix("/") ? expanded : (currentDirectory as NSString).appendingPathComponent(expanded)
@@ -158,7 +158,7 @@ public struct ArchiveExtractor: Sendable {
             name = String(name.dropLast(ext.count))
             break
         }
-        return archive.deletingLastPathComponent().appendingPathComponent(name, isDirectory: true)
+        return gamesDirectory.appendingPathComponent(name, isDirectory: true)
     }
 
     /// bsdtar 인자. encoding이 utf-8이면 변환 옵션을 붙이지 않는다.

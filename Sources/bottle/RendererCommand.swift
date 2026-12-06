@@ -31,6 +31,7 @@ struct RendererCommand: ParsableCommand {
 
     func run() throws {
         let ctx = AppContext.make()
+        defer { ctx.syncSetup() }
         try Self.switchRenderer(ctx: ctx, bottle: name, to: renderer, dxvkVersion: dxvkVersion, restore: restore)
     }
 

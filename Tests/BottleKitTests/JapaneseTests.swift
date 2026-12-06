@@ -55,11 +55,12 @@ struct JapaneseFontsTests {
 @Suite("압축 해제")
 struct ArchiveExtractorTests {
     @Test func defaultDestinationIsNextToArchive() {
-        let dest = ArchiveExtractor.destination(for: URL(fileURLWithPath: "/d/RJ01234567.zip"), to: nil, currentDirectory: "/x")
-        #expect(dest.path == "/d/RJ01234567")
-        let tgz = ArchiveExtractor.destination(for: URL(fileURLWithPath: "/d/game.v1.tar.gz"), to: nil, currentDirectory: "/x")
-        #expect(tgz.path == "/d/game.v1")
-        let rel = ArchiveExtractor.destination(for: URL(fileURLWithPath: "/d/a.zip"), to: "out/game", currentDirectory: "/x")
+        let games = URL(fileURLWithPath: "/Users/me/games")
+        let dest = ArchiveExtractor.destination(for: URL(fileURLWithPath: "/d/RJ01234567.zip"), to: nil, currentDirectory: "/x", gamesDirectory: games)
+        #expect(dest.path == "/Users/me/games/RJ01234567")
+        let tgz = ArchiveExtractor.destination(for: URL(fileURLWithPath: "/d/game.v1.tar.gz"), to: nil, currentDirectory: "/x", gamesDirectory: games)
+        #expect(tgz.path == "/Users/me/games/game.v1")
+        let rel = ArchiveExtractor.destination(for: URL(fileURLWithPath: "/d/a.zip"), to: "out/game", currentDirectory: "/x", gamesDirectory: games)
         #expect(rel.path == "/x/out/game")
     }
 

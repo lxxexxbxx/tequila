@@ -33,6 +33,7 @@ struct CreateCommand: ParsableCommand {
 
     func run() throws {
         let ctx = AppContext.make()
+        defer { ctx.syncSetup() }
         let manager = BottleManager(paths: ctx.paths, runner: ctx.runner)
         let effectiveLocale = jp ? "ja_JP.UTF-8" : locale
         let config = try manager.create(
@@ -143,6 +144,7 @@ struct SetCommand: ParsableCommand {
 
     func run() throws {
         let ctx = AppContext.make()
+        defer { ctx.syncSetup() }
         let store = BottleStore(paths: ctx.paths)
         var config = try store.load(name)
         switch key {
@@ -194,6 +196,7 @@ struct EnvCommand: ParsableCommand {
 
     func run() throws {
         let ctx = AppContext.make()
+        defer { ctx.syncSetup() }
         let store = BottleStore(paths: ctx.paths)
         var config = try store.load(name)
         switch action {
@@ -250,6 +253,7 @@ struct DllCommand: ParsableCommand {
 
     func run() throws {
         let ctx = AppContext.make()
+        defer { ctx.syncSetup() }
         let store = BottleStore(paths: ctx.paths)
         var config = try store.load(name)
         switch action {
@@ -319,6 +323,7 @@ struct DeleteCommand: ParsableCommand {
 
     func run() throws {
         let ctx = AppContext.make()
+        defer { ctx.syncSetup() }
         let manager = BottleManager(paths: ctx.paths, runner: ctx.runner)
         _ = try manager.store.load(name)
         let games = GameStore(paths: ctx.paths)

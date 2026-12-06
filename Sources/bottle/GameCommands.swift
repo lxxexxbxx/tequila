@@ -38,6 +38,7 @@ struct GameCommand: ParsableCommand {
 
         func run() throws {
             let ctx = AppContext.make()
+            defer { ctx.syncSetup() }
             try Identifier.validate(id, kind: "게임")
             _ = try BottleStore(paths: ctx.paths).load(bottle)
             let target = try ExecutableTarget.classify(exe, currentDirectory: FileManager.default.currentDirectoryPath)
@@ -51,7 +52,11 @@ struct GameCommand: ParsableCommand {
                 env: try EnvironmentKey.parseAssignments(env), dllOverrides: overrides
             )
             try GameStore(paths: ctx.paths).add(profile)
-            Console.print("등록했습니다: \(id) → \(bottle) : \(target.path)")
+            let home = ctx.paths.userHome.path
+            Console.print("등록했습니다: \(id) → \(bottle) : \(HomePath.abbreviate(target.path, home: home))")
+            if target.path.hasPrefix("/"), !target.path.hasPrefix(ctx.paths.gamesDir.path + "/") {
+                Console.warning("게임 폴더(\(HomePath.abbreviate(ctx.paths.gamesDir.path, home: home))) 밖의 경로입니다. 다른 기기에서도 쓰려면 게임 폴더 아래로 옮기는 것을 권장합니다.")
+            }
         }
     }
 
@@ -89,6 +94,7 @@ struct GameCommand: ParsableCommand {
 
         func run() throws {
             let ctx = AppContext.make()
+            defer { ctx.syncSetup() }
             let store = GameStore(paths: ctx.paths)
             _ = try store.get(id)
             try store.remove([id])

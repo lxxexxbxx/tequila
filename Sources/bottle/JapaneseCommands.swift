@@ -28,6 +28,7 @@ struct FontsCommand: ParsableCommand {
 
     func run() throws {
         let ctx = AppContext.make()
+        defer { ctx.syncSetup() }
         let fonts = FontManager(paths: ctx.paths, runner: ctx.runner)
         if jp || remove {
             try fonts.applyJapaneseReplacements(bottle: name, remove: remove)
@@ -52,7 +53,7 @@ struct ExtractCommand: ParsableCommand {
     @Argument(help: "압축 파일")
     var archive: String
 
-    @Option(help: "풀 위치. 생략하면 압축 파일 옆에 같은 이름의 폴더")
+    @Option(help: "풀 위치. 생략하면 게임 폴더(~/games) 아래 압축 파일 이름의 폴더")
     var to: String?
 
     @Option(help: "압축 안 파일명 인코딩 (cp932, utf-8 등)")
@@ -63,7 +64,8 @@ struct ExtractCommand: ParsableCommand {
         let cwd = FileManager.default.currentDirectoryPath
         let expanded = (archive as NSString).expandingTildeInPath
         let source = URL(fileURLWithPath: expanded.hasPrefix("/") ? expanded : (cwd as NSString).appendingPathComponent(expanded))
-        let destination = ArchiveExtractor.destination(for: source, to: to, currentDirectory: cwd)
+        if to == nil { try ctx.paths.ensureGamesDir() }
+        let destination = ArchiveExtractor.destination(for: source, to: to, currentDirectory: cwd, gamesDirectory: ctx.paths.gamesDir)
         try ArchiveExtractor(runner: ctx.runner).extract(archive: source, destination: destination, encoding: encoding)
         Console.print("풀었습니다: \(destination.path)")
         let items = (try? FileManager.default.contentsOfDirectory(atPath: destination.path)) ?? []
@@ -71,5 +73,6 @@ struct ExtractCommand: ParsableCommand {
             Console.print("  \(item.precomposedStringWithCanonicalMapping)")
         }
         if items.count > 10 { Console.print("  … 외 \(items.count - 10)개") }
+        Console.print(Console.paint("등록 예: bottle game add <id> --bottle <보틀> --exe \"\(HomePath.abbreviate(destination.path, home: ctx.paths.userHome.path))/<실행 파일>.exe\"", .dim))
     }
 }

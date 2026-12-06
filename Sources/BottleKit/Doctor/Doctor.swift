@@ -66,7 +66,7 @@ public struct Doctor: Sendable {
         return DoctorCheck(title: "CPU 아키텍처", status: .ok, detail: "\(arch) — Rosetta 없이 실행")
     }
 
-    func checkRosetta() -> DoctorCheck {
+    public func checkRosetta() -> DoctorCheck {
         guard Self.machineArchitecture() == "arm64" else {
             return DoctorCheck(title: "Rosetta 2", status: .ok, detail: "Intel Mac이라 필요 없음")
         }
