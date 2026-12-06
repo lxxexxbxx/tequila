@@ -56,13 +56,17 @@ function Join-IfSet([string]$base, [string]$child) {
     return $null
 }
 
+# 문서 폴더: 윈도우에서는 실제 위치(OneDrive로 옮겨진 경우 포함), 그 밖(맥 pwsh 테스트)에서는 사용자 폴더\Documents
+$OnWindows = $env:OS -eq 'Windows_NT'
+$DocumentsDir = if ($OnWindows) { [Environment]::GetFolderPath('MyDocuments') } else { Join-IfSet $UserProfileDir 'Documents' }
+
 # 맥 쪽 ~/games/saves/<보틀>/ 아래 이름(profilePath 앞부분)과 윈도우 실제 위치
 $ProfileRoots = @(@(
     @{ Prefix = 'AppData/Roaming';  Path = $env:APPDATA },
     @{ Prefix = 'AppData/LocalLow'; Path = (Join-IfSet $UserProfileDir 'AppData\LocalLow') },
     @{ Prefix = 'AppData/Local';    Path = $env:LOCALAPPDATA },
     @{ Prefix = 'Saved Games';      Path = (Join-IfSet $UserProfileDir 'Saved Games') },
-    @{ Prefix = 'Documents';        Path = [Environment]::GetFolderPath('MyDocuments') }
+    @{ Prefix = 'Documents';        Path = $DocumentsDir }
 ) | Where-Object { $_.Path -and (Test-Path -LiteralPath $_.Path -PathType Container) })
 
 # 이름 비교용: 소문자, 글자·숫자만
@@ -126,6 +130,9 @@ function Add-Save($game, [string]$path, [string]$reason) {
         # 이미 담은 폴더 안쪽이면 건너뛴다
         if ($profilePath -eq $s.ProfilePath -or $profilePath.StartsWith($s.ProfilePath + '/')) { return }
     }
+    # 이미 담은 폴더를 품는 상위 폴더면 그것들을 이 폴더로 대신한다
+    $inner = @($game.Saves | Where-Object { $_.ProfilePath.StartsWith($profilePath + '/') })
+    foreach ($s in $inner) { $game.Saves.Remove($s) | Out-Null }
     $game.Saves.Add([ordered]@{ ProfilePath = $profilePath; Source = $path; Reason = $reason }) | Out-Null
 }
 
