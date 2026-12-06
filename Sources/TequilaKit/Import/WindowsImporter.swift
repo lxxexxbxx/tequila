@@ -195,12 +195,23 @@ public struct WindowsImporter: Sendable {
         if let direct = LenientPath.child(of: root, named: game.name), FileOps.isDirectory(direct) {
             return (direct, false)
         }
-        var level = [root]
-        for _ in 0..<2 {
-            level = level.flatMap(Self.subdirectories).filter { $0.standardizedFileURL != paths.savesRoot.standardizedFileURL }
+        let level1 = Self.subdirectories(root).filter { $0.standardizedFileURL != paths.savesRoot.standardizedFileURL }
+        let level2 = level1.flatMap(Self.subdirectories)
+        for level in [level1, level2] {
             let hits = level.compactMap { LenientPath.child(of: $0, named: game.name) }.filter(FileOps.isDirectory)
             if hits.count == 1 { return (hits[0], true) }
             if hits.count > 1 { break }
+        }
+        // 이름이 다르면 게임 폴더 안 세이브의 위치로 찾는다. 윈도우 `예시 게임 하나/Game_KR/Game_KR/www/save`
+        // ↔ 맥 `~/games/RJ01000002/Game_KR/Game_KR/www`. `www`처럼 흔한 한 단계 경로는 쓰지 않는다
+        let markers = game.gameSaves
+            .map { ($0.path as NSString).deletingLastPathComponent }
+            .filter { $0.split(separator: "/").count >= 2 }
+        if !markers.isEmpty {
+            let hits = (level1 + level2).filter { dir in
+                markers.allSatisfy { LenientPath.resolve(dir, $0).map(FileOps.isDirectory) ?? false }
+            }
+            if hits.count == 1 { return (hits[0], true) }
         }
         return (root.appendingPathComponent(game.name, isDirectory: true), false)
     }
@@ -259,7 +270,11 @@ public struct WindowsImporter: Sendable {
         }
         // 제목이 한글·일본어뿐이면 영문 id를 못 만드니, ~/games/RJ01234567/<이름>에서 찾았으면 RJ 번호를 쓴다
         var names = [game.title ?? "", game.name]
-        if result.foundElsewhere { names.append(result.gameDir.deletingLastPathComponent().lastPathComponent) }
+        if result.foundElsewhere {
+            names.append(result.gameDir.lastPathComponent)
+            let parent = result.gameDir.deletingLastPathComponent()
+            if parent.standardizedFileURL != paths.gamesDir.standardizedFileURL { names.append(parent.lastPathComponent) }
+        }
         let id = Identifier.unique(from: names, taken: Set(profiles.map(\.id)))
         let exe = result.gameDir.appendingPathComponent(chosen.relativePath).path
         try games.add(GameProfile(id: id, title: game.displayTitle, bottle: config.name, exe: exe))

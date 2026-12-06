@@ -273,6 +273,26 @@ struct WindowsImporterTests {
         #expect(game.gameID == "rj01000001")
     }
 
+    /// 윈도우 `예시 게임 하나/Game_KR/Game_KR/www/save` ↔ 맥 `~/games/RJ01000002/Game_KR/Game_KR`
+    @Test func differentFolderNameIsFoundBySaveLocation() throws {
+        let home = try WineLauncherTests.makeHome()
+        let package = home.url.appendingPathComponent("transfer")
+        try makeTree(package, ["gamesaves/g01-1/file1.rpgsave": "kr-save"])
+        try JSONFile.write(TransferManifest(games: [
+            .init(name: "예시 게임 하나", engine: "rpgmaker-mv", gameSaves: [.init(path: "Game_KR/Game_KR/www/save", package: "gamesaves/g01-1")]),
+        ]), to: package.appendingPathComponent("manifest.json"))
+        let mac = home.paths.gamesDir.appendingPathComponent("RJ01000002")
+        try makeTree(mac, ["Game_KR/Game_KR/Game.exe": "", "Game_KR/Game_KR/www/index.html": ""])
+        // www만 있는 다른 MV 게임은 후보가 아니다
+        try makeTree(home.paths.gamesDir.appendingPathComponent("RJ0000/Other"), ["Game.exe": "", "www/index.html": ""])
+
+        let game = try WindowsImporter(paths: home.paths, runner: FakeProcessRunner()).run(package: package, options: .init(bottle: "jp")).games[0]
+        #expect(game.warnings.isEmpty)
+        #expect(game.gameID == "rj01000002")
+        #expect(game.gameSaveFiles == 1)
+        #expect(FileOps.exists(mac.appendingPathComponent("Game_KR/Game_KR/www/save/file1.rpgsave")))
+    }
+
     @Test func existingRegistryKeyIsKeptUnlessUpdate() throws {
         let home = try WineLauncherTests.makeHome()
         let package = home.url.appendingPathComponent("transfer")
