@@ -93,7 +93,6 @@ struct SteamCommand: ParsableCommand {
             let ctx = AppContext.make()
             defer { ctx.syncSetup() }
             let home = ctx.paths.userHome.path
-            guard appid > 0 else { throw TequilaError.user("appid가 올바르지 않습니다: \(appid)") }
             let saved = try Settings.load(ctx.paths).steamAccount
             guard let account = account ?? saved else {
                 throw TequilaError.user("먼저 로그인하세요: tequila steam login <계정>")
@@ -109,35 +108,27 @@ struct SteamCommand: ParsableCommand {
 
             let steam = SteamCMD(paths: ctx.paths, runner: ctx.runner)
             if !steam.isInstalled { try steam.install { Console.print($0) } }
-            let info = steam.storeInfo(appid: appid)
-            if let info, !info.windows {
-                Console.warning("\(info.name): 상점 정보에 윈도우 버전이 없습니다")
-            }
-            var target: URL
+            var custom: URL?
             if let dir {
                 var path = HomePath.expand(dir, home: home)
                 if !path.hasPrefix("/") { path = (FileManager.default.currentDirectoryPath as NSString).appendingPathComponent(path) }
-                target = URL(fileURLWithPath: (path as NSString).standardizingPath, isDirectory: true)
-            } else {
-                target = steam.installedDirectory(appid: appid)
-                    ?? steam.libraryDir.appendingPathComponent(SteamCMD.folderName(info?.name ?? "", appid: appid), isDirectory: true)
+                custom = URL(fileURLWithPath: (path as NSString).standardizingPath, isDirectory: true)
             }
-            let steamapps = target.appendingPathComponent("steamapps")
-            if FileOps.isDirectory(steamapps), SteamCMD.manifest(in: target, appid: appid) == nil,
-               let others = try? FileManager.default.contentsOfDirectory(atPath: steamapps.path), others.contains(where: { $0.hasPrefix("appmanifest_") }) {
-                throw TequilaError.user("다른 게임이 받아진 폴더입니다: \(HomePath.abbreviate(target.path, home: home)) — --dir로 다른 폴더를 주세요")
+            let plan = try steam.plan(appid: appid, dir: custom)
+            if let info = plan.info, !info.windows {
+                Console.warning("\(info.name): 상점 정보에 윈도우 버전이 없습니다")
             }
 
-            Console.print("\(info?.name ?? "앱 \(appid)") → \(HomePath.abbreviate(target.path, home: home))")
-            let code = try steam.runInteractive(SteamCMD.appUpdateArguments(appid: appid, installDir: target, account: account, validate: validate))
-            target = SteamCMD.restoreFolderCase(target)
-            guard let manifest = SteamCMD.manifest(in: target, appid: appid), manifest.isFullyInstalled else {
+            Console.print("\(plan.displayName) → \(HomePath.abbreviate(plan.target.path, home: home))")
+            let code = try steam.runInteractive(SteamCMD.appUpdateArguments(appid: appid, installDir: plan.target, account: account, validate: validate))
+            let (target, installed) = steam.finishDownload(plan)
+            guard let manifest = installed else {
                 throw TequilaError.environment("""
                 받기를 마치지 못했습니다 (steamcmd 종료 코드 \(code)). 위 steamcmd 출력을 확인하세요.
                 로그인 정보가 없거나 만료됐으면: tequila steam login \(account)
                 """)
             }
-            let title = manifest.name ?? info?.name ?? target.lastPathComponent
+            let title = manifest.name ?? plan.info?.name ?? target.lastPathComponent
             Console.print("받기 완료: \(title)\(manifest.buildID.map { " (빌드 \($0))" } ?? "")")
             guard let bottleConfig else { return }
 

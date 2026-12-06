@@ -12,7 +12,7 @@ struct RunningGame: Identifiable {
 }
 
 enum AppSheet: String, Identifiable {
-    case addGame, createBottle
+    case addGame, createBottle, steamGet
     var id: String { rawValue }
 }
 
@@ -40,6 +40,9 @@ final class Library {
     var errorMessage: String?
     /// 열려 있는 시트 (메뉴 막대 명령에서도 연다)
     var sheet: AppSheet?
+    /// appid → Steam 받기 진행 상태
+    var downloads: [Int: SteamDownload] = [:]
+    @ObservationIgnored var steamCancels: [Int: SteamCancel] = [:]
 
     init() {
         paths = Paths.resolve()

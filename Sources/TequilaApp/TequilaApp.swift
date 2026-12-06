@@ -20,6 +20,8 @@ struct TequilaApp: App {
                     .disabled(library.bottles.isEmpty)
                 Button("보틀 만들기…") { library.sheet = .createBottle }
                     .keyboardShortcut("n", modifiers: [.command, .shift])
+                Button("Steam 게임 받기…") { library.sheet = .steamGet }
+                    .keyboardShortcut("n", modifiers: [.command, .option])
                 Divider()
                 Button("새로 고침") { library.reload() }
                     .keyboardShortcut("r")
@@ -41,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 enum SidebarItem: Hashable {
     case game(String)
     case bottle(String)
+    case download(Int)
 }
 
 struct ContentView: View {
@@ -59,6 +62,21 @@ struct ContentView: View {
                             .tag(SidebarItem.game(game.id))
                     }
                 }
+                if !library.downloads.isEmpty {
+                    Section("Steam 받기") {
+                        ForEach(library.downloads.values.sorted { $0.appid < $1.appid }) { d in
+                            Label {
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(d.name).lineLimit(1)
+                                    Text(d.statusText).font(.caption).foregroundStyle(.secondary)
+                                }
+                            } icon: {
+                                Image(systemName: d.running ? "arrow.down.circle" : (d.result != nil ? "checkmark.circle" : "exclamationmark.circle"))
+                            }
+                            .tag(SidebarItem.download(d.appid))
+                        }
+                    }
+                }
                 Section("보틀") {
                     ForEach(library.bottles, id: \.name) { bottle in
                         Label(bottle.name, systemImage: library.isBusy(bottle.name) ? "hourglass" : "shippingbox")
@@ -75,10 +93,11 @@ struct ContentView: View {
                         Button("게임 추가…") { library.sheet = .addGame }
                             .disabled(library.bottles.isEmpty)
                         Button("보틀 만들기…") { library.sheet = .createBottle }
+                        Button("Steam 게임 받기…") { library.sheet = .steamGet }
                     } label: {
                         Label("추가", systemImage: "plus")
                     }
-                    .help("게임 추가 / 보틀 만들기")
+                    .help("게임 추가 / 보틀 만들기 / Steam 게임 받기")
                 }
             }
         } detail: {
@@ -95,6 +114,12 @@ struct ContentView: View {
                 } else {
                     Placeholder()
                 }
+            case .download(let appid):
+                if let download = library.downloads[appid] {
+                    SteamDownloadView(download: download) { id in selection = .game(id) }
+                } else {
+                    Placeholder()
+                }
             case nil:
                 Placeholder()
             }
@@ -103,6 +128,7 @@ struct ContentView: View {
             switch sheet {
             case .addGame: AddGameSheet { added in selection = .game(added.id) }
             case .createBottle: CreateBottleSheet { name in selection = .bottle(name) }
+            case .steamGet: SteamGetSheet { appid in selection = .download(appid) }
             }
         }
         .alert("tequila", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
@@ -150,6 +176,6 @@ struct GameRow: View {
 struct Placeholder: View {
     var body: some View {
         ContentUnavailableView("게임이나 보틀을 고르세요", systemImage: "wineglass",
-                               description: Text("왼쪽 목록에서 고르거나 + 로 게임 추가·보틀 만들기"))
+                               description: Text("왼쪽 목록에서 고르거나 + 로 게임 추가·보틀 만들기·Steam 게임 받기"))
     }
 }
