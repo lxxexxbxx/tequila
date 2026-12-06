@@ -27,6 +27,8 @@ struct BottleCLI: ParsableCommand {
             KillCommand.self,
             ShellCommand.self,
             RendererCommand.self,
+            GameCommand.self,
+            PlayCommand.self,
             DoctorCommand.self,
         ]
     )
