@@ -8,7 +8,8 @@ struct TequilaApp: App {
     @State private var library = Library()
 
     var body: some Scene {
-        WindowGroup("Tequila") {
+        // 창은 하나만: 파일 열기(Finder·open -a)가 새 창을 만들지 않고, 시트 상태(library.sheet)를 창끼리 나누지 않게
+        Window("Tequila", id: "main") {
             ContentView()
                 .environment(library)
                 .frame(minWidth: 860, minHeight: 540)
@@ -18,6 +19,9 @@ struct TequilaApp: App {
                 Button("게임 추가…") { library.sheet = .addGame }
                     .keyboardShortcut("n")
                     .disabled(library.bottles.isEmpty)
+                Button("압축 파일로 게임 추가…") { library.sheet = .addArchive }
+                    .keyboardShortcut("o")
+                    .disabled(library.bottles.isEmpty)
                 Button("보틀 만들기…") { library.sheet = .createBottle }
                     .keyboardShortcut("n", modifiers: [.command, .shift])
                 Button("Steam 게임 받기…") { library.sheet = .steamGet }
@@ -26,6 +30,9 @@ struct TequilaApp: App {
                 Button("새로 고침") { library.reload() }
                     .keyboardShortcut("r")
             }
+        }
+        Settings {
+            ComponentsView().environment(library)
         }
     }
 }
@@ -38,6 +45,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    /// Finder의 "다음으로 열기 > Tequila"나 `open -a Tequila 파일`로 받은 압축 파일·exe.
+    /// 창이 아직 없을 수 있어 모아 두었다가 ContentView가 가져간다
+    nonisolated(unsafe) static var openedFiles: [URL] = []
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        Self.openedFiles += urls
+        NotificationCenter.default.post(name: .tequilaOpenFiles, object: nil)
+    }
+}
+
+extension Notification.Name {
+    static let tequilaOpenFiles = Notification.Name("tequilaOpenFiles")
 }
 
 enum SidebarItem: Hashable {
@@ -92,6 +112,8 @@ struct ContentView: View {
                     Menu {
                         Button("게임 추가…") { library.sheet = .addGame }
                             .disabled(library.bottles.isEmpty)
+                        Button("압축 파일로 게임 추가…") { library.sheet = .addArchive }
+                            .disabled(library.bottles.isEmpty)
                         Button("보틀 만들기…") { library.sheet = .createBottle }
                         Button("Steam 게임 받기…") { library.sheet = .steamGet }
                     } label: {
@@ -129,6 +151,7 @@ struct ContentView: View {
             case .addGame: AddGameSheet { added in selection = .game(added.id) }
             case .createBottle: CreateBottleSheet { name in selection = .bottle(name) }
             case .steamGet: SteamGetSheet { appid in selection = .download(appid) }
+            case .addArchive: ArchiveSheet { added in selection = .game(added.id) }
             }
         }
         .alert("tequila", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
@@ -136,12 +159,30 @@ struct ContentView: View {
         } message: {
             Text(library.errorMessage ?? "")
         }
+        .dropDestination(for: URL.self) { urls, _ in
+            // 압축 파일은 풀어서 추가, exe는 게임 추가. 시트가 열려 있거나 보틀이 없으면 받지 않는다
+            guard library.sheet == nil, !library.bottles.isEmpty else { return false }
+            return library.handleDrop(urls)
+        }
         .onChange(of: scenePhase) { _, phase in
             // 터미널에서 CLI로 바꾼 내용도 앱으로 돌아오면 반영한다
             if phase == .active { library.reload() }
         }
         .onAppear {
             if selection == nil, let first = library.games.first { selection = .game(first.id) }
+            takeOpenedFiles()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .tequilaOpenFiles)) { _ in takeOpenedFiles() }
+    }
+
+    private func takeOpenedFiles() {
+        guard !AppDelegate.openedFiles.isEmpty, library.sheet == nil else { return }
+        let urls = AppDelegate.openedFiles
+        AppDelegate.openedFiles = []
+        if library.bottles.isEmpty {
+            library.errorMessage = "보틀이 없습니다. 보틀을 먼저 만드세요 (⇧⌘N)"
+        } else if !library.handleDrop(urls) {
+            library.errorMessage = "압축 파일이나 exe가 아닙니다: \(urls[0].lastPathComponent)"
         }
     }
 
@@ -176,6 +217,6 @@ struct GameRow: View {
 struct Placeholder: View {
     var body: some View {
         ContentUnavailableView("게임이나 보틀을 고르세요", systemImage: "wineglass",
-                               description: Text("왼쪽 목록에서 고르거나 + 로 게임 추가·보틀 만들기·Steam 게임 받기"))
+                               description: Text("왼쪽 목록에서 고르거나 + 로 게임 추가·보틀 만들기·Steam 게임 받기. 압축 파일이나 exe를 창에 끌어다 놓아도 됩니다"))
     }
 }

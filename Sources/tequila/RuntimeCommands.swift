@@ -152,14 +152,8 @@ final class ProgressReporter: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         switch event {
-        case .selected(let version, let asset):
-            Console.print("릴리스 \(version): \(asset.name) (\(FileOps.formatBytes(asset.size)))")
-        case .alreadyInstalled(let info):
-            Console.print("이미 설치됨: \(info.id) (\(info.wineVersionString))")
         case .warning(let text):
             Console.warning(text)
-        case .usingCachedDownload(let url):
-            Console.print("캐시 사용: \(url.lastPathComponent)")
         case .downloading(let received, let total):
             let percent = total > 0 ? Int(received * 100 / total) : 0
             if percent != lastPercent {
@@ -167,21 +161,14 @@ final class ProgressReporter: @unchecked Sendable {
                 inProgress = true
                 Console.progress("다운로드 중 \(percent)% (\(FileOps.formatBytes(received)) / \(FileOps.formatBytes(total)))")
             }
-        case .downloaded:
-            if inProgress { Console.endProgress() }
-            inProgress = false
-            Console.print("다운로드 완료")
-        case .verified(let sha, let checked):
-            Console.print(checked ? "sha256 일치: \(sha)" : "sha256 (API digest 없음, 기록만): \(sha)")
-        case .extracting:
-            Console.print("압축 해제 중…")
-        case .removedQuarantine:
-            Console.print("quarantine 속성 제거")
-        case .checkingWine(let url):
-            Console.print("wine 확인: \(url.lastPathComponent) --version")
-        case .installed(let info, let madeDefault):
-            Console.print(Console.paint("설치 완료: \(info.id) (\(info.wineVersionString))", .green))
-            if madeDefault { Console.print("기본 런타임으로 지정했습니다.") }
+        case .installed:
+            if let message = event.message { Console.print(Console.paint(message, .green)) }
+        default:
+            if case .downloaded = event, inProgress {
+                Console.endProgress()
+                inProgress = false
+            }
+            if let message = event.message { Console.print(message) }
         }
     }
 }

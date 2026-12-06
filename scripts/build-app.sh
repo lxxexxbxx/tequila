@@ -39,6 +39,31 @@ cat > "$STAGE/Tequila.app/Contents/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.games</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key><string>Game Archive</string>
+      <key>CFBundleTypeRole</key><string>Viewer</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>public.zip-archive</string>
+        <string>org.7-zip.7-zip-archive</string>
+        <string>com.rarlab.rar-archive</string>
+        <string>public.tar-archive</string>
+        <string>org.gnu.gnu-zip-archive</string>
+      </array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key><string>Windows Executable</string>
+      <key>CFBundleTypeRole</key><string>Viewer</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>com.microsoft.windows-executable</string>
+      </array>
+    </dict>
+  </array>
 </dict>
 </plist>
 PLIST

@@ -12,7 +12,7 @@ struct RunningGame: Identifiable {
 }
 
 enum AppSheet: String, Identifiable {
-    case addGame, createBottle, steamGet
+    case addGame, createBottle, steamGet, addArchive
     var id: String { rawValue }
 }
 
@@ -40,6 +40,9 @@ final class Library {
     var errorMessage: String?
     /// 열려 있는 시트 (메뉴 막대 명령에서도 연다)
     var sheet: AppSheet?
+    /// 끌어다 놓거나 고른 파일 (시트가 열리면서 가져간다)
+    var pendingArchive: URL?
+    var pendingExe: URL?
     /// appid → Steam 받기 진행 상태
     var downloads: [Int: SteamDownload] = [:]
     @ObservationIgnored var steamCancels: [Int: SteamCancel] = [:]
@@ -122,9 +125,16 @@ final class Library {
 
     func addGame(exe: URL, title: String, bottle: String) throws -> GameProfile {
         let profiles = try GameStore(paths: paths).all()
-        let folder = exe.deletingLastPathComponent().lastPathComponent
+        // 제목·exe 이름이 일본어뿐이면 id 재료가 없으니 게임 폴더(~/games) 아래 상위 폴더 이름(RJ01234567 등)까지 본다
+        var folders: [String] = []
+        var dir = exe.deletingLastPathComponent().standardizedFileURL
+        let games = paths.gamesDir.standardizedFileURL.path
+        while folders.count < 4, dir.path != games, dir.path != "/" {
+            folders.append(dir.lastPathComponent)
+            dir = dir.deletingLastPathComponent()
+        }
         let id = Identifier.unique(
-            from: [title, exe.deletingPathExtension().lastPathComponent, folder],
+            from: [title, exe.deletingPathExtension().lastPathComponent] + folders,
             taken: Set(profiles.map(\.id))
         )
         let launcher: GameLauncher = NWJSApp.appDirectory(forExe: exe.path) != nil ? .nwjs : .wine

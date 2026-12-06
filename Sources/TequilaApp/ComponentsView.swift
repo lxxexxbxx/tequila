@@ -1,0 +1,193 @@
+import SwiftUI
+import TequilaKit
+
+/// 설정 창(⌘,): Wine 런타임, 맥용 NW.js, steamcmd
+struct ComponentsView: View {
+    var body: some View {
+        TabView {
+            RuntimeTab().tabItem { Label("Wine 런타임", systemImage: "wineglass") }
+            NWJSTab().tabItem { Label("NW.js", systemImage: "globe") }
+            SteamTab().tabItem { Label("Steam", systemImage: "arrow.down.circle") }
+        }
+        .frame(width: 640, height: 500)
+    }
+}
+
+private struct RuntimeTab: View {
+    @Environment(Library.self) private var library
+    @State private var flavor: WineFlavor = .staging
+    @State private var releases: [AvailableRelease] = []
+    @State private var loading = false
+    @State private var loadError: String?
+    @State private var removing: String?
+
+    var body: some View {
+        let usage = library.runtimeUsage()
+        let busy = library.isBusy(Library.runtimeTask)
+        Form {
+            if let task = library.busy[Library.runtimeTask] {
+                BusySection(bottle: Library.runtimeTask, task: task)
+            }
+            Section("설치된 런타임") {
+                if library.runtimes.isEmpty {
+                    Text("설치된 런타임이 없습니다. 아래에서 설치하세요.").foregroundStyle(.secondary)
+                }
+                ForEach(library.runtimes, id: \.id) { info in
+                    let users = usage[info.id] ?? []
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 6) {
+                                Text(info.id).bold()
+                                if info.id == library.defaultRuntimeID {
+                                    Text("기본").font(.caption).padding(.horizontal, 6).padding(.vertical, 1)
+                                        .background(.tint.opacity(0.2), in: Capsule())
+                                }
+                            }
+                            Text("\(info.wineVersionString) · 보틀 \(users.count)개\(users.isEmpty ? "" : " (\(users.joined(separator: ", ")))")")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if info.id != library.defaultRuntimeID {
+                            Button("기본으로") { library.setDefaultRuntime(info.id) }
+                        }
+                        Button("휴지통으로…") { removing = info.id }
+                            .disabled(!users.isEmpty)
+                            .help(users.isEmpty ? "런타임 폴더를 휴지통으로 옮깁니다" : "이 런타임을 쓰는 보틀이 있어 지울 수 없습니다")
+                    }
+                }
+            }
+            Section {
+                HStack {
+                    Picker("종류", selection: $flavor) {
+                        ForEach(WineFlavor.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    .frame(maxWidth: 220)
+                    Spacer()
+                    Button("최신 설치") { library.installRuntime(version: nil, flavor: flavor) }.disabled(busy)
+                    Button("목록 불러오기", action: load).disabled(loading)
+                }
+                if loading {
+                    HStack { ProgressView().controlSize(.small); Text("GitHub에서 불러오는 중…").foregroundStyle(.secondary) }
+                }
+                if let loadError { Text(loadError).foregroundStyle(.red).font(.callout) }
+                ForEach(releases, id: \.version) { item in
+                    let id = RuntimeInfo.makeID(flavor: flavor, version: item.version)
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.version).bold()
+                            Text(([item.release.publishedDate] + (item.release.prerelease ? ["prerelease"] : [])
+                                  + (item.needsSystemGStreamer ? ["GStreamer 별도 필요"] : [])).joined(separator: " · "))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if library.runtimes.contains(where: { $0.id == id }) {
+                            Text("설치됨").foregroundStyle(.secondary)
+                        } else if item.match.asset == nil {
+                            Text("파일 후보가 여럿 — CLI에서 --asset").font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            Button("설치") { library.installRuntime(version: item.version, flavor: flavor) }.disabled(busy)
+                        }
+                    }
+                }
+            } header: {
+                Text("설치")
+            } footer: {
+                Text("Gcenx/macOS_Wine_builds의 WineHQ 빌드를 받습니다. 보틀마다 런타임을 고를 수 있고, 고르지 않은 보틀은 기본 런타임을 씁니다.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .onChange(of: flavor) { releases = []; loadError = nil }
+        .confirmationDialog("런타임 \(removing ?? "")을(를) 휴지통으로 옮길까요?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
+            Button("휴지통으로", role: .destructive) {
+                if let removing { library.removeRuntime(removing) }
+            }
+        }
+    }
+
+    private func load() {
+        loading = true
+        loadError = nil
+        let flavor = flavor
+        Task {
+            switch await library.availableRuntimes(flavor: flavor) {
+            case .success(let list): releases = list
+            case .failure(let error): loadError = (error as? TequilaError)?.message ?? error.localizedDescription
+            }
+            loading = false
+        }
+    }
+}
+
+private struct NWJSTab: View {
+    @Environment(Library.self) private var library
+
+    var body: some View {
+        let versions = library.nwjsVersions()
+        Form {
+            if let task = library.busy[Library.nwjsTask] {
+                BusySection(bottle: Library.nwjsTask, task: task)
+            }
+            Section {
+                if versions.isEmpty {
+                    Text("설치된 NW.js가 없습니다").foregroundStyle(.secondary)
+                }
+                ForEach(Array(versions.enumerated()), id: \.element) { i, v in
+                    LabeledContent(v, value: i == 0 ? "사용 중" : "")
+                }
+                HStack {
+                    Spacer()
+                    Button(versions.isEmpty ? "최신 안정 버전 설치" : "최신 안정 버전으로 업데이트") { library.installNWJS() }
+                        .disabled(library.isBusy(Library.nwjsTask))
+                }
+            } header: {
+                Text("맥용 NW.js")
+            } footer: {
+                Text("RPG Maker MV/MZ처럼 nw.dll·package.json이 있는 게임을 Wine 없이 실행할 때 씁니다. nwjs.io에서 받고 체크섬을 확인합니다.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct SteamTab: View {
+    @Environment(Library.self) private var library
+    @State private var account = ""
+
+    var body: some View {
+        Form {
+            if let task = library.busy[Library.steamcmdTask] {
+                BusySection(bottle: Library.steamcmdTask, task: task)
+            }
+            Section {
+                LabeledContent("steamcmd", value: library.steamcmdInstalled ? "설치됨" : "없음")
+                HStack {
+                    Spacer()
+                    Button(library.steamcmdInstalled ? "업데이트" : "설치") { library.updateSteamCMD() }
+                        .disabled(library.isBusy(Library.steamcmdTask) || library.isDownloading)
+                }
+            } header: {
+                Text("steamcmd")
+            } footer: {
+                Text("Steam 게임 받기(⌥⌘N)를 처음 쓸 때 자동으로 설치되므로 따로 설치하지 않아도 됩니다.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
+                TextField("Steam 계정", text: $account, prompt: Text("계정 이름 (영문, 숫자, _)"))
+                HStack {
+                    Spacer()
+                    Button("터미널에서 로그인") { library.openSteamLogin(account: account.trimmingCharacters(in: .whitespaces)) }
+                        .disabled(account.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            } header: {
+                Text("로그인")
+            } footer: {
+                Text("터미널이 열리면 비밀번호와 Steam Guard를 직접 입력하세요 (앱은 비밀번호를 받지 않습니다). 입력은 화면에 보이지 않으니 입력 소스를 영문(ABC)으로 두세요. 받기에 쓰는 계정은 받기 화면에서 정합니다.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear { account = library.savedSteamAccount() ?? "" }
+    }
+}

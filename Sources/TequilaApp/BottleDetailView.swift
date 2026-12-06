@@ -147,12 +147,14 @@ struct BusySection: View {
     var body: some View {
         Section {
             HStack {
-                if task.failure == nil {
-                    ProgressView().controlSize(.small)
-                } else {
+                if task.failure != nil {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                } else if task.finished {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                } else {
+                    ProgressView().controlSize(.small)
                 }
-                Text(task.failure == nil ? task.title : "\(task.title) 실패").bold()
+                Text(task.failure != nil ? "\(task.title) 실패" : (task.finished ? "\(task.title) 완료" : task.title)).bold()
                 Spacer()
                 if task.finished { Button("닫기") { library.dismissTask(bottle) } }
             }
@@ -285,7 +287,13 @@ struct AddGameSheet: View {
             .padding(20)
         }
         .frame(width: 520)
-        .onAppear { bottle = library.bottles.first?.name ?? "" }
+        .onAppear {
+            bottle = library.bottles.first?.name ?? ""
+            if let pending = library.pendingExe {
+                library.pendingExe = nil
+                use(pending)
+            }
+        }
     }
 
     private func choose() {
@@ -295,6 +303,10 @@ struct AddGameSheet: View {
         panel.directoryURL = library.paths.gamesDir
         panel.message = "게임 실행 파일(.exe)을 고르세요"
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        use(url)
+    }
+
+    private func use(_ url: URL) {
         exe = url
         if title.isEmpty {
             // Unity·Unreal 등은 exe 이름이 곧 게임 이름인 경우가 많다

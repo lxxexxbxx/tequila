@@ -189,15 +189,57 @@ public struct ArchiveExtractor: Sendable {
                 throw TequilaError.user("대상 디렉터리가 이미 있고 비어 있지 않습니다: \(destination.path) — --to로 다른 위치를 지정하세요")
             }
         }
+        let created = !FileOps.exists(destination)
         try fm.createDirectory(at: destination, withIntermediateDirectories: true)
         let result = try runner.run(ProcessRequest(
             executable: "/usr/bin/tar", arguments: Self.arguments(archive: archive, destination: destination, encoding: encoding)
         ))
-        guard result.succeeded else {
+        let conversionFailed = result.stderr.contains("can't be converted") || result.stderr.contains("cannot be converted")
+        if !result.succeeded || conversionFailed {
+            // 반쯤 풀린 폴더가 남으면 다시 풀 때 "비어 있지 않음"으로 막힌다.
+            // 이 호출이 방금 만든 폴더(실패한 압축 해제 결과뿐)만 지운다. 원래 있던 폴더는 건드리지 않는다
+            if created { FileOps.removeTemporary(destination) }
+            if conversionFailed {
+                throw TequilaError.user("압축 안 파일 이름을 \(encoding)(으)로 읽을 수 없습니다 — 다른 인코딩을 고르세요 (CLI: --encoding)")
+            }
             throw TequilaError.environment("압축 해제 실패 (종료 코드 \(result.exitCode)): \(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))")
         }
-        if !result.stderr.isEmpty && result.stderr.contains("Pathname can't be converted") {
-            throw TequilaError.environment("파일명 변환 실패 — --encoding을 바꿔 보세요: \(result.stderr)")
+    }
+}
+
+extension ArchiveExtractor {
+    static let archiveExtensions = [".tar.gz", ".tar.xz", ".tar.bz2", ".zip", ".7z", ".rar", ".tar", ".tgz", ".lzh"]
+
+    /// 풀 수 있는 압축 파일인지 (확장자로)
+    public static func isArchive(_ url: URL) -> Bool {
+        let name = url.lastPathComponent.lowercased()
+        return archiveExtensions.contains { name.hasSuffix($0) }
+    }
+
+    /// 게임 폴더 아래 기본 위치. 이미 있고 비어 있지 않으면 `이름 2`, `이름 3`…
+    public static func availableDestination(for archive: URL, gamesDirectory: URL) -> URL {
+        let base = destination(for: archive, to: nil, currentDirectory: "/", gamesDirectory: gamesDirectory)
+        var candidate = base
+        var n = 2
+        while FileOps.exists(candidate) {
+            let contents = (try? FileManager.default.contentsOfDirectory(atPath: candidate.path)) ?? []
+            if FileOps.isDirectory(candidate), contents.allSatisfy({ $0 == ".DS_Store" }) { break }
+            candidate = base.deletingLastPathComponent().appendingPathComponent("\(base.lastPathComponent) \(n)", isDirectory: true)
+            n += 1
         }
+        return candidate
+    }
+
+    /// 푼 폴더에서 게임 제목으로 쓸 이름: 폴더가 하나만 있으면 그 이름, 아니면 푼 폴더 이름 (NFC로)
+    public static func suggestedTitle(in destination: URL) -> String {
+        let items = ((try? FileManager.default.contentsOfDirectory(atPath: destination.path)) ?? [])
+            .filter { !$0.hasPrefix(".") && $0 != "__MACOSX" }
+        let name: String
+        if items.count == 1, FileOps.isDirectory(destination.appendingPathComponent(items[0])) {
+            name = items[0]
+        } else {
+            name = destination.lastPathComponent
+        }
+        return name.precomposedStringWithCanonicalMapping
     }
 }

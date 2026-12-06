@@ -60,7 +60,16 @@ struct GameDetailView: View {
                 .disabled(game.launcher == .wine && !library.canUseNWJS(game))
                 .help("exe 옆에 nw.dll과 package.json이 있는 게임(RPG Maker MV/MZ 등)만 NW.js로 실행할 수 있습니다")
                 if game.launcher == .nwjs, !library.nwjsInstalled() {
-                    Text("맥용 NW.js가 아직 없습니다. 터미널에서: tequila nwjs install").font(.caption).foregroundStyle(.orange)
+                    HStack {
+                        Text("맥용 NW.js가 아직 없습니다").font(.caption).foregroundStyle(.orange)
+                        Spacer()
+                        if let task = library.busy[Library.nwjsTask] {
+                            Text(task.failure ?? task.lines.last ?? task.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            if task.finished { Button("닫기") { library.dismissTask(Library.nwjsTask) } }
+                        } else {
+                            Button("NW.js 설치") { library.installNWJS() }
+                        }
+                    }
                 }
                 LabeledContent("실행 파일") {
                     Text(game.exe).lineLimit(2).truncationMode(.middle).textSelection(.enabled)

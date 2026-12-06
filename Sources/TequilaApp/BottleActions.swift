@@ -30,9 +30,12 @@ final class TaskReporter: Sendable {
         }
     }
 
-    func renderer(_ event: RendererEvent) {
+    func renderer(_ event: RendererEvent) { progress(message: event.message, fraction: event.fraction) }
+    func install(_ event: InstallEvent) { progress(message: event.message, fraction: event.fraction) }
+
+    /// fraction이 있으면 진행 막대만, 없으면 막대를 지우고 문구를 덧붙인다
+    func progress(message: String?, fraction: Double?) {
         let key = key, library = library
-        let fraction = event.fraction, message = event.message
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
                 if let fraction {
@@ -50,9 +53,9 @@ extension Library {
     func isBusy(_ bottle: String) -> Bool { busy[bottle].map { !$0.finished } ?? false }
     func hasRunningGames(_ bottle: String) -> Bool { running.values.contains { $0.launch.game.bottle == bottle } }
 
-    /// 보틀 작업을 백그라운드에서 돌린다. 성공하면 진행 표시를 지우고, 실패하면 남겨 둔다
+    /// 보틀 작업을 백그라운드에서 돌린다. 성공하면 진행 표시를 지우고(keepOnSuccess면 완료로 남긴다), 실패하면 남겨 둔다
     func runBottleTask(
-        _ bottle: String, title: String,
+        _ bottle: String, title: String, keepOnSuccess: Bool = false,
         work: @escaping @Sendable (TaskReporter) throws -> Void,
         completion: @escaping @MainActor (Bool) -> Void = { _ in }
     ) {
@@ -71,6 +74,9 @@ extension Library {
                     if let failure {
                         self.busy[bottle]?.failure = failure
                         self.busy[bottle]?.finished = true
+                    } else if keepOnSuccess {
+                        self.busy[bottle]?.finished = true
+                        self.busy[bottle]?.fraction = nil
                     } else {
                         self.busy[bottle] = nil
                     }

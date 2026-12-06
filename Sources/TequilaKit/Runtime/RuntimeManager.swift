@@ -277,3 +277,29 @@ public final class RuntimeManager: RuntimeSource, Sendable {
         return trashed
     }
 }
+
+extension InstallEvent {
+    /// 사람이 읽을 한 줄. 다운로드 진행(downloading)은 nil — `fraction`을 쓴다
+    public var message: String? {
+        switch self {
+        case .selected(let version, let asset): return "릴리스 \(version): \(asset.name) (\(FileOps.formatBytes(asset.size)))"
+        case .alreadyInstalled(let info): return "이미 설치됨: \(info.id) (\(info.wineVersionString))"
+        case .warning(let text): return "경고: \(text)"
+        case .usingCachedDownload(let url): return "캐시 사용: \(url.lastPathComponent)"
+        case .downloading: return nil
+        case .downloaded: return "다운로드 완료"
+        case .verified(let sha, let checked): return checked ? "sha256 일치: \(sha)" : "sha256 (API digest 없음, 기록만): \(sha)"
+        case .extracting: return "압축 해제 중…"
+        case .removedQuarantine: return "quarantine 속성 제거"
+        case .checkingWine(let url): return "wine 확인: \(url.lastPathComponent) --version"
+        case .installed(let info, let madeDefault):
+            return "설치 완료: \(info.id) (\(info.wineVersionString))" + (madeDefault ? " — 기본 런타임으로 지정" : "")
+        }
+    }
+
+    /// 다운로드 진행률 (0...1). 다운로드 이벤트가 아니면 nil
+    public var fraction: Double? {
+        guard case .downloading(let received, let total) = self, total > 0 else { return nil }
+        return Double(received) / Double(total)
+    }
+}
