@@ -73,6 +73,6 @@ struct ExtractCommand: ParsableCommand {
             Console.print("  \(item.precomposedStringWithCanonicalMapping)")
         }
         if items.count > 10 { Console.print("  … 외 \(items.count - 10)개") }
-        Console.print(Console.paint("등록 예: tequila game add <id> --tequila <보틀> --exe \"\(HomePath.abbreviate(destination.path, home: ctx.paths.userHome.path))/<실행 파일>.exe\"", .dim))
+        Console.print(Console.paint("등록 예: tequila game add <id> --bottle <보틀> --exe \"\(HomePath.abbreviate(destination.path, home: ctx.paths.userHome.path))/<실행 파일>.exe\"", .dim))
     }
 }

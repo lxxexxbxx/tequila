@@ -50,12 +50,14 @@ struct ImportCommand: ParsableCommand {
                 let dest = ctx.paths.gamesDir.appendingPathComponent(game.name, isDirectory: true)
                 Console.print()
                 Console.print(Console.paint("\(game.displayTitle) [\(game.engine ?? "unknown")]", .bold))
-                if let folder = game.folder {
+                if let source = WindowsImporter.gameSource(game, package: packageURL) {
                     Console.print("  게임 폴더 → \(short(dest))\(FileOps.exists(dest) ? " (이미 있음: 없는 파일만 복사)" : "")")
-                    let candidates = ExeFinder.candidates(in: packageURL.appendingPathComponent(folder, isDirectory: true), title: game.title)
-                    printCandidates(candidates)
+                    printCandidates(ExeFinder.candidates(in: source, title: game.title))
+                } else if FileOps.isDirectory(dest) {
+                    Console.print("  게임 폴더: \(short(dest)) (이미 있음)")
+                    printCandidates(ExeFinder.candidates(in: dest, title: game.title))
                 } else {
-                    Console.print("  게임 폴더: 전송 폴더에 없음 (\(short(dest))\(FileOps.exists(dest) ? "에 있음" : "에 직접 두어야 함"))")
+                    Console.print(Console.paint("  게임 폴더: 없음 — \(short(dest))에 두면 등록됩니다 (세이브는 지금도 들어감)", .yellow))
                 }
                 for save in game.saves {
                     Console.print("  세이브 → \(short(savesDir.appendingPathComponent(save.profilePath)))\(save.reason.map { "  — \($0)" } ?? "")")

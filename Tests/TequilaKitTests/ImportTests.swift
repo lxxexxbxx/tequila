@@ -190,6 +190,29 @@ struct WindowsImporterTests {
         #expect(try GameStore(paths: home.paths).all().count == 1)
     }
 
+    @Test func packageWithoutGamesUsesFolderAlreadyInGamesDir() throws {
+        let home = try WineLauncherTests.makeHome()
+        let package = home.url.appendingPathComponent("transfer")
+        try Self.makePackage(package)
+        // games/만 빼고 옮긴 전송 폴더
+        try FileManager.default.removeItem(at: package.appendingPathComponent("games"))
+
+        // 게임 폴더가 아직 없으면: 세이브·레지스트리만 넣고 등록은 안 한다
+        let first = try WindowsImporter(paths: home.paths, runner: FakeProcessRunner()).run(package: package, options: .init(bottle: "jp"))
+        #expect(first.games[0].gameID == nil)
+        #expect(first.games[0].saveFiles == 1)
+        #expect(first.games[0].registryKeys.count == 1)
+        #expect(first.games[0].warnings.count == 1)
+
+        // 맥에서 다시 받아 ~/games/Sampler에 풀어 둔 뒤 다시 import하면 등록된다
+        try makeTree(home.paths.gamesDir.appendingPathComponent("Sampler"), ["Sampler.exe": "", "Sampler_Data/": ""])
+        let second = try WindowsImporter(paths: home.paths, runner: FakeProcessRunner()).run(package: package, options: .init(bottle: "jp"))
+        #expect(second.games[0].gameID == "sampler-s-bad-day")
+        #expect(second.games[0].exe == "~/games/Sampler/Sampler.exe")
+        #expect(second.games[0].copiedFiles == 0)
+        #expect(!second.games[0].warnings.contains { $0.contains("게임 파일이 없어") })
+    }
+
     @Test func ambiguousExeAsksAndCanSkip() throws {
         let home = try WineLauncherTests.makeHome()
         let package = home.url.appendingPathComponent("transfer")

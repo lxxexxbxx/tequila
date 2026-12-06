@@ -77,20 +77,15 @@ public struct WindowsImporter: Sendable {
         for game in manifest.games {
             var result = GameResult(name: game.name, title: game.displayTitle, gameDir: paths.gamesDir.appendingPathComponent(game.name, isDirectory: true))
 
-            // 1. 게임 파일
-            if let folder = game.folder {
-                let source = package.appendingPathComponent(folder, isDirectory: true)
-                if FileOps.isDirectory(source) {
-                    log("\(game.displayTitle): 게임 폴더 복사 → \(HomePath.abbreviate(result.gameDir.path, home: home))")
-                    let r = try FileOps.mergeCopy(from: source, into: result.gameDir, replaceOlder: options.replaceOlder, trash: trash)
-                    result.copiedFiles = r.copied
-                    result.skippedFiles = r.skipped
-                    result.replacedFiles = r.replaced
-                } else {
-                    result.warnings.append("전송 폴더에 게임 폴더가 없습니다: \(folder)")
-                }
+            // 1. 게임 파일. 전송 폴더에 없으면(-NoGameFiles, 또는 games/만 빼고 옮긴 경우) ~/games/<이름>에 직접 둔 것을 쓴다
+            if let source = Self.gameSource(game, package: package) {
+                log("\(game.displayTitle): 게임 폴더 복사 → \(HomePath.abbreviate(result.gameDir.path, home: home))")
+                let r = try FileOps.mergeCopy(from: source, into: result.gameDir, replaceOlder: options.replaceOlder, trash: trash)
+                result.copiedFiles = r.copied
+                result.skippedFiles = r.skipped
+                result.replacedFiles = r.replaced
             } else if !FileOps.isDirectory(result.gameDir) {
-                result.warnings.append("게임 파일 없이 세이브만 담긴 전송 폴더입니다. 게임 폴더를 \(HomePath.abbreviate(result.gameDir.path, home: home))에 두세요")
+                result.warnings.append("게임 파일이 없어 등록하지 않았습니다 (세이브는 넣었습니다). 게임 폴더를 \(HomePath.abbreviate(result.gameDir.path, home: home))에 두고 다시 import하면 등록됩니다")
             }
 
             // 2. 세이브
@@ -144,6 +139,13 @@ public struct WindowsImporter: Sendable {
             report.registryExported = (try? saves.exportRegistry(bottle: config.name).changed) ?? 0
         }
         return report
+    }
+
+    /// 전송 폴더 안의 게임 폴더. 없으면 nil
+    public static func gameSource(_ game: TransferManifest.Game, package: URL) -> URL? {
+        guard let folder = game.folder else { return nil }
+        let url = package.appendingPathComponent(folder, isDirectory: true)
+        return FileOps.isDirectory(url) ? url : nil
     }
 
     /// 윈도우 reg export 파일(UTF-16)을 보틀에 넣는다.
