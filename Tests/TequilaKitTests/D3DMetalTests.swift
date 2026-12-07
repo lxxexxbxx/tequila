@@ -78,7 +78,8 @@ struct D3DMetalTests {
         let config = BottleConfig(name: "g", runtime: "gptk-3.0-3", renderer: .d3dmetal, rendererDlls: ["d3d11", "dxgi"])
         #expect(RendererOverrides.overrides(for: config) == ["d3d11": "b", "dxgi": "b"])
         #expect(RendererOverrides.environment(for: config) == ["ROSETTA_ADVERTISE_AVX": "1"])
-        #expect(RendererOverrides.environment(for: BottleConfig(name: "w", renderer: .dxvk)).isEmpty)
+        #expect(RendererOverrides.environment(for: BottleConfig(name: "w", renderer: .dxvk)) == ["MVK_CONFIG_LOG_LEVEL": "1"])
+        #expect(RendererOverrides.environment(for: BottleConfig(name: "w", renderer: .wined3d)).isEmpty)
     }
 
     @Test func rendererEnvIsOverriddenByBottleEnv() {

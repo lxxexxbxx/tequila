@@ -22,6 +22,11 @@ public enum RendererOverrides {
     /// 렌더러가 넣는 환경변수 (보틀·게임 env가 덮어쓸 수 있다).
     /// - d3dmetal: `ROSETTA_ADVERTISE_AVX=1` — Rosetta가 AVX를 알리게 해 AVX가 있어야 시작하는 게임을 돌린다 (GPTK 안내와 같음)
     public static func environment(for config: BottleConfig) -> [String: String] {
-        config.renderer == .d3dmetal ? ["ROSETTA_ADVERTISE_AVX": "1"] : [:]
+        switch config.renderer {
+        case .d3dmetal: return ["ROSETTA_ADVERTISE_AVX": "1"]
+        // MoltenVK 기본 로그 수준(info)은 UE 게임에서 descriptor pool 경고를 초당 수 MB씩 실행 로그에 쏟는다. 오류만 남긴다
+        case .dxvk: return ["MVK_CONFIG_LOG_LEVEL": "1"]
+        case .wined3d: return [:]
+        }
     }
 }
