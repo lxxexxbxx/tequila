@@ -53,6 +53,7 @@ struct BottleDetailView: View {
                 }
                 if bottle.renderer == .dxvk, let v = bottle.dxvkVersion {
                     LabeledContent("DXVK 버전", value: v)
+                    LabeledContent("Vulkan 드라이버", value: bottle.kosmicKrispVersion.map { "KosmicKrisp \($0)" } ?? "MoltenVK (런타임 내장)")
                 }
                 Picker("언어 (LANG)", selection: Binding(get: { bottle.locale }, set: { library.setLocale(bottle.name, $0) })) {
                     ForEach(LocaleChoice.options(including: bottle.locale), id: \.label) { Text($0.label).tag($0.value) }

@@ -38,13 +38,16 @@ public final class BottleManager: Sendable {
         guard config.renderer.isSupported(by: runtime.flavor) else {
             throw TequilaError.user("보틀 \(config.name)의 렌더러 \(config.renderer.rawValue)는 런타임 \(runtime.id)에서 쓸 수 없습니다 — D3DMetal은 gptk 런타임에서만 됩니다 (`tequila renderer \(config.name) wined3d`로 바꾸세요)")
         }
+        if config.renderer == .dxvk, let version = config.kosmicKrispVersion, !FileOps.exists(paths.kosmicKrispICD(version)) {
+            throw TequilaError.user("보틀 \(config.name)의 DXVK가 쓰는 KosmicKrisp \(version)이 없습니다 — `tequila renderer \(config.name) dxvk --dxvk-version \(config.dxvkVersion ?? "")`로 다시 받으세요")
+        }
         let prefix = paths.prefixDir(config.name)
         let layers = EnvironmentLayers(
             inherited: inherited,
             prefix: prefix.path,
             locale: config.locale,
             rendererDllOverrides: RendererOverrides.overrides(for: config),
-            rendererEnv: RendererOverrides.environment(for: config),
+            rendererEnv: RendererOverrides.environment(for: config, paths: paths),
             bottleEnv: config.env,
             bottleDllOverrides: config.dllOverrides,
             gameEnv: game?.env ?? [:],

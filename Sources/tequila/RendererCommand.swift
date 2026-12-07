@@ -19,7 +19,7 @@ struct RendererCommand: ParsableCommand {
     @Argument(help: "렌더러 (wined3d, dxvk, d3dmetal)")
     var renderer: Renderer
 
-    @Option(help: "DXVK 버전 (예: 1.10.3-20230507-repack). 생략하면 설치된 최신, 없으면 GitHub 최신")
+    @Option(help: "DXVK 버전 (예: 1.10.3-20230507-repack, 3.2). 생략하면 설치된 최신, 없으면 Gcenx/DXVK-macOS 최신. 2.x 이후(Sikarugir-App/dxvk)는 Vulkan 드라이버 KosmicKrisp도 받아 쓴다")
     var dxvkVersion: String?
 
     @Flag(help: "wined3d로 되돌릴 때 백업한 원본 DLL도 복원")

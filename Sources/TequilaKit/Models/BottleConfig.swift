@@ -34,6 +34,8 @@ public struct BottleConfig: Codable, Equatable, Sendable {
     public var rendererDlls: [String]?
     /// 복사한 DXVK 버전. Phase 4.
     public var dxvkVersion: String?
+    /// DXVK 2.x 이후가 쓰는 Vulkan 드라이버 KosmicKrisp의 버전 (dxvk 렌더러일 때 `VK_DRIVER_FILES`로 연결)
+    public var kosmicKrispVersion: String?
     public var createdAt: Date
 
     public init(
@@ -45,6 +47,7 @@ public struct BottleConfig: Codable, Equatable, Sendable {
         dllOverrides: [String: String] = [:],
         rendererDlls: [String]? = nil,
         dxvkVersion: String? = nil,
+        kosmicKrispVersion: String? = nil,
         createdAt: Date = Date()
     ) {
         self.name = name
@@ -55,11 +58,12 @@ public struct BottleConfig: Codable, Equatable, Sendable {
         self.dllOverrides = dllOverrides
         self.rendererDlls = rendererDlls
         self.dxvkVersion = dxvkVersion
+        self.kosmicKrispVersion = kosmicKrispVersion
         self.createdAt = createdAt
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, runtime, renderer, locale, env, dllOverrides, rendererDlls, dxvkVersion, createdAt
+        case name, runtime, renderer, locale, env, dllOverrides, rendererDlls, dxvkVersion, kosmicKrispVersion, createdAt
     }
 
     public init(from decoder: Decoder) throws {
@@ -72,6 +76,7 @@ public struct BottleConfig: Codable, Equatable, Sendable {
         dllOverrides = try c.decodeIfPresent([String: String].self, forKey: .dllOverrides) ?? [:]
         rendererDlls = try c.decodeIfPresent([String].self, forKey: .rendererDlls)
         dxvkVersion = try c.decodeIfPresent(String.self, forKey: .dxvkVersion)
+        kosmicKrispVersion = try c.decodeIfPresent(String.self, forKey: .kosmicKrispVersion)
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date(timeIntervalSince1970: 0)
     }
 
@@ -85,6 +90,7 @@ public struct BottleConfig: Codable, Equatable, Sendable {
         try c.encode(dllOverrides, forKey: .dllOverrides)
         try c.encodeIfPresent(rendererDlls, forKey: .rendererDlls)
         try c.encodeIfPresent(dxvkVersion, forKey: .dxvkVersion)
+        try c.encodeIfPresent(kosmicKrispVersion, forKey: .kosmicKrispVersion)
         try c.encode(createdAt, forKey: .createdAt)
     }
 }

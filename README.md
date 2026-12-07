@@ -182,6 +182,14 @@ tequila renderer jp dxvk             # DXVK-macOS를 받아 prefix에 복사, d3
 tequila renderer jp wined3d          # 오버라이드만 b로 되돌림 (--restore면 원본 DLL도 복원)
 ```
 
+기본 DXVK는 Gcenx/DXVK-macOS의 1.10 계열(MoltenVK)이다. UE 게임처럼 장면이 어둡게 나오거나 느리면 새 DXVK(Gcenx가
+Sikarugir-App/dxvk에 내는 2.x 이후)를 쓴다. 이 계열은 Vulkan 1.3이 필요해 MoltenVK 대신 Metal 위의 Mesa Vulkan 드라이버
+KosmicKrisp(Sikarugir-App/mesa-kosmickrisp, x86_64판)를 함께 받아 그 보틀에서만 `VK_DRIVER_FILES`로 연결한다:
+
+```sh
+tequila renderer steam dxvk --dxvk-version 3.2    # DXVK 3.2 + KosmicKrisp
+```
+
 애플 D3DMetal(DirectX 11/12 → Metal)을 쓰려면 gptk 런타임(Gcenx/game-porting-toolkit, Wine 7.7 기반)으로 보틀을 따로 만든다.
 렌더러는 자동으로 `d3dmetal`이 된다. D3DMetal은 애플 Game Porting Toolkit 라이선스(게임 개발·테스트·평가용, 비상업 재배포만 허용)를 따른다:
 

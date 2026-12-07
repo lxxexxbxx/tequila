@@ -74,6 +74,9 @@ extension RendererEvent {
         case .verified(let sha, let checked): return checked ? "sha256 일치: \(sha)" : "sha256 (API digest 없음, 기록만): \(sha)"
         case .installedDXVK(let c): return "DXVK \(c.version) 준비 완료: x64 \(c.x64.joined(separator: ", ")) / x32 \(c.x32.joined(separator: ", "))"
         case .foundMoltenVK(let url): return "MoltenVK: \(url.lastPathComponent) 확인"
+        case .selectedKosmicKrisp(let tag, let asset): return "KosmicKrisp \(tag): \(asset.name) (\(FileOps.formatBytes(asset.size)))"
+        case .usingKosmicKrisp(let c, let downloaded):
+            return "Vulkan 드라이버: KosmicKrisp \(c.version)\(downloaded ? " 설치 완료" : " 사용 (이미 받음)")"
         case .backedUp(let path): return "  백업 \(path)"
         case .copied(let path): return "  복사 \(path)"
         case .restored(let path): return "  복원 \(path)"

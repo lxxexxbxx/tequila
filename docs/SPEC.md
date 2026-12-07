@@ -75,7 +75,8 @@ $BOTTLE_HOME/
       runtime.json             # 출처 URL, 버전, sha256, 설치 시각, wine 바이너리 상대 경로
       Wine Staging.app/
   components/
-    dxvk/<version>/x64, x32/   # DXVK-macOS DLL
+    dxvk/<version>/x64, x32/   # DXVK-macOS DLL (2.x 이후는 Sikarugir-App/dxvk)
+    kosmickrisp/<tag>/         # Vulkan 드라이버 KosmicKrisp (ICD json + dylib). DXVK 2.x 이후용
   bottles/
     jp/
       bottle.json              # 보틀 설정
@@ -293,6 +294,13 @@ gptk 런타임에는 MoltenVK가 없어 `dxvk`를 쓸 수 없고, WineHQ 런타�
 3. 복사할 DLL의 원본을 `prefix/.bottle-backup/<system32|syswow64>/`에 백업한다. 이미 백업이 있으면 덮어쓰지 않는다.
 4. 압축 안 `x64/*.dll`은 `drive_c/windows/system32`, `x32/*.dll`은 `drive_c/windows/syswow64`에 복사한다.
 5. 복사한 DLL 이름 목록을 `bottle.json`의 `rendererDlls`에 저장하고, 각각 `n,b`로 오버라이드한다. DLL 목록은 하드코딩하지 않고 압축 안 파일명에서 얻는다.
+
+`--dxvk-version`을 주면 Gcenx/DXVK-macOS에 없는 버전은 [Sikarugir-App/dxvk](https://github.com/Sikarugir-App/dxvk/releases)에서 찾는다 (gplasync판이 아닌 기본판).
+2.x 이후 DXVK는 Vulkan 1.3과 `shaderCullDistance`를 요구해 MoltenVK에서는 어댑터를 찾지 못한다(`No adapters found`). 그래서:
+
+1. 런타임 번들에 Vulkan 로더(`wine/lib/libvulkan.1.dylib`)가 있는지 확인한다. 없으면 중단한다.
+2. [Sikarugir-App/mesa-kosmickrisp](https://github.com/Sikarugir-App/mesa-kosmickrisp/releases)에서 가장 늦게 발행한 정식 릴리스의 `kosmickrisp-x86_64.zip`을 받아(이미 있으면 그것을 쓴다) sha256을 확인하고 `components/kosmickrisp/<tag>/`에 푼다. dylib는 ad-hoc 서명한다.
+3. `bottle.json`의 `kosmicKrispVersion`에 태그를 적는다. dxvk 렌더러 환경에는 `MVK_CONFIG_LOG_LEVEL=1` 대신 `VK_DRIVER_FILES=<ICD json>`을 넣는다. 드라이버 폴더가 사라졌으면 실행 전에 다시 받으라는 오류를 낸다. 1.10 계열로 돌아가거나 `--restore`하면 지운다.
 
 `wined3d`로 되돌릴 때는 `rendererDlls`의 오버라이드를 `b`로 바꾸기만 한다. `bottle renderer <name> wined3d --restore`를 주면 백업에서 원본 DLL도 되돌린다.
 

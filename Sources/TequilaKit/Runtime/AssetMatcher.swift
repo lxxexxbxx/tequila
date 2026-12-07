@@ -53,11 +53,14 @@ public enum WineAssetMatcher {
 /// builtin(Wine 내장 DLL 위치용)과 CrossOver 전용 빌드는 제외한다.
 public enum DXVKAssetMatcher {
     public static func match(_ assets: [GitHubAsset]) -> AssetMatch {
-        let candidates = assets.filter {
+        var candidates = assets.filter {
             let n = $0.name.lowercased()
             return n.hasPrefix("dxvk") && (n.hasSuffix(".tar.gz") || n.hasSuffix(".tar.xz"))
                 && !n.contains("builtin") && !n.contains("crossover")
         }
+        // Sikarugir-App/dxvk는 같은 버전의 gplasync판을 함께 올린다. 기본판을 고른다
+        let plain = candidates.filter { !$0.name.lowercased().contains("gplasync") }
+        if !plain.isEmpty { candidates = plain }
         switch candidates.count {
         case 0: return .none
         case 1: return .found(candidates[0])

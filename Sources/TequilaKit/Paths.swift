@@ -76,6 +76,10 @@ public struct Paths: Sendable, Equatable {
     /// NW.js 게임별 작업 폴더 (이름을 고친 package.json 래퍼, 사용자 데이터)
     public func nwjsGameDir(_ id: String) -> URL { home.appendingPathComponent("nwjs-games", isDirectory: true).appendingPathComponent(id, isDirectory: true) }
     public func dxvkDir(_ version: String) -> URL { dxvkRoot.appendingPathComponent(version, isDirectory: true) }
+    /// Metal 위의 Vulkan 드라이버 KosmicKrisp (components/kosmickrisp/<버전>). DXVK 2.x 이후가 쓴다
+    public var kosmicKrispRoot: URL { componentsDir.appendingPathComponent("kosmickrisp", isDirectory: true) }
+    public func kosmicKrispDir(_ version: String) -> URL { kosmicKrispRoot.appendingPathComponent(version, isDirectory: true) }
+    public func kosmicKrispICD(_ version: String) -> URL { kosmicKrispDir(version).appendingPathComponent(KosmicKrispComponent.icdFileName) }
     /// Valve의 맥용 steamcmd (Steam 게임 윈도우 빌드 받기)
     public var steamcmdDir: URL { componentsDir.appendingPathComponent("steamcmd", isDirectory: true) }
 

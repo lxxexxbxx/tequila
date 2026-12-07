@@ -26,6 +26,9 @@ public enum RendererEvent: Sendable {
     case verified(sha256: String, checkedAgainstDigest: Bool)
     case installedDXVK(DXVKComponent)
     case foundMoltenVK(URL)
+    case selectedKosmicKrisp(tag: String, asset: GitHubAsset)
+    /// DXVK 2.x 이후가 쓸 Vulkan 드라이버. `downloaded`면 방금 받았다
+    case usingKosmicKrisp(KosmicKrispComponent, downloaded: Bool)
     case backedUp(String)
     case copied(String)
     case restored(String)
@@ -36,6 +39,9 @@ public enum RendererEvent: Sendable {
 public final class RendererManager: Sendable {
     public static let owner = "Gcenx"
     public static let repo = "DXVK-macOS"
+    /// 버전을 찾을 저장소 순서. 기본(버전 미지정)은 첫 번째(DXVK-macOS 1.10 계열).
+    /// Gcenx가 2.x 이후 맥용 DXVK는 Sikarugir-App/dxvk에 낸다 (`--dxvk-version 3.2`)
+    public static let sources: [(owner: String, repo: String)] = [(owner, repo), ("Sikarugir-App", "dxvk")]
     static let backupDirName = ".bottle-backup"
 
     let paths: Paths
@@ -70,9 +76,15 @@ public final class RendererManager: Sendable {
             return newest
         }
 
-        let (match, seen) = try github.findRelease(owner: Self.owner, repo: Self.repo) { release in
-            if let wanted { return release.version == wanted }
-            return !release.draft && !release.prerelease && DXVKAssetMatcher.match(release.assets).asset != nil
+        var match: GitHubRelease?
+        var seen: [GitHubRelease] = []
+        for source in wanted == nil ? Array(Self.sources.prefix(1)) : Self.sources {
+            let found = try github.findRelease(owner: source.owner, repo: source.repo) { release in
+                if let wanted { return release.version == wanted }
+                return !release.draft && !release.prerelease && DXVKAssetMatcher.match(release.assets).asset != nil
+            }
+            seen += found.seen
+            if let release = found.match { match = release; break }
         }
         guard let release = match else {
             let known = seen.prefix(8).map(\.version).joined(separator: ", ")
@@ -203,7 +215,16 @@ public final class RendererManager: Sendable {
                 throw TequilaError.environment("이 런타임(\(runtime.id))은 Vulkan(MoltenVK)을 포함하지 않아 DXVK를 쓸 수 없다")
             }
             let component = try ensureDXVK(version: dxvkVersion ?? (forceCopy ? config.dxvkVersion : nil), events: events)
-            events(.foundMoltenVK(mvk))
+            if component.needsKosmicKrisp {
+                guard KosmicKrispManager.vulkanLoader(in: bundle) != nil else {
+                    throw TequilaError.environment("DXVK \(component.version)은 KosmicKrisp 드라이버를 Vulkan 로더로 불러 쓰는데, 이 런타임(\(runtime.id))에는 libvulkan.1.dylib가 없습니다. DXVK 1.10 계열을 쓰세요")
+                }
+                let driver = try KosmicKrispManager(paths: paths, runner: runner, github: github).ensure(events: events)
+                config.kosmicKrispVersion = driver.version
+            } else {
+                events(.foundMoltenVK(mvk))
+                config.kosmicKrispVersion = nil
+            }
 
             let alreadyCopied = !forceCopy
                 && config.dxvkVersion == component.version
@@ -229,6 +250,7 @@ public final class RendererManager: Sendable {
                 try restoreOriginals(config, prefix: prefix, events: events)
                 config.rendererDlls = nil
                 config.dxvkVersion = nil
+                config.kosmicKrispVersion = nil
             } else {
                 events(.overridesOnly)
             }

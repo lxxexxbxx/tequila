@@ -108,6 +108,19 @@ struct AssetMatchingTests {
         let crossover = dxvk.first { $0.tagName == "v1.10.3-20230402" }!
         #expect(DXVKAssetMatcher.match(crossover.assets).asset?.name == "dxvk-macOS-async-v1.10.3-20230402.tar.gz")
     }
+
+    @Test func dxvkMatcherPrefersPlainOverGplasync() {
+        func asset(_ name: String) -> GitHubAsset { GitHubAsset(name: name, size: 1, browserDownloadURL: "x") }
+        let release = GitHubRelease(
+            tagName: "v3.2", name: nil, draft: false, prerelease: false, publishedAt: nil,
+            assets: [asset("dxvk-v3.2-gplasync.tar.gz"), asset("dxvk-v3.2.tar.gz")]
+        )
+        #expect(release.version == "3.2")
+        #expect(DXVKAssetMatcher.match(release.assets).asset?.name == "dxvk-v3.2.tar.gz")
+        #expect(DXVKAssetMatcher.match([asset("dxvk-v3.2-gplasync.tar.gz")]).asset?.name == "dxvk-v3.2-gplasync.tar.gz")
+        #expect(RendererManager.sources.first?.repo == "DXVK-macOS")
+        #expect(RendererManager.sources.map(\.repo).contains("dxvk"))
+    }
 }
 
 @Suite("런타임 저장소")
