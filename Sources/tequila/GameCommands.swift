@@ -155,9 +155,25 @@ struct PlayCommand: ParsableCommand {
     @Flag(name: .shortAndLong, help: "Wine 출력을 터미널에도 표시")
     var verbose = false
 
+    @Flag(name: .customLong("no-steam-wait"), help: "Steam 게임이어도 Steam 클라이언트 로그인을 기다리지 않는다")
+    var noSteamWait = false
+
     func run() throws {
         let ctx = AppContext.make()
-        let game = try GameStore(paths: ctx.paths).get(id)
+        let store = GameStore(paths: ctx.paths)
+        let game = try store.get(id)
+        if !noSteamWait, SteamClient.needsClient(game, paths: ctx.paths) {
+            try SteamClient(bottle: game.bottle, paths: ctx.paths, runner: ctx.runner).prepare(
+                among: (try? store.all()) ?? [],
+                start: { steam in
+                    let launch = try GameLaunch.start(steam, paths: ctx.paths, runner: ctx.runner, options: .init(detach: true))
+                    Console.print("Steam을 켭니다 (\(steam.bottle) 보틀, PID \(launch.handle.pid))")
+                },
+                onChange: { status in
+                    if status != .ready { Console.print(Console.paint(status.description, .dim)) }
+                }
+            )
+        }
         let launch = try GameLaunch.start(game, paths: ctx.paths, runner: ctx.runner, options: .init(
             extraEnv: try EnvironmentKey.parseAssignments(env), debug: debug, detach: detach, verbose: verbose
         ))

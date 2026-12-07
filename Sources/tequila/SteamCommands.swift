@@ -9,15 +9,40 @@ struct SteamCommand: ParsableCommand {
         discussion: """
         윈도우 Steam 클라이언트는 Wine에서 창이 빈 화면이라, Valve의 맥용 steamcmd로 게임 파일만 받는다.
         처음 한 번 `tequila steam login <계정>`으로 직접 로그인(비밀번호·Steam Guard)하면 이후에는 계정 이름만으로 받는다.
-        게임 안에서 Steam 연결(업적·클라우드)은 되지 않는다. Steam 클라이언트가 꼭 있어야 하는 게임은 실행되지 않는다.
+        Steam 클라이언트가 꼭 있어야 하는 게임(SteamAPI)은 보틀에 윈도우 Steam을 설치해 두면 `tequila play`가
+        Steam을 켜고 로그인이 끝날 때까지 기다린 뒤 실행한다 (`tequila steam status <보틀>`로 상태 확인).
 
         예:
           tequila steam login myaccount
           tequila steam get 1234560          # ~/games/steam/<제목>에 받고 steam 보틀에 등록
           tequila steam get 1234560          # 다시 하면 업데이트
+          tequila steam status steam         # steam 보틀의 윈도우 Steam 클라이언트 로그인 상태
         """,
-        subcommands: [Install.self, Login.self, Get.self]
+        subcommands: [Install.self, Login.self, Get.self, Status.self]
     )
+
+    struct Status: ParsableCommand {
+        static let configuration = CommandConfiguration(
+            abstract: "보틀 안 윈도우 Steam 클라이언트 상태 (꺼짐 / 로그인 중 / 로그인 완료). 로그인 완료면 종료 코드 0"
+        )
+
+        @Argument(help: "보틀 이름")
+        var bottle: String = "steam"
+
+        @Flag(help: "로그인이 끝날 때까지 기다린다 (최대 5분, 꺼져 있으면 켜지 않고 끝)")
+        var wait = false
+
+        func run() throws {
+            let ctx = AppContext.make()
+            _ = try BottleStore(paths: ctx.paths).load(bottle)
+            let client = SteamClient(bottle: bottle, paths: ctx.paths, runner: ctx.runner)
+            let status = wait
+                ? client.waitUntilReady(onChange: { Console.print($0.description) })
+                : client.status()
+            if !wait { Console.print(status.description) }
+            if status != .ready { throw ExitCode(1) }
+        }
+    }
 
     struct Install: ParsableCommand {
         static let configuration = CommandConfiguration(abstract: "steamcmd를 받아 설치하고 자체 업데이트")

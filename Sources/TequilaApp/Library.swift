@@ -44,6 +44,9 @@ final class Library {
     var pendingArchive: URL?
     var pendingExe: URL?
     var pendingImport: URL?
+    /// 게임 id → Steam 클라이언트 로그인을 기다리는 중인 상태 문구
+    private(set) var steamWaits: [String: String] = [:]
+    @ObservationIgnored private var steamWaitCancels: [String: SteamCancel] = [:]
     /// appid → Steam 받기 진행 상태
     var downloads: [Int: SteamDownload] = [:]
     @ObservationIgnored var steamCancels: [Int: SteamCancel] = [:]
@@ -86,22 +89,79 @@ final class Library {
     // MARK: 실행
 
     func play(_ game: GameProfile) {
-        guard running[game.id] == nil else { return }
+        guard running[game.id] == nil, steamWaits[game.id] == nil else { return }
+        // SteamAPI 게임은 Steam 클라이언트 로그인이 끝난 뒤에 켜야 붙는다
+        if SteamClient.needsClient(game, paths: paths) {
+            playAfterSteam(game)
+        } else {
+            launch(game)
+        }
+    }
+
+    private func launch(_ game: GameProfile) {
         do {
             // 앱을 꺼도 게임은 계속 돌도록 새 세션으로 띄운다
             let launch = try GameLaunch.start(game, paths: paths, runner: runner, options: .init(detach: true))
-            running[game.id] = RunningGame(id: game.id, launch: launch, startedAt: Date())
-            lastRun[game.id] = nil
+            track(game, launch)
             if !launch.warnings.isEmpty { errorMessage = launch.warnings.joined(separator: "\n") }
             reload()
-            Task.detached { [launch] in
-                let code = launch.handle.wait()
-                let notes = launch.finish(exitCode: code)
-                await self.finished(game.id, code: code, notes: notes)
-            }
         } catch {
             report(error)
         }
+    }
+
+    private func track(_ game: GameProfile, _ launch: GameLaunch) {
+        running[game.id] = RunningGame(id: game.id, launch: launch, startedAt: Date())
+        lastRun[game.id] = nil
+        Task.detached { [launch] in
+            let code = launch.handle.wait()
+            let notes = launch.finish(exitCode: code)
+            await self.finished(game.id, code: code, notes: notes)
+        }
+    }
+
+    /// Steam이 꺼져 있으면 켜고(등록된 Steam 프로필이면 실행 중으로 보인다), 로그인이 끝나면 게임을 켠다
+    private func playAfterSteam(_ game: GameProfile) {
+        let cancel = SteamCancel()
+        steamWaitCancels[game.id] = cancel
+        steamWaits[game.id] = "Steam 상태 확인 중"
+        let client = SteamClient(bottle: game.bottle, paths: paths, runner: runner)
+        let (games, paths, runner) = (games, paths, runner)
+        Task.detached {
+            do {
+                let ready = try client.prepare(
+                    among: games, cancel: cancel,
+                    start: { steam in
+                        let launch = try GameLaunch.start(steam, paths: paths, runner: runner, options: .init(detach: true))
+                        Task { @MainActor in
+                            if self.game(steam.id) != nil, self.running[steam.id] == nil { self.track(steam, launch) }
+                        }
+                    },
+                    onChange: { status in
+                        Task { @MainActor in
+                            if self.steamWaitCancels[game.id] === cancel { self.steamWaits[game.id] = status.description }
+                        }
+                    }
+                )
+                await self.steamWaitEnded(game, cancel: cancel, launch: ready && !cancel.isCancelled, error: nil)
+            } catch {
+                await self.steamWaitEnded(game, cancel: cancel, launch: false, error: error)
+            }
+        }
+    }
+
+    private func steamWaitEnded(_ game: GameProfile, cancel: SteamCancel, launch shouldLaunch: Bool, error: Error?) {
+        guard steamWaitCancels[game.id] === cancel else { return }
+        steamWaitCancels[game.id] = nil
+        steamWaits[game.id] = nil
+        if let error { report(error) }
+        if shouldLaunch, let current = self.game(game.id) { launch(current) }
+    }
+
+    func cancelSteamWait(_ id: String) {
+        steamWaitCancels[id]?.cancel()
+        steamWaitCancels[id] = nil
+        steamWaits[id] = nil
     }
 
     private func finished(_ id: String, code: Int32, notes: [String]) {

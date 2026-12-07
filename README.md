@@ -122,7 +122,18 @@ tequila play <id>
 - 보틀이 없으면 먼저 `tequila create steam && tequila renderer steam dxvk`
 - 비밀번호 입력은 화면에 보이지 않으므로 입력 소스를 영문으로 두고 친다. 로그인 정보는
   `~/Library/Application Support/Steam`에 steamcmd가 보관하고, 만료되면 `tequila steam login`을 다시 한다
-- Steam 클라이언트가 없어 게임 안에서 `SteamAPI_Init`은 실패한다 — 그래도 계속 진행하는 게임(업적·클라우드 없이)만 된다
+- Steam 클라이언트가 없으면 게임 안에서 `SteamAPI_Init`은 실패한다 — 그래도 계속 진행하는 게임(업적·클라우드 없이)만 된다
+
+### 윈도우 Steam 클라이언트가 필요한 게임 (SteamAPI)
+
+Ready or Not처럼 Steam 클라이언트가 없으면 바로 끝나는 게임은 같은 보틀(steam)에 윈도우 Steam을 설치해 두고 로그인한다.
+로그인 창은 Wine에서 빈 화면으로 보이지만 CEF 원격 디버깅(`-cef-enable-debugging`, 127.0.0.1:8080)으로 보고 조작할 수 있다 (docs/NOTES.md).
+QR이나 저장된 계정으로 한 번 로그인하면 이후에는 저장된 로그인으로 들어간다.
+
+- `tequila play`(GUI의 실행 버튼도)는 Steam 게임이면(게임 폴더에 `steamapps/appmanifest_*.acf`나 `steam_appid.txt`)
+  Steam이 꺼져 있을 때 보틀의 Steam 프로필로 켜고, 로그인이 끝날 때(`steamui_login.txt`의 `Success`)까지 최대 5분 기다린 뒤 실행한다.
+  로그인 전에 켜면 `connect to global user failed`로 끝난다. 기다리지 않으려면 `--no-steam-wait`
+- `tequila steam status [보틀]`: 꺼짐 / 로그인 중 / 로그인 완료 (`--wait`이면 끝날 때까지 기다림)
 
 ## GUI 앱
 
@@ -200,9 +211,9 @@ gptk 런타임에서는 DXVK를, WineHQ 런타임에서는 D3DMetal을 쓸 수 �
 | `kill <name>` / `kill --all` | `wineserver -k` |
 | `shell <name>` | 합성 환경 + 런타임 bin이 PATH에 들어간 셸 |
 | `renderer <name> wined3d\|dxvk\|d3dmetal [--dxvk-version] [--restore]` | 렌더러 전환 (d3dmetal은 gptk 런타임만) |
-| `game add\|list\|remove\|launcher`, `play <id>` | 게임 프로필. `launcher <id> wine\|nwjs`로 실행 방식 전환 |
+| `game add\|list\|remove\|launcher`, `play <id> [--no-steam-wait]` | 게임 프로필. `launcher <id> wine\|nwjs`로 실행 방식 전환. Steam 게임은 Steam 로그인을 기다린 뒤 실행 |
 | `nwjs install [버전]\|list` | 맥용 NW.js (RPG Maker MV/MZ 등) |
-| `steam install\|login [계정]\|get <appid>` | 맥용 steamcmd로 Steam 게임 윈도우 빌드 받기·업데이트와 등록 |
+| `steam install\|login [계정]\|get <appid>\|status [보틀]` | 맥용 steamcmd로 Steam 게임 윈도우 빌드 받기·업데이트와 등록, 보틀 안 Steam 클라이언트 로그인 상태 |
 | `saves <name> [--open]` | 세이브 폴더 연결 확인과 레지스트리 세이브 동기화 |
 | `fonts <name> --jp \| --remove \| --show` | 일본어 폰트 치환 |
 | `extract <archive> [--to] [--encoding cp932]` | 압축 해제 (`--to` 생략 시 `~/games/<압축 파일 이름>`) |

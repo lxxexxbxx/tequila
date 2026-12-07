@@ -22,7 +22,11 @@ struct GameDetailView: View {
                         Text(statusText(running)).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    if let running {
+                    if library.steamWaits[game.id] != nil {
+                        ProgressView().controlSize(.small)
+                        Button("기다리기 취소") { library.cancelSteamWait(game.id) }
+                            .controlSize(.large)
+                    } else if let running {
                         Button(role: .destructive) { library.stop(game.id) } label: {
                             Label(running.stopping ? "강제 종료" : "종료", systemImage: "stop.fill")
                         }
@@ -133,6 +137,7 @@ struct GameDetailView: View {
     }
 
     private func statusText(_ running: RunningGame?) -> String {
+        if let waiting = library.steamWaits[game.id] { return "Steam 로그인이 끝나면 실행합니다 · \(waiting)" }
         if let running {
             return "실행 중 · \(running.launch.runnerDescription) · PID \(running.launch.handle.pid)"
         }
