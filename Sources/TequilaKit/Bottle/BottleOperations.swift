@@ -10,20 +10,26 @@ public struct BottleOperations: Sendable {
         self.runner = runner
     }
 
-    /// 보틀을 만들고 prefix를 초기화한 뒤, 요청하면 DXVK로 바꾸고 일본어 폰트 치환을 등록한다
+    /// 보틀을 만들고 prefix를 초기화한 뒤, 요청하면 DXVK·D3DMetal로 바꾸고 일본어 폰트 치환을 등록한다
     @discardableResult
     public func create(
-        name: String, runtime: String?, locale: String?, renderer: Renderer, japaneseFonts: Bool = false,
+        name: String, runtime: String?, locale: String?, renderer requested: Renderer?, japaneseFonts: Bool = false,
         log: @escaping @Sendable (String) -> Void = { _ in },
         rendererEvents: @escaping @Sendable (RendererEvent) -> Void = { _ in }
     ) throws -> BottleConfig {
+        // 렌더러를 안 정했으면 런타임에 맞춰 (gptk면 d3dmetal). 런타임과 맞지 않으면 만들기 전에 거부한다
+        let flavor = try RuntimeStore(paths: paths).resolve(runtime).flavor
+        let renderer = requested ?? Renderer.preferred(for: flavor)
+        guard renderer.isSupported(by: flavor) else {
+            throw TequilaError.user("D3DMetal은 gptk 런타임에서만 쓸 수 있습니다. --runtime으로 gptk 런타임을 고르세요")
+        }
         var config = try BottleManager(paths: paths, runner: runner).create(
             name: name, runtime: runtime, locale: locale, renderer: .wined3d, progress: log
         )
         log("보틀 생성 완료: \(config.name)")
-        if renderer == .dxvk {
-            log("렌더러를 DXVK로 바꿉니다")
-            config = try RendererManager(paths: paths, runner: runner).switchRenderer(bottle: name, to: .dxvk, events: rendererEvents)
+        if renderer != .wined3d {
+            log(renderer == .dxvk ? "렌더러를 DXVK로 바꿉니다" : "렌더러를 D3DMetal로 바꿉니다")
+            config = try RendererManager(paths: paths, runner: runner).switchRenderer(bottle: name, to: renderer, events: rendererEvents)
         }
         if japaneseFonts {
             log("일본어 폰트 치환 등록")

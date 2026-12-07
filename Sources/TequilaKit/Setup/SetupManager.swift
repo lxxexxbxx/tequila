@@ -347,9 +347,9 @@ public final class SetupManager: Sendable {
             if needsDXVK {
                 observer.log("보틀 \(b.name): 렌더러 dxvk")
                 try renderer.switchRenderer(bottle: b.name, to: .dxvk, dxvkVersion: b.dxvkVersion, events: observer.renderer)
-            } else if b.renderer == .wined3d && config.renderer == .dxvk {
-                observer.log("보틀 \(b.name): 렌더러 wined3d")
-                try renderer.switchRenderer(bottle: b.name, to: .wined3d, events: observer.renderer)
+            } else if b.renderer != .dxvk && config.renderer != b.renderer {
+                observer.log("보틀 \(b.name): 렌더러 \(b.renderer.rawValue)")
+                try renderer.switchRenderer(bottle: b.name, to: b.renderer, events: observer.renderer)
             }
 
             let hasFonts = ((try? fonts.currentReplacements(bottle: b.name)) ?? [:])["MS Gothic"] != nil

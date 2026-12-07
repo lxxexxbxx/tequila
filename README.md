@@ -137,7 +137,7 @@ Xcode 없이 Command Line Tools로 빌드하고 ad-hoc 서명한다.
   실행 파일 후보 중 골라 등록한다. 이름이 깨져 보이면 [다른 인코딩으로 다시 풀기]. 압축 파일이나 exe를 창에 끌어다 놓거나
   Finder의 "다음으로 열기 > Tequila"로 열어도 된다
 - 보틀 만들기(⇧⌘N): 이름, 런타임, 언어(LANG), 렌더러, 일본어 폰트 치환. 진행 상황(wineboot, DXVK 다운로드)을 보여 준다
-- 보틀 설정: 런타임·렌더러(wined3d/DXVK 전환)·언어·일본어 폰트 치환, 환경변수, DLL 오버라이드(렌더러가 넣는 값은 흐리게)를
+- 보틀 설정: 런타임·렌더러(wined3d/DXVK 전환, gptk 런타임은 D3DMetal)·언어·일본어 폰트 치환, 환경변수, DLL 오버라이드(렌더러가 넣는 값은 흐리게)를
   바로 바꾼다. 게임이 실행 중이면 잠긴다
 - 세이브(보틀 화면): `~/games/saves/<보틀>`의 AppData·Saved Games·Documents 연결 상태, 세이브 폴더 열기,
   [연결 확인·레지스트리 동기화](`tequila saves`와 같음)
@@ -171,11 +171,21 @@ tequila renderer jp dxvk             # DXVK-macOS를 받아 prefix에 복사, d3
 tequila renderer jp wined3d          # 오버라이드만 b로 되돌림 (--restore면 원본 DLL도 복원)
 ```
 
+애플 D3DMetal(DirectX 11/12 → Metal)을 쓰려면 gptk 런타임(Gcenx/game-porting-toolkit, Wine 7.7 기반)으로 보틀을 따로 만든다.
+렌더러는 자동으로 `d3dmetal`이 된다. D3DMetal은 애플 Game Porting Toolkit 라이선스(게임 개발·테스트·평가용, 비상업 재배포만 허용)를 따른다:
+
+```sh
+tequila runtime install --flavor gptk
+tequila create dx12 --runtime gptk-3.0-3      # 렌더러 d3dmetal, ROSETTA_ADVERTISE_AVX=1
+```
+
+gptk 런타임에서는 DXVK를, WineHQ 런타임에서는 D3DMetal을 쓸 수 없다. 이미 만든 보틀을 두 계열 사이로 옮길 수는 없어서 새 보틀을 만든다.
+
 ## 명령
 
 | 명령 | 설명 |
 | --- | --- |
-| `runtime available [--flavor] [--limit]` | GitHub 릴리스와 asset 목록 |
+| `runtime available [--flavor] [--limit]` | GitHub 릴리스와 asset 목록 (flavor: staging·devel·stable·gptk) |
 | `runtime install [<version>] [--flavor] [--asset]` | 런타임 설치 (이미 있으면 다운로드 없이 끝남) |
 | `runtime list` / `default <id>` / `remove <id>` | 설치 목록, 기본 지정, 휴지통으로 삭제 |
 | `create <name> [--runtime] [--locale \| --jp] [--renderer]` | 보틀 생성 + `wineboot --init` |
@@ -189,7 +199,7 @@ tequila renderer jp wined3d          # 오버라이드만 b로 되돌림 (--rest
 | `tool <name> winecfg\|regedit\|taskmgr\|explorer\|cmd` | Wine 내장 도구 |
 | `kill <name>` / `kill --all` | `wineserver -k` |
 | `shell <name>` | 합성 환경 + 런타임 bin이 PATH에 들어간 셸 |
-| `renderer <name> wined3d\|dxvk [--dxvk-version] [--restore]` | 렌더러 전환 |
+| `renderer <name> wined3d\|dxvk\|d3dmetal [--dxvk-version] [--restore]` | 렌더러 전환 (d3dmetal은 gptk 런타임만) |
 | `game add\|list\|remove\|launcher`, `play <id>` | 게임 프로필. `launcher <id> wine\|nwjs`로 실행 방식 전환 |
 | `nwjs install [버전]\|list` | 맥용 NW.js (RPG Maker MV/MZ 등) |
 | `steam install\|login [계정]\|get <appid>` | 맥용 steamcmd로 Steam 게임 윈도우 빌드 받기·업데이트와 등록 |

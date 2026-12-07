@@ -22,8 +22,8 @@ struct CreateCommand: ParsableCommand {
     @Flag(help: "--locale ja_JP.UTF-8 의 줄임")
     var jp = false
 
-    @Option(help: "렌더러 (wined3d, dxvk)")
-    var renderer: Renderer = .wined3d
+    @Option(help: "렌더러 (wined3d, dxvk, d3dmetal). 생략하면 gptk 런타임은 d3dmetal, 그 외는 wined3d")
+    var renderer: Renderer?
 
     func validate() throws {
         if jp && locale != nil {
@@ -40,7 +40,7 @@ struct CreateCommand: ParsableCommand {
             name: name, runtime: runtime, locale: effectiveLocale, renderer: renderer,
             log: { Console.print($0) }, rendererEvents: { printer.handle($0) }
         )
-        if renderer == .dxvk { RendererCommand.printSummary(config) }
+        if config.renderer == .dxvk { RendererCommand.printSummary(config) }
     }
 }
 
@@ -146,12 +146,10 @@ struct SetCommand: ParsableCommand {
         var config = try store.load(name)
         switch key {
         case .runtime:
-            if value == "default" || value == "none" {
-                config.runtime = nil
-            } else {
-                _ = try RuntimeStore(paths: ctx.paths).runtime(value)
-                config.runtime = value
-            }
+            let target: String? = (value == "default" || value == "none") ? nil : value
+            if let target { _ = try RuntimeStore(paths: ctx.paths).runtime(target) }
+            try RuntimeStore(paths: ctx.paths).checkRuntimeChange(config, to: target)
+            config.runtime = target
             Console.print("\(name).runtime = \(config.runtime ?? "null (기본 런타임)")")
         case .locale:
             config.locale = (value == "none" || value.isEmpty) ? nil : value

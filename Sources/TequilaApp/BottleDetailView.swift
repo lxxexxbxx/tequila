@@ -41,9 +41,15 @@ struct BottleDetailView: View {
                         Text("\(r) (설치 안 됨)").tag(Optional(r))
                     }
                 }
+                let flavor = library.runtimeFlavor(bottle.runtime)
                 Picker("렌더러", selection: Binding(get: { bottle.renderer }, set: { library.switchRenderer(bottle.name, to: $0) })) {
-                    Text("wined3d — DX9 이하, 2D 게임").tag(Renderer.wined3d)
-                    Text("DXVK — DX10/11 (Unity, Unreal 등)").tag(Renderer.dxvk)
+                    ForEach(Renderer.choices(for: flavor, current: bottle.renderer), id: \.self) { r in
+                        Text(r.isSupported(by: flavor ?? .staging) ? r.choiceLabel : "\(r.choiceLabel) — 이 런타임에서 안 됨").tag(r)
+                    }
+                }
+                if flavor?.hasD3DMetal == true {
+                    Text("GPTK 런타임(Wine 7.7 기반)입니다. WineHQ 런타임과 prefix 형식이 달라 서로 바꿀 수 없습니다.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 if bottle.renderer == .dxvk, let v = bottle.dxvkVersion {
                     LabeledContent("DXVK 버전", value: v)
@@ -221,8 +227,7 @@ struct CreateBottleSheet: View {
                     ForEach(LocaleChoice.presets, id: \.label) { Text($0.label).tag($0.value) }
                 }
                 Picker("렌더러", selection: $renderer) {
-                    Text("wined3d — DX9 이하, 2D 게임").tag(Renderer.wined3d)
-                    Text("DXVK — DX10/11 (Unity, Unreal 등)").tag(Renderer.dxvk)
+                    ForEach(Renderer.choices(for: library.runtimeFlavor(runtime)), id: \.self) { Text($0.choiceLabel).tag($0) }
                 }
                 Toggle("일본어 폰트 치환", isOn: $japaneseFonts)
                 if let started, let task = library.busy[started] {
@@ -249,6 +254,12 @@ struct CreateBottleSheet: View {
         }
         .frame(width: 540)
         .onChange(of: locale) { _, value in japaneseFonts = value == "ja_JP.UTF-8" }
+        .onChange(of: runtime) { _, value in
+            let flavor = library.runtimeFlavor(value)
+            if !renderer.isSupported(by: flavor ?? .staging) || flavor?.hasD3DMetal == true {
+                renderer = Renderer.preferred(for: flavor ?? .staging)
+            }
+        }
     }
 
     private func create() {

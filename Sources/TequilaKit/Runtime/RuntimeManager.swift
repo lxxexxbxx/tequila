@@ -1,8 +1,7 @@
 import Foundation
 
-/// 런타임 종류를 추상화한다. 이번 범위에서 구현한 소스는 Gcenx WineHQ 빌드 하나뿐이다.
+/// 런타임 종류를 추상화한다. 소스는 Gcenx WineHQ 빌드와 Gcenx GPTK 빌드 (flavor로 고른다).
 public protocol RuntimeSource: Sendable {
-    var sourceID: String { get }
     func availableReleases(flavor: WineFlavor, limit: Int) throws -> [AvailableRelease]
 }
 
@@ -29,14 +28,12 @@ public enum InstallEvent: Sendable {
     case installed(RuntimeInfo, madeDefault: Bool)
 }
 
-/// Gcenx/macOS_Wine_builds 런타임 설치·삭제.
+/// Gcenx/macOS_Wine_builds(WineHQ)·Gcenx/game-porting-toolkit(GPTK) 런타임 설치·삭제.
 public final class RuntimeManager: RuntimeSource, Sendable {
     public static let owner = "Gcenx"
-    public static let repo = "macOS_Wine_builds"
     /// 이 버전부터 GStreamer.framework가 번들에 포함된다.
     public static let bundledGStreamerSince = "11.18"
 
-    public let sourceID = RuntimeStore.supportedSource
     public let paths: Paths
     public let store: RuntimeStore
     let runner: any ProcessRunner
@@ -55,12 +52,12 @@ public final class RuntimeManager: RuntimeSource, Sendable {
         AvailableRelease(
             release: release,
             match: WineAssetMatcher.match(release.assets, flavor: flavor),
-            needsSystemGStreamer: VersionOrder.compare(release.version, bundledGStreamerSince) < 0
+            needsSystemGStreamer: flavor != .gptk && VersionOrder.compare(release.version, bundledGStreamerSince) < 0
         )
     }
 
     public func availableReleases(flavor: WineFlavor, limit: Int) throws -> [AvailableRelease] {
-        let releases = try github.releases(owner: Self.owner, repo: Self.repo, perPage: min(max(limit, 1), 100))
+        let releases = try github.releases(owner: Self.owner, repo: flavor.repository, perPage: min(max(limit, 1), 100))
         return releases.filter { !$0.draft }.prefix(limit).map { Self.describe($0, flavor: flavor) }
     }
 
@@ -137,7 +134,7 @@ public final class RuntimeManager: RuntimeSource, Sendable {
         }
 
         let wanted = version.map { $0.hasPrefix("v") ? String($0.dropFirst()) : $0 }
-        let (_, seen) = try github.findRelease(owner: Self.owner, repo: Self.repo) { release in
+        let (_, seen) = try github.findRelease(owner: Self.owner, repo: flavor.repository) { release in
             if let wanted { return release.version == wanted }
             return !release.draft && !release.prerelease
                 && (assetName.map { n in release.assets.contains { $0.name == n } } ?? (WineAssetMatcher.match(release.assets, flavor: flavor).asset != nil))
@@ -151,7 +148,10 @@ public final class RuntimeManager: RuntimeSource, Sendable {
             events(.alreadyInstalled(info))
             return info
         }
-        if VersionOrder.compare(release.version, Self.bundledGStreamerSince) < 0 {
+        if flavor == .gptk {
+            events(.warning(Self.gptkLicenseNotice))
+        }
+        if flavor != .gptk, VersionOrder.compare(release.version, Self.bundledGStreamerSince) < 0 {
             events(.warning("\(release.version)은(는) GStreamer.framework를 포함하지 않습니다. 동영상 재생에 시스템 GStreamer 설치가 필요할 수 있습니다 (\(Self.bundledGStreamerSince) 이상 권장)"))
         }
 
@@ -210,11 +210,14 @@ public final class RuntimeManager: RuntimeSource, Sendable {
             throw TequilaError.environment("번들 안에서 wine 바이너리를 찾지 못했습니다: \(stagedBundle.lastPathComponent)")
         }
         events(.checkingWine(binaries.wine))
-        let versionString = try wineVersion(binaries.wine)
+        var versionString = try wineVersion(binaries.wine)
+        if let d3dmetal = Self.d3dMetalVersion(in: stagedBundle) {
+            versionString += " · D3DMetal \(d3dmetal)"
+        }
 
         let info = RuntimeInfo(
             id: id,
-            source: sourceID,
+            source: flavor.sourceID,
             flavor: flavor,
             version: release.version,
             assetURL: asset.browserDownloadURL,
@@ -243,6 +246,17 @@ public final class RuntimeManager: RuntimeSource, Sendable {
         }
         events(.installed(info, madeDefault: madeDefault))
         return info
+    }
+
+    public static let gptkLicenseNotice =
+        "GPTK의 D3DMetal은 애플 Game Porting Toolkit 라이선스를 따릅니다 (게임 개발·테스트·평가용, 비상업 재배포만 허용)"
+
+    /// 번들 안 D3DMetal.framework의 버전 (gptk 런타임). 없으면 nil
+    public static func d3dMetalVersion(in bundle: URL) -> String? {
+        let plist = bundle.appendingPathComponent("Contents/Resources/wine/lib/external/D3DMetal.framework/Versions/A/Resources/Info.plist")
+        guard let data = try? Data(contentsOf: plist),
+              let dict = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { return nil }
+        return dict["CFBundleShortVersionString"] as? String
     }
 
     /// `wine --version` 결과. 실패하면 설치 실패.

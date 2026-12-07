@@ -93,8 +93,13 @@ private struct RuntimeTab: View {
             } header: {
                 Text("설치")
             } footer: {
-                Text("Gcenx/macOS_Wine_builds의 WineHQ 빌드를 받습니다. 보틀마다 런타임을 고를 수 있고, 고르지 않은 보틀은 기본 런타임을 씁니다.")
-                    .font(.caption).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("staging·devel·stable은 Gcenx/macOS_Wine_builds의 WineHQ 빌드, gptk는 Gcenx/game-porting-toolkit의 애플 Game Porting Toolkit(Wine 7.7 기반 + D3DMetal: DirectX 11/12 → Metal)입니다. 보틀마다 런타임을 고를 수 있고, 고르지 않은 보틀은 기본 런타임을 씁니다.")
+                    if flavor == .gptk {
+                        Text(RuntimeManager.gptkLicenseNotice).foregroundStyle(.orange)
+                    }
+                }
+                .font(.caption).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

@@ -196,7 +196,7 @@ public final class RendererManager: Sendable {
 
         switch renderer {
         case .dxvk:
-            if restore { throw TequilaError.user("--restore는 wined3d로 되돌릴 때만 쓸 수 있습니다") }
+            if restore { throw TequilaError.user("--restore는 wined3d·d3dmetal로 되돌릴 때만 쓸 수 있습니다") }
             let runtime = try RuntimeStore(paths: paths).resolve(config.runtime)
             let bundle = RuntimeStore(paths: paths).bundleURL(runtime)
             guard let mvk = Self.moltenVK(in: bundle) else {
@@ -218,7 +218,13 @@ public final class RendererManager: Sendable {
             config.rendererDlls = component.dllNames
             config.dxvkVersion = component.version
 
-        case .wined3d:
+        case .wined3d, .d3dmetal:
+            if renderer == .d3dmetal {
+                let runtime = try RuntimeStore(paths: paths).resolve(config.runtime)
+                guard runtime.flavor.hasD3DMetal else {
+                    throw TequilaError.user("D3DMetal은 gptk 런타임에서만 쓸 수 있습니다 (보틀 \(name)의 런타임: \(runtime.id)). `tequila runtime install --flavor gptk`로 설치하고 gptk 보틀을 새로 만드세요")
+                }
+            }
             if restore {
                 try restoreOriginals(config, prefix: prefix, events: events)
                 config.rendererDlls = nil
@@ -226,7 +232,7 @@ public final class RendererManager: Sendable {
             } else {
                 events(.overridesOnly)
             }
-            config.renderer = .wined3d
+            config.renderer = renderer
         }
         try store.save(config)
         return config

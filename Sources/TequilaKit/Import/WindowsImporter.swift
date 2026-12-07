@@ -285,7 +285,7 @@ public struct WindowsImporter: Sendable {
         result.gameID = id
         result.exe = HomePath.abbreviate(exe, home: home)
         result.launcher = launcher
-        if launcher == .wine, game.engine == "unity" || game.engine == "unreal", config.renderer != .dxvk {
+        if launcher == .wine, game.engine == "unity" || game.engine == "unreal", config.renderer == .wined3d {
             result.warnings.append("\(game.engine!) 게임은 대개 DirectX 11 이상이라 DXVK가 필요합니다: tequila renderer \(config.name) dxvk")
         }
     }

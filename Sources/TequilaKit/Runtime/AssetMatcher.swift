@@ -21,9 +21,11 @@ public enum AssetMatch: Equatable, Sendable {
 /// 2. 후보가 여럿이면 `macos` 또는 `osx`가 들어간 것만 남긴다
 /// 3. 그래도 여럿이면 `x64`/`x86_64`가 들어간 것만 남긴다
 /// 4. 하나가 남으면 선택, 여럿이면 모호함(사용자가 --asset으로 고른다)
+///
+/// gptk(Gcenx/game-porting-toolkit)는 `game-porting-toolkit-<버전>.tar.xz` 하나다.
 public enum WineAssetMatcher {
     public static func match(_ assets: [GitHubAsset], flavor: WineFlavor) -> AssetMatch {
-        let prefix = "wine-\(flavor.rawValue)-"
+        let prefix = flavor == .gptk ? "game-porting-toolkit-" : "wine-\(flavor.rawValue)-"
         var candidates = assets.filter {
             let n = $0.name.lowercased()
             return n.hasPrefix(prefix) && n.hasSuffix(".tar.xz")

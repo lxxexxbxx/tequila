@@ -3,6 +3,8 @@ import Foundation
 /// 설치된 런타임 조회와 기본 런타임 관리. 네트워크를 쓰지 않는다.
 public struct RuntimeStore: Sendable {
     public static let supportedSource = "gcenx-winehq"
+    public static let gptkSource = "gcenx-gptk"
+    public static let supportedSources: Set<String> = [supportedSource, gptkSource]
 
     public let paths: Paths
 
@@ -31,7 +33,7 @@ public struct RuntimeStore: Sendable {
             throw TequilaError.environment("런타임 없음: \(id) — `tequila runtime list`로 설치된 런타임을 확인하세요")
         }
         let info = try JSONFile.read(RuntimeInfo.self, from: paths.runtimeInfoFile(id))
-        guard info.source == Self.supportedSource else {
+        guard Self.supportedSources.contains(info.source) else {
             throw TequilaError.environment("지원하지 않는 런타임: \(id) (source=\(info.source))")
         }
         return info
@@ -55,6 +57,21 @@ public struct RuntimeStore: Sendable {
             throw TequilaError.environment("런타임 없음: 기본 런타임이 지정되지 않았습니다 — `tequila runtime install`로 설치하세요")
         }
         return try runtime(def)
+    }
+
+    /// 보틀의 런타임을 newID(nil이면 기본 런타임)로 바꿔도 되는지 확인한다.
+    /// gptk(Wine 7.7)와 WineHQ(11.x)는 prefix 형식이 달라 초기화된 prefix를 그대로 넘길 수 없고,
+    /// d3dmetal 렌더러는 gptk 런타임에서만 된다.
+    public func checkRuntimeChange(_ config: BottleConfig, to newID: String?) throws {
+        let next = try resolve(newID)
+        guard config.renderer.isSupported(by: next.flavor) else {
+            throw TequilaError.user("렌더러가 d3dmetal이라 \(next.id)로 바꿀 수 없습니다. 먼저 렌더러를 wined3d나 dxvk로 바꾸세요")
+        }
+        guard let current = try? resolve(config.runtime) else { return }
+        let initialized = FileOps.isDirectory(paths.prefixDir(config.name).appendingPathComponent("drive_c/windows/system32"))
+        if initialized, current.flavor.hasD3DMetal != next.flavor.hasD3DMetal {
+            throw TequilaError.user("\(current.id)와 \(next.id)는 prefix 형식이 달라 바꿀 수 없습니다 (GPTK는 Wine 7.7 기반). 새 보틀을 만드세요")
+        }
     }
 
     // MARK: 경로

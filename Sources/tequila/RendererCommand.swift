@@ -5,17 +5,18 @@ import Foundation
 struct RendererCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "renderer",
-        abstract: "렌더러 전환 (wined3d, dxvk)",
+        abstract: "렌더러 전환 (wined3d, dxvk, d3dmetal)",
         discussion: """
         dxvk: DXVK-macOS DLL을 prefix에 복사하고 n,b로 오버라이드 (원본은 prefix/.bottle-backup에 백업)
         wined3d: 오버라이드만 b로 바꾼다. --restore를 주면 백업한 원본 DLL도 되돌린다
+        d3dmetal: gptk 런타임 보틀 전용. 내장 d3d11/d3d12/dxgi(= D3DMetal)를 쓰도록 b로 바꾸고 ROSETTA_ADVERTISE_AVX=1을 넣는다
         """
     )
 
     @Argument(help: "보틀 이름")
     var name: String
 
-    @Argument(help: "렌더러 (wined3d, dxvk)")
+    @Argument(help: "렌더러 (wined3d, dxvk, d3dmetal)")
     var renderer: Renderer
 
     @Option(help: "DXVK 버전 (예: 1.10.3-20230507-repack). 생략하면 설치된 최신, 없으면 GitHub 최신")
@@ -25,7 +26,7 @@ struct RendererCommand: ParsableCommand {
     var restore = false
 
     func validate() throws {
-        if restore && renderer != .wined3d { throw ValidationError("--restore는 wined3d와 함께만 쓸 수 있습니다") }
+        if restore && renderer == .dxvk { throw ValidationError("--restore는 wined3d·d3dmetal과 함께만 쓸 수 있습니다") }
         if dxvkVersion != nil && renderer != .dxvk { throw ValidationError("--dxvk-version은 dxvk와 함께만 쓸 수 있습니다") }
     }
 

@@ -173,7 +173,7 @@ struct ImportSheet: View {
                     Text("전송 폴더에서 \(game.missing)개 항목을 찾지 못했습니다").font(.caption).foregroundStyle(.orange)
                 }
                 if game.registeredID == nil, game.engine == "unity" || game.engine == "unreal",
-                   library.bottle(bottle)?.renderer != .dxvk {
+                   library.bottle(bottle)?.renderer == .wined3d {
                     Text("\(game.engine!) 게임은 대개 DXVK 보틀이 필요합니다").font(.caption).foregroundStyle(.orange)
                 }
             } header: {

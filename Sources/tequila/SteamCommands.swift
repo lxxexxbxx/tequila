@@ -139,7 +139,7 @@ struct SteamCommand: ParsableCommand {
                 Console.print("등록했습니다: \(game.id) → \(bottle) : \(game.exe)")
                 if game.launcher == .nwjs {
                     LauncherCommand.explainNWJS(ctx)
-                } else if bottleConfig.renderer != .dxvk {
+                } else if bottleConfig.renderer == .wined3d {
                     Console.warning("DirectX 11 이상 게임(Unity 등)은 DXVK가 필요합니다: tequila renderer \(bottle) dxvk")
                 }
                 Console.print("실행: tequila play \(game.id)")

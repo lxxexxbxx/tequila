@@ -7,14 +7,14 @@ extension WineFlavor: ExpressibleByArgument {}
 struct RuntimeCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "runtime",
-        abstract: "Wine 런타임(Gcenx WineHQ 빌드) 다운로드와 관리",
+        abstract: "Wine 런타임(Gcenx WineHQ 빌드, GPTK 빌드) 다운로드와 관리",
         subcommands: [Available.self, Install.self, List.self, Default.self, Remove.self]
     )
 
     struct Available: ParsableCommand {
         static let configuration = CommandConfiguration(abstract: "GitHub의 릴리스 목록과 asset 이름 출력")
 
-        @Option(help: "표시할 flavor (staging, devel, stable)")
+        @Option(help: "표시할 flavor (staging, devel, stable, gptk)")
         var flavor: WineFlavor = .staging
 
         @Option(help: "표시할 릴리스 수")
@@ -49,10 +49,10 @@ struct RuntimeCommand: ParsableCommand {
     struct Install: ParsableCommand {
         static let configuration = CommandConfiguration(abstract: "런타임 설치. version을 생략하면 최신")
 
-        @Argument(help: "릴리스 버전 (예: 11.23)")
+        @Argument(help: "릴리스 버전 (예: 11.23, gptk는 3.0-3)")
         var version: String?
 
-        @Option(help: "flavor (staging, devel, stable)")
+        @Option(help: "flavor (staging, devel, stable, gptk — 애플 Game Porting Toolkit: D3DMetal 포함, Wine 7.7 기반)")
         var flavor: WineFlavor = .staging
 
         @Option(help: "자동 매칭 대신 쓸 asset 파일 이름")

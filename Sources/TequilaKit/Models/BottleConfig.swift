@@ -5,6 +5,18 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
     case wined3d
     /// DXVK-macOS (DX10/11)
     case dxvk
+    /// 애플 D3DMetal (DX11/12 → Metal). gptk 런타임에서만 쓸 수 있다
+    case d3dmetal
+
+    /// 이 런타임에서 쓸 수 있는 렌더러인지. d3dmetal은 gptk 런타임, 나머지는 어디서나
+    public func isSupported(by flavor: WineFlavor) -> Bool {
+        self != .d3dmetal || flavor.hasD3DMetal
+    }
+
+    /// 런타임을 새로 고를 때 기본 렌더러
+    public static func preferred(for flavor: WineFlavor) -> Renderer {
+        flavor.hasD3DMetal ? .d3dmetal : .wined3d
+    }
 }
 
 /// bottle.json — 보틀 설정. WINEPREFIX(prefix/)와 분리해 둔다.

@@ -13,9 +13,11 @@ Dec 6, 2026
 | 구분 | 내용 |
 | --- | --- |
 | 포함 | Wine 런타임 다운로드/관리, 보틀(WINEPREFIX) 생성/삭제, 실행, 보틀별 환경변수, 일본어 로케일, 렌더러 전환(WineD3D, DXVK), 게임 프로필, 실행 로그, 환경 점검(doctor) |
-| 제외 | GUI, Apple Game Porting Toolkit 및 D3DMetal, Wine 소스 빌드, 코드 서명/공증, 배포용 패키징, Steam 클라이언트 전용 최적화 |
+| 제외 | GUI, Apple Game Porting Toolkit 및 D3DMetal(2026-12-07 사용자 결정으로 도입, 아래 참고), Wine 소스 빌드, 코드 서명/공증, 배포용 패키징, Steam 클라이언트 전용 최적화 |
 
 런타임 계층은 추상화해 두되, 이번 범위에서 구현하는 런타임 소스는 Gcenx WineHQ 빌드 하나뿐이다.
+
+(2026-12-07) 사용자 결정으로 두 번째 런타임 소스 `gcenx-gptk`(flavor `gptk`)를 넣었다. [Gcenx/game-porting-toolkit](https://github.com/Gcenx/game-porting-toolkit/releases)의 `game-porting-toolkit-<버전>.tar.xz`를 같은 절차로 받고, 렌더러 `d3dmetal`(DirectX 11/12 → Metal)을 쓴다. D3DMetal은 애플 GPTK 라이선스(게임 개발·테스트·평가용, 비상업 재배포만 허용)를 따르므로 설치할 때 그 내용을 알린다.
 
 ### 대상 환경
 
@@ -231,7 +233,7 @@ DLL 오버라이드는 4\~6단계의 딕셔너리를 합친 뒤 한 번에 `WINE
 
 | 명령 | 동작 |
 | --- | --- |
-| `bottle renderer <name> <wined3d\|dxvk> [--dxvk-version <v>]` | 렌더러 전환. 세부 동작은 다음 섹션 |
+| `bottle renderer <name> <wined3d\|dxvk\|d3dmetal> [--dxvk-version <v>]` | 렌더러 전환. 세부 동작은 다음 섹션 |
 
 ### 게임 프로필
 
@@ -280,6 +282,9 @@ DLL 오버라이드는 4\~6단계의 딕셔너리를 합친 뒤 한 번에 `WINE
 | --- | --- | --- |
 | `wined3d` | DX9 이하, 2D 게임, RPG Maker, Wolf RPG | Wine 내장 DLL 사용. 렌더러 관련 오버라이드를 모두 `b`(builtin)로 |
 | `dxvk` | DX10/11 게임 | DXVK-macOS DLL을 prefix에 복사하고 해당 DLL을 `n,b`로 오버라이드 |
+| `d3dmetal` | DX11/12 게임 (gptk 런타임 전용) | GPTK 번들의 D3DMetal DLL(builtin)을 쓴다. 오버라이드는 `b`, 실행 환경에 `ROSETTA_ADVERTISE_AVX=1` |
+
+gptk 런타임에는 MoltenVK가 없어 `dxvk`를 쓸 수 없고, WineHQ 런타임에는 D3DMetal이 없어 `d3dmetal`을 쓸 수 없다. gptk 런타임 보틀의 기본 렌더러는 `d3dmetal`이다. 초기화된 prefix는 Wine 7.7(GPTK)과 11.x(WineHQ) 사이로 옮기지 않는다 (런타임 바꾸기를 거부하고 새 보틀을 만들게 한다).
 
 `dxvk`로 처음 전환할 때의 절차:
 
@@ -391,4 +396,4 @@ Wine이 필요 없는 로직은 전부 단위 테스트로 덮고, Wine이 필�
 - Homebrew 등 외부 패키지를 설치해야 하면 먼저 묻는다.
 - 영구 삭제(`rm -rf`)를 코드와 작업 중 모두 쓰지 않는다. 예외는 임시 디렉터리와 이 도구가 만든 로그 정리뿐이다.
 - `$BOTTLE_HOME`과 레포 밖에는 쓰지 않는다. 게임 파일과 런타임 바이너리는 레포에 커밋하지 않는다(`.gitignore`).
-- GPTK/D3DMetal 관련 코드는 넣지 않는다.
+- ~~GPTK/D3DMetal 관련 코드는 넣지 않는다.~~ (2026-12-07 사용자 결정으로 도입. 범위 절 참고)

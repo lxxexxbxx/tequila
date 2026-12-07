@@ -53,8 +53,9 @@ public struct EnvironmentLayers: Sendable, Equatable {
     public var prefix: String
     /// 3. LANG, LC_ALL
     public var locale: String?
-    /// 4. 렌더러가 요구하는 DLL 오버라이드
+    /// 4. 렌더러가 요구하는 DLL 오버라이드와 환경변수
     public var rendererDllOverrides: [String: String]
+    public var rendererEnv: [String: String]
     /// 5. 보틀 설정
     public var bottleEnv: [String: String]
     public var bottleDllOverrides: [String: String]
@@ -70,6 +71,7 @@ public struct EnvironmentLayers: Sendable, Equatable {
         prefix: String,
         locale: String? = nil,
         rendererDllOverrides: [String: String] = [:],
+        rendererEnv: [String: String] = [:],
         bottleEnv: [String: String] = [:],
         bottleDllOverrides: [String: String] = [:],
         gameEnv: [String: String] = [:],
@@ -81,6 +83,7 @@ public struct EnvironmentLayers: Sendable, Equatable {
         self.prefix = prefix
         self.locale = locale
         self.rendererDllOverrides = rendererDllOverrides
+        self.rendererEnv = rendererEnv
         self.bottleEnv = bottleEnv
         self.bottleDllOverrides = bottleDllOverrides
         self.gameEnv = gameEnv
@@ -112,6 +115,7 @@ public struct ComposedEnvironment: Sendable, Equatable {
 /// 2. WINEPREFIX, WINEDEBUG=-all
 /// 3. locale → LANG, LC_ALL
 /// 4~6. 렌더러 → 보틀 → 게임 순으로 DLL 오버라이드를 합쳐 WINEDLLOVERRIDES 한 줄로
+/// 4. 렌더러 env (d3dmetal의 ROSETTA_ADVERTISE_AVX)
 /// 5. 보틀 env
 /// 6. 게임 env
 /// 7. --debug(WINEDEBUG=err+all,warn+module), 그다음 --env (명시한 --env가 --debug보다 우선)
@@ -142,7 +146,8 @@ public enum EnvironmentBuilder {
             env["WINEDLLOVERRIDES"] = DllOverrides.serialize(overrides)
         }
 
-        // 5, 6 env
+        // 4 렌더러 env, 5, 6 env
+        env.merge(layers.rendererEnv) { _, new in new }
         for (label, layer) in [("보틀 env", layers.bottleEnv), ("게임 프로필 env", layers.gameEnv)] {
             if layer["WINEDLLOVERRIDES"] != nil {
                 warnings.append("\(label)에 WINEDLLOVERRIDES가 직접 지정돼 있어 dllOverrides 설정 대신 그 값을 그대로 씁니다")

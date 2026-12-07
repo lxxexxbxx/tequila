@@ -105,10 +105,16 @@ extension Library {
         }, completion: completion)
     }
 
+    /// 보틀 설정의 런타임 값(nil이면 기본 런타임)의 종류. 설치돼 있지 않으면 nil
+    func runtimeFlavor(_ runtimeID: String?) -> WineFlavor? {
+        let id = runtimeID ?? defaultRuntimeID
+        return runtimes.first { $0.id == id }?.flavor
+    }
+
     func switchRenderer(_ bottle: String, to renderer: Renderer) {
         guard self.bottle(bottle)?.renderer != renderer else { return }
         let paths = paths, runner = runner
-        runBottleTask(bottle, title: renderer == .dxvk ? "DXVK로 바꾸는 중" : "wined3d로 바꾸는 중") { r in
+        runBottleTask(bottle, title: "\(renderer.displayName)(으)로 바꾸는 중") { r in
             let config = try RendererManager(paths: paths, runner: runner).switchRenderer(bottle: bottle, to: renderer, events: r.renderer)
             let overrides = RendererOverrides.overrides(for: config)
             r.log("오버라이드: \(overrides.isEmpty ? "(없음)" : DllOverrides.serialize(overrides))")
@@ -135,7 +141,13 @@ extension Library {
     }
 
     func setRuntime(_ bottle: String, _ runtime: String?) {
-        guard self.bottle(bottle)?.runtime != runtime else { return }
+        guard let config = self.bottle(bottle), config.runtime != runtime else { return }
+        do {
+            try RuntimeStore(paths: paths).checkRuntimeChange(config, to: runtime)
+        } catch {
+            report(error)
+            return
+        }
         edit(bottle) { $0.runtime = runtime }
     }
 

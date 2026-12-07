@@ -49,9 +49,13 @@ public struct GitHubRelease: Codable, Equatable, Sendable {
         self.assets = assets
     }
 
-    /// 태그에서 앞의 v를 뗀 버전 문자열.
+    /// 태그에서 앞의 v를 뗀 버전 문자열. 글자로 시작하는 태그(`Game-Porting-Toolkit-3.0-3`)는 첫 숫자부터
     public var version: String {
-        tagName.hasPrefix("v") ? String(tagName.dropFirst()) : tagName
+        if tagName.hasPrefix("v"), tagName.dropFirst().first?.isNumber == true { return String(tagName.dropFirst()) }
+        if let first = tagName.first, first.isLetter, let digit = tagName.firstIndex(where: \.isNumber) {
+            return String(tagName[digit...])
+        }
+        return tagName
     }
 
     /// 게시일 (yyyy-MM-dd)
