@@ -170,8 +170,14 @@ public actor CDPSession {
         for continuation in waiting.values { continuation.resume(throwing: error) }
     }
 
-    /// 요청을 보내고 응답 JSON(원문)을 받는다. `params`는 JSON으로 바꿀 수 있는 값
-    func call(_ method: String, _ params: [String: any Sendable] = [:]) async throws -> Data {
+    /// 응답이 오지 않은 요청. 연결은 살아 있다 (예: 닫히거나 숨은 Steam 창은 화면 캡처에 답하지 않는다)
+    public struct Timeout: Error, Sendable {
+        public let method: String
+    }
+
+    /// 요청을 보내고 응답 JSON(원문)을 받는다. `params`는 JSON으로 바꿀 수 있는 값.
+    /// `timeout` 안에 답이 없으면 `Timeout`을 던진다 (늦게 온 답은 버린다)
+    func call(_ method: String, _ params: [String: any Sendable] = [:], timeout: Duration = .seconds(10)) async throws -> Data {
         if let failure { throw failure }
         nextID += 1
         let id = nextID
@@ -180,6 +186,10 @@ public actor CDPSession {
             pending[id] = continuation
             task.send(.string(String(decoding: body, as: UTF8.self))) { error in
                 if let error { Task { await self.failRequest(id, error) } }
+            }
+            Task {
+                try? await Task.sleep(for: timeout)
+                self.failRequest(id, Timeout(method: method))
             }
         }
     }
@@ -190,7 +200,7 @@ public actor CDPSession {
 
     /// 지금 화면 (PNG)
     public func screenshot() async throws -> Data {
-        let data = try await call("Page.captureScreenshot", ["format": "png"])
+        let data = try await call("Page.captureScreenshot", ["format": "png"], timeout: .seconds(5))
         guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let result = object["result"] as? [String: Any],
               let base64 = result["data"] as? String,

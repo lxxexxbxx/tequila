@@ -18,6 +18,8 @@ struct SteamViewerView: View {
     @State private var showText = false
     @State private var confirmRestart = false
     @State private var refreshNow = 0
+    /// 고른 창이 화면 캡처에 답하지 않는다 (Steam 창이 닫혀 있거나 숨어 있다)
+    @State private var windowHidden = false
 
     enum Phase: Equatable {
         case checking
@@ -77,8 +79,8 @@ struct SteamViewerView: View {
                 }
                 .frame(maxWidth: 320)
             }
-            if phase == .connected, let bottle, !pages.contains(where: { $0.title == "Steam" }) {
-                Button("메인 창 열기") { library.openSteamMainWindow(bottle) }
+            if phase == .connected, let bottle {
+                Button("메인 창 열기") { library.openSteamMainWindow(bottle); refreshNow += 1 }
                     .help("창 없이 켠 Steam의 메인 창을 엽니다 (맥에도 검은 창이 뜹니다)")
             }
             Spacer()
@@ -126,7 +128,15 @@ struct SteamViewerView: View {
             case .failed(let error):
                 message("Steam 창을 가져오지 못했습니다", detail: error)
             case .connected:
-                if let image {
+                if windowHidden {
+                    VStack(spacing: 12) {
+                        message("Steam 창이 닫혀 있습니다", detail: "Steam은 창 없이 켜져 있습니다. 볼 창을 위에서 고르거나 메인 창을 여세요. 메인 창을 열면 맥에도 검은 Steam 창이 뜹니다.")
+                        if let bottle {
+                            Button("메인 창 열기") { library.openSteamMainWindow(bottle); refreshNow += 1 }
+                                .buttonStyle(.borderedProminent)
+                        }
+                    }
+                } else if let image {
                     screen(image)
                 } else {
                     message("Steam 창을 기다리는 중", detail: "Steam이 창을 만들면 여기에 보입니다.")
@@ -289,7 +299,16 @@ struct SteamViewerView: View {
             }
             if session == nil { session = CDPSession(url: url) }
             guard let session else { return }
-            let png = try await session.screenshot()
+            let png: Data
+            do {
+                png = try await session.screenshot()
+            } catch is CDPSession.Timeout {
+                // 닫히거나 숨은 창은 답하지 않는다. 연결은 두고 다음 차례에 다시 본다
+                windowHidden = true
+                image = nil
+                return
+            }
+            windowHidden = false
             if let rep = NSBitmapImageRep(data: png) {
                 pixelSize = CGSize(width: rep.pixelsWide, height: rep.pixelsHigh)
                 let picture = NSImage(size: pixelSize)
