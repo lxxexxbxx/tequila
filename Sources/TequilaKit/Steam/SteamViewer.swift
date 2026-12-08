@@ -1,0 +1,210 @@
+import Foundation
+
+/// 보틀 안 윈도우용 Steam의 창 보기.
+///
+/// Wine에서 Steam 창(CEF)은 검게만 나온다. Steam을 `-cef-enable-debugging`으로 켜면 CEF가 127.0.0.1:8080에
+/// Chrome 원격 디버깅(CDP)을 열고, 그 페이지의 화면을 받아 보여 주고 클릭·글자를 보낼 수 있다.
+/// 이 포트에는 인증이 없어 이 맥의 다른 프로그램도 로그인된 Steam을 조작할 수 있으므로, 사용자가 켤 때만 쓴다
+public enum SteamViewer {
+    public static let argument = "-cef-enable-debugging"
+    public static let port = 8080
+    static let base = URL(string: "http://127.0.0.1:\(port)")!
+
+    /// Steam 프로필이 창 보기를 켠 채로 Steam을 켜는가
+    public static func isEnabled(_ profile: GameProfile) -> Bool {
+        profile.args.contains { $0.caseInsensitiveCompare(argument) == .orderedSame }
+    }
+
+    /// 창 보기 인자를 더하거나 뺀 프로필
+    public static func setEnabled(_ enabled: Bool, on profile: GameProfile) -> GameProfile {
+        var profile = profile
+        profile.args.removeAll { $0.caseInsensitiveCompare(argument) == .orderedSame }
+        if enabled { profile.args.append(argument) }
+        return profile
+    }
+
+    /// CEF가 알려 주는 디버깅 대상 하나
+    public struct Page: Decodable, Equatable, Sendable, Identifiable {
+        public var id: String
+        public var type: String
+        public var title: String
+        public var url: String
+        public var webSocketDebuggerUrl: String?
+
+        public init(id: String, type: String, title: String, url: String, webSocketDebuggerUrl: String? = nil) {
+            self.id = id
+            self.type = type
+            self.title = title
+            self.url = url
+            self.webSocketDebuggerUrl = webSocketDebuggerUrl
+        }
+
+        /// 웹소켓 주소 (CEF는 localhost로 알려 주지만 IPv6로 가지 않게 127.0.0.1로)
+        public var socketURL: URL? {
+            webSocketDebuggerUrl.flatMap { URL(string: $0.replacingOccurrences(of: "ws://localhost:", with: "ws://127.0.0.1:")) }
+        }
+    }
+
+    /// 보여 줄 만한 페이지: 화면이 있는 page이고 Steam의 공용 스크립트 컨텍스트가 아닌 것. 메인 Steam 창을 앞에
+    public static func viewable(_ pages: [Page]) -> [Page] {
+        let list = pages.filter { $0.type == "page" && $0.socketURL != nil && !$0.title.contains("SharedJSContext") }
+        return list.filter { $0.title == "Steam" } + list.filter { $0.title != "Steam" }
+    }
+
+    /// 8080 포트의 주인이 Steam인가 (다른 개발 서버일 수 있다)
+    public static func looksLikeSteam(_ pages: [Page]) -> Bool {
+        pages.contains { $0.url.contains("steamloopback.host") || $0.title.contains("SharedJSContext") }
+    }
+
+    /// 디버깅 포트의 페이지 목록. 포트가 닫혀 있으면 nil, 포트 주인이 Steam이 아니면 오류
+    public static func pages(timeout: TimeInterval = 2) async throws -> [Page]? {
+        var request = URLRequest(url: base.appendingPathComponent("json/list"))
+        request.timeoutInterval = timeout
+        let data: Data
+        do {
+            (data, _) = try await URLSession.shared.data(for: request)
+        } catch {
+            return nil
+        }
+        guard let pages = try? JSONDecoder().decode([Page].self, from: data) else {
+            throw TequilaError.environment("127.0.0.1:\(port)에 Steam이 아닌 프로그램이 있습니다. 그 프로그램을 끄고 다시 시도하세요")
+        }
+        guard looksLikeSteam(pages) else {
+            throw TequilaError.environment("127.0.0.1:\(port)의 디버깅 대상이 Steam이 아닙니다. 그 프로그램을 끄고 다시 시도하세요")
+        }
+        return pages
+    }
+
+    /// 글자 대신 보낼 수 있는 키 (CDP의 windowsVirtualKeyCode와 key 이름)
+    public enum Key: String, CaseIterable, Sendable {
+        case tab = "Tab", enter = "Enter", backspace = "Backspace", escape = "Escape"
+        case left = "ArrowLeft", right = "ArrowRight", up = "ArrowUp", down = "ArrowDown"
+
+        var code: Int {
+            switch self {
+            case .tab: return 9
+            case .enter: return 13
+            case .backspace: return 8
+            case .escape: return 27
+            case .left: return 37
+            case .up: return 38
+            case .right: return 39
+            case .down: return 40
+            }
+        }
+    }
+}
+
+/// CEF 페이지 하나와의 CDP 연결 (웹소켓). 응답은 id로 짝지어 돌려준다
+public actor CDPSession {
+    public let url: URL
+    private let task: URLSessionWebSocketTask
+    private var nextID = 0
+    private var pending: [Int: CheckedContinuation<Data, Error>] = [:]
+    private var failure: Error?
+
+    public init(url: URL) {
+        self.url = url
+        task = URLSession.shared.webSocketTask(with: url)
+        // CEF 화면 캡처(PNG base64)는 기본 한도 1 MB를 넘는다
+        task.maximumMessageSize = 64 * 1024 * 1024
+        task.resume()
+        Task { await self.receiveLoop() }
+    }
+
+    public var isClosed: Bool { failure != nil }
+
+    public func close() {
+        task.cancel(with: .goingAway, reason: nil)
+        fail(TequilaError.environment("Steam 창 연결을 닫았습니다"))
+    }
+
+    private func receiveLoop() async {
+        while failure == nil {
+            do {
+                let message = try await task.receive()
+                let data: Data
+                switch message {
+                case .data(let d): data = d
+                case .string(let s): data = Data(s.utf8)
+                @unknown default: continue
+                }
+                guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let id = object["id"] as? Int,
+                      let continuation = pending.removeValue(forKey: id) else { continue }
+                if let error = object["error"] as? [String: Any] {
+                    continuation.resume(throwing: TequilaError.environment("Steam 창 요청 실패: \(error["message"] as? String ?? "\(error)")"))
+                } else {
+                    continuation.resume(returning: data)
+                }
+            } catch {
+                fail(error)
+            }
+        }
+    }
+
+    private func fail(_ error: Error) {
+        if failure == nil { failure = error }
+        let waiting = pending
+        pending = [:]
+        for continuation in waiting.values { continuation.resume(throwing: error) }
+    }
+
+    /// 요청을 보내고 응답 JSON(원문)을 받는다. `params`는 JSON으로 바꿀 수 있는 값
+    func call(_ method: String, _ params: [String: any Sendable] = [:]) async throws -> Data {
+        if let failure { throw failure }
+        nextID += 1
+        let id = nextID
+        let body = try JSONSerialization.data(withJSONObject: ["id": id, "method": method, "params": params] as [String: Any])
+        return try await withCheckedThrowingContinuation { continuation in
+            pending[id] = continuation
+            task.send(.string(String(decoding: body, as: UTF8.self))) { error in
+                if let error { Task { await self.failRequest(id, error) } }
+            }
+        }
+    }
+
+    private func failRequest(_ id: Int, _ error: Error) {
+        pending.removeValue(forKey: id)?.resume(throwing: error)
+    }
+
+    /// 지금 화면 (PNG)
+    public func screenshot() async throws -> Data {
+        let data = try await call("Page.captureScreenshot", ["format": "png"])
+        guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let result = object["result"] as? [String: Any],
+              let base64 = result["data"] as? String,
+              let png = Data(base64Encoded: base64) else {
+            throw TequilaError.environment("Steam 창 화면을 읽지 못했습니다")
+        }
+        return png
+    }
+
+    /// 화면 좌표(픽셀)를 왼쪽 클릭
+    public func click(x: Double, y: Double) async throws {
+        for type in ["mousePressed", "mouseReleased"] {
+            _ = try await call("Input.dispatchMouseEvent", ["type": type, "x": x, "y": y, "button": "left", "clickCount": 1])
+        }
+    }
+
+    /// 마우스 휠 (deltaY > 0이면 아래로)
+    public func scroll(x: Double, y: Double, deltaY: Double) async throws {
+        _ = try await call("Input.dispatchMouseEvent", ["type": "mouseWheel", "x": x, "y": y, "deltaX": 0, "deltaY": deltaY])
+    }
+
+    /// 지금 칸에 글자를 넣는다 (입력한 글자는 어디에도 남기지 않는다)
+    public func insertText(_ text: String) async throws {
+        _ = try await call("Input.insertText", ["text": text])
+    }
+
+    public func press(_ key: SteamViewer.Key) async throws {
+        for type in ["rawKeyDown", "keyUp"] {
+            _ = try await call("Input.dispatchKeyEvent", [
+                "type": type, "windowsVirtualKeyCode": key.code, "key": key.rawValue, "code": key.rawValue,
+            ])
+        }
+        if key == .enter {
+            _ = try await call("Input.dispatchKeyEvent", ["type": "char", "text": "\r"])
+        }
+    }
+}

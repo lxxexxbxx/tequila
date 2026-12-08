@@ -65,7 +65,7 @@ public struct SteamClient: Sendable {
     }
 
     /// 이 보틀의 steam.exe를 실행 파일로 올린(txt) 프로세스가 있으면 켜져 있다. 보틀마다 경로가 달라 다른 보틀의 Steam과 섞이지 않는다
-    func isRunning() -> Bool {
+    public func isRunning() -> Bool {
         guard let result = try? runner.run(ProcessRequest(
             executable: "/usr/sbin/lsof", arguments: ["-Fpf", "--", exe.path], output: .capture
         )) else { return false }
@@ -108,21 +108,24 @@ public struct SteamClient: Sendable {
     }
 
     /// 로그인이 끝날 때까지 기다린다. 끝나면 `.ready`, 시간이 지나거나 취소되거나 Steam이 꺼지면 그때의 상태.
-    /// `startedAt`은 방금 Steam을 켰을 때: 그 뒤 세션만 보고, 프로세스가 뜨기 전 `startupGrace` 동안은 꺼져 있어도 기다린다
+    /// `startedAt`은 방금 Steam을 켰을 때: 그 뒤 세션만 보고, 프로세스가 뜨기 전 `startupGrace` 동안은 꺼져 있어도 기다린다.
+    /// 켜져 있던 Steam이 꺼져도 `startupGrace` 동안은 기다린다 (Steam 창 보기를 켜려고 Steam을 다시 켤 때).
+    /// `reported`는 이미 알린 상태 (같은 상태를 두 번 알리지 않게)
     public func waitUntilReady(
-        timeout: TimeInterval = 300, pollInterval: TimeInterval = 2, startedAt: Date? = nil, startupGrace: TimeInterval = 30,
-        cancel: SteamCancel? = nil, onChange: (Status) -> Void = { _ in }
+        timeout: TimeInterval = 300, pollInterval: TimeInterval = 2, startedAt: Date? = nil, startupGrace: TimeInterval = 60,
+        cancel: SteamCancel? = nil, reported: Status? = nil, onChange: (Status) -> Void = { _ in }
     ) -> Status {
         let deadline = Date().addingTimeInterval(timeout)
-        var last: Status?
+        var last = reported
+        var lastAlive = startedAt
         while true {
             let current = status(since: startedAt)
             if current != last { onChange(current); last = current }
             switch current {
             case .ready, .notInstalled: return current
             case .notRunning:
-                guard let startedAt, Date().timeIntervalSince(startedAt) < startupGrace else { return current }
-            case .loggingIn: break
+                guard let lastAlive, Date().timeIntervalSince(lastAlive) < startupGrace else { return current }
+            case .loggingIn: lastAlive = Date()
             }
             if cancel?.isCancelled == true || Date() >= deadline { return current }
             Thread.sleep(forTimeInterval: pollInterval)
@@ -146,7 +149,10 @@ public struct SteamClient: Sendable {
             try start(profile)
             startedAt = Date()
         }
-        let result = waitUntilReady(timeout: timeout, pollInterval: pollInterval, startedAt: startedAt, cancel: cancel, onChange: onChange)
+        let result = waitUntilReady(
+            timeout: timeout, pollInterval: pollInterval, startedAt: startedAt, cancel: cancel,
+            reported: startedAt == nil ? nil : .notRunning, onChange: onChange
+        )
         switch result {
         case .ready, .notInstalled: return true
         case _ where cancel?.isCancelled == true: return false
@@ -158,13 +164,31 @@ public struct SteamClient: Sendable {
         }
     }
 
+    /// Steam에 정상 종료를 요청할 때 실행할 프로필 (`steam.exe -shutdown`). 켜진 Steam이 받아 스스로 끝난다
+    public func shutdownProfile(among games: [GameProfile]) -> GameProfile {
+        var profile = launchProfile(among: games)
+        profile.id = "\(profile.id)-shutdown"
+        profile.args = ["-shutdown"]
+        return profile
+    }
+
+    /// Steam 프로세스가 사라질 때까지 기다린다. 사라졌으면 true
+    public func waitUntilStopped(timeout: TimeInterval = 60, pollInterval: TimeInterval = 1) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while isRunning() {
+            if Date() >= deadline { return false }
+            Thread.sleep(forTimeInterval: pollInterval)
+        }
+        return true
+    }
+
     /// Steam을 켤 때 쓸 프로필: 이 보틀에 등록된 steam.exe 프로필, 없으면 기본 인자로 만든 임시 프로필
     public func launchProfile(among games: [GameProfile]) -> GameProfile {
         games.first { $0.bottle == bottle && Self.isSteamExe($0.exe) }
             ?? GameProfile(id: "steam", title: "Steam (Windows)", bottle: bottle, exe: Self.windowsExe, args: Self.defaultArguments)
     }
 
-    static func isSteamExe(_ exe: String) -> Bool {
+    public static func isSteamExe(_ exe: String) -> Bool {
         exe.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last?.lowercased() == "steam.exe"
     }
 

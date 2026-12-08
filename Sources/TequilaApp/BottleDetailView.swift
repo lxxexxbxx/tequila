@@ -21,6 +21,7 @@ enum LocaleChoice {
 
 struct BottleDetailView: View {
     @Environment(Library.self) private var library
+    @Environment(\.openWindow) private var openWindow
     let bottle: BottleConfig
     @State private var usage: Int64?
     @State private var fontsEnabled: Bool?
@@ -127,6 +128,10 @@ struct BottleDetailView: View {
                         .help("WINEPREFIX 등 이 보틀 환경과 런타임의 wine을 PATH에 넣은 셸 (tequila shell)")
                     Button("터미널에서 cmd") { library.openTerminal(bottle.name, .cmd) }
                         .help("이 보틀의 Windows 명령 프롬프트 (tequila tool cmd)")
+                    if library.steamClient(bottle.name).isInstalled {
+                        Button("Steam 창 보기") { library.openSteamViewer(bottle.name, openWindow: openWindow) }
+                            .help("Wine에서 검게 나오는 윈도우용 Steam 창을 보고 조작합니다")
+                    }
                     Spacer()
                 }
                 .disabled(library.isBusy(bottle.name))

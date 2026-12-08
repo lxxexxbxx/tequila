@@ -29,11 +29,16 @@ struct TequilaApp: App {
                 Button("윈도우에서 가져오기…") { library.sheet = .importTransfer }
                     .keyboardShortcut("i", modifiers: [.command, .shift])
                     .disabled(library.bottles.isEmpty)
+                SteamViewerMenuButton(library: library)
                 Divider()
                 Button("새로 고침") { library.reload() }
                     .keyboardShortcut("r")
             }
         }
+        Window("Steam 창", id: SteamViewerView.windowID) {
+            SteamViewerView().environment(library)
+        }
+        .defaultSize(width: 1100, height: 780)
         Settings {
             ComponentsView().environment(library)
         }
@@ -224,5 +229,17 @@ struct Placeholder: View {
     var body: some View {
         ContentUnavailableView("게임이나 보틀을 고르세요", systemImage: "wineglass",
                                description: Text("왼쪽 목록에서 고르거나 + 로 게임 추가·보틀 만들기·Steam 게임 받기. 압축 파일이나 exe를 창에 끌어다 놓아도 됩니다"))
+    }
+}
+
+/// 메뉴의 "Steam 창 보기" (openWindow는 뷰 안에서만 쓸 수 있다)
+struct SteamViewerMenuButton: View {
+    let library: Library
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Steam 창 보기") { library.openSteamViewer(nil, openWindow: openWindow) }
+            .keyboardShortcut("s", modifiers: [.command, .option])
+            .disabled(library.steamBottles.isEmpty)
     }
 }

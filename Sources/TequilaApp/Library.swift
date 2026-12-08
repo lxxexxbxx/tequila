@@ -47,6 +47,10 @@ final class Library {
     /// 게임 id → Steam 클라이언트 로그인을 기다리는 중인 상태 문구
     private(set) var steamWaits: [String: String] = [:]
     @ObservationIgnored private var steamWaitCancels: [String: SteamCancel] = [:]
+    /// Steam 창 보기 창이 보여 줄 보틀
+    var steamViewerBottle: String?
+    /// Steam을 다시 켜는 중인 보틀 (창 보기를 켜려고)
+    var steamRestarting: Set<String> = []
     /// appid → Steam 받기 진행 상태
     var downloads: [Int: SteamDownload] = [:]
     @ObservationIgnored var steamCancels: [Int: SteamCancel] = [:]
@@ -110,7 +114,7 @@ final class Library {
         }
     }
 
-    private func track(_ game: GameProfile, _ launch: GameLaunch) {
+    func track(_ game: GameProfile, _ launch: GameLaunch) {
         running[game.id] = RunningGame(id: game.id, launch: launch, startedAt: Date())
         lastRun[game.id] = nil
         Task.detached { [launch] in
