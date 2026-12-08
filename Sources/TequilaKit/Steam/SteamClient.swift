@@ -16,8 +16,12 @@ public struct SteamClient: Sendable {
     }
 
     public static let windowsExe = #"C:\Program Files (x86)\Steam\steam.exe"#
-    /// 등록된 Steam 프로필이 없을 때 쓰는 인자 (Wine에서 CEF가 GPU·샌드박스 없이 돌게)
-    public static let defaultArguments = ["-cef-disable-gpu", "-cef-disable-gpu-compositing", "-no-cef-sandbox"]
+    /// 창 없이 켠다: 로그인이 저장돼 있으면 메인 창을 띄우지 않고 트레이로만 켠다. 로그인이 필요하면 로그인 창은 뜬다
+    public static let silentArgument = "-silent"
+    /// 등록된 Steam 프로필이 없을 때 쓰는 인자 (Wine에서 CEF가 GPU·샌드박스 없이 돌게, 창 없이)
+    public static let defaultArguments = ["-cef-disable-gpu", "-cef-disable-gpu-compositing", "-no-cef-sandbox", silentArgument]
+
+    public static func isSilent(_ profile: GameProfile) -> Bool { profile.hasArgument(silentArgument) }
 
     public var directory: URL {
         paths.prefixDir(bottle).appendingPathComponent("drive_c/Program Files (x86)/Steam", isDirectory: true)
@@ -169,6 +173,14 @@ public struct SteamClient: Sendable {
         var profile = launchProfile(among: games)
         profile.id = "\(profile.id)-shutdown"
         profile.args = ["-shutdown"]
+        return profile
+    }
+
+    /// 켜져 있는 Steam의 메인 창을 열 때 실행할 프로필 (`steam.exe steam://open/main`). 켜진 Steam이 받아 창을 연다
+    public func openMainProfile(among games: [GameProfile]) -> GameProfile {
+        var profile = launchProfile(among: games)
+        profile.id = "\(profile.id)-open-main"
+        profile.args = ["steam://open/main"]
         return profile
     }
 

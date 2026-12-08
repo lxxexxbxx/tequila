@@ -11,9 +11,7 @@ public enum SteamViewer {
     static let base = URL(string: "http://127.0.0.1:\(port)")!
 
     /// Steam 프로필이 창 보기를 켠 채로 Steam을 켜는가
-    public static func isEnabled(_ profile: GameProfile) -> Bool {
-        profile.args.contains { $0.caseInsensitiveCompare(argument) == .orderedSame }
-    }
+    public static func isEnabled(_ profile: GameProfile) -> Bool { profile.hasArgument(argument) }
 
     /// Steam 폴더에 이 파일이 있으면 인자 없이도 Steam이 늘 디버깅 포트를 연다
     public static let flagFileName = ".cef-enable-remote-debugging"
@@ -38,10 +36,7 @@ public enum SteamViewer {
 
     /// 창 보기 인자를 더하거나 뺀 프로필
     public static func setEnabled(_ enabled: Bool, on profile: GameProfile) -> GameProfile {
-        var profile = profile
-        profile.args.removeAll { $0.caseInsensitiveCompare(argument) == .orderedSame }
-        if enabled { profile.args.append(argument) }
-        return profile
+        profile.settingArgument(argument, enabled)
     }
 
     /// CEF가 알려 주는 디버깅 대상 하나
@@ -66,9 +61,13 @@ public enum SteamViewer {
         }
     }
 
-    /// 보여 줄 만한 페이지: 화면이 있는 page이고 Steam의 공용 스크립트 컨텍스트가 아닌 것. 메인 Steam 창을 앞에
+    /// 보여 줄 만한 페이지: 화면이 있는 page이고 Steam의 공용 스크립트 컨텍스트가 아닌 것. 메인 Steam 창을 앞에.
+    /// 메뉴·Supernav(마우스를 올릴 때 뜨는 팝업)와 빈 `data:` 페이지는 평소 숨어 있어 뺀다
     public static func viewable(_ pages: [Page]) -> [Page] {
-        let list = pages.filter { $0.type == "page" && $0.socketURL != nil && !$0.title.contains("SharedJSContext") }
+        let list = pages.filter { page in
+            page.type == "page" && page.socketURL != nil && !page.title.contains("SharedJSContext")
+                && !page.title.hasSuffix("Menu") && !page.title.hasSuffix("Supernav") && !page.title.hasPrefix("data:")
+        }
         return list.filter { $0.title == "Steam" } + list.filter { $0.title != "Steam" }
     }
 

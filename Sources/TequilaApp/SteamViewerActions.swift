@@ -22,14 +22,28 @@ extension Library {
         SteamViewer.isEnabled(steamProfile(bottle), steamDirectory: steamClient(bottle).directory)
     }
 
-    /// 등록된 Steam 프로필에 창 보기 인자를 넣거나 뺀다. 등록된 프로필이 없으면 새로 등록한다. 다음에 Steam을 켤 때부터 적용
+    /// 등록된 Steam 프로필에 창 보기 인자를 넣거나 뺀다. 다음에 Steam을 켤 때부터 적용
     func setSteamViewer(_ bottle: String, enabled: Bool) {
+        updateSteamProfile(bottle) { profile in
+            // Steam 폴더의 플래그 파일이 남아 있으면 인자를 빼도 포트가 열린다
+            if !enabled { try SteamViewer.removeFlagFile(in: steamClient(bottle).directory) }
+            return SteamViewer.setEnabled(enabled, on: profile)
+        }
+    }
+
+    func isSteamSilent(_ bottle: String) -> Bool { SteamClient.isSilent(steamProfile(bottle)) }
+
+    /// Steam을 창 없이(`-silent`) 켤지. 다음에 Steam을 켤 때부터 적용
+    func setSteamSilent(_ bottle: String, enabled: Bool) {
+        updateSteamProfile(bottle) { $0.settingArgument(SteamClient.silentArgument, enabled) }
+    }
+
+    /// 등록된 Steam 프로필을 고친다. 등록된 프로필이 없으면 기본 프로필을 고쳐 새로 등록한다
+    private func updateSteamProfile(_ bottle: String, _ change: (GameProfile) throws -> GameProfile) {
         do {
             let store = GameStore(paths: paths)
             let current = steamProfile(bottle)
-            let updated = SteamViewer.setEnabled(enabled, on: current)
-            // Steam 폴더의 플래그 파일이 남아 있으면 인자를 빼도 포트가 열린다
-            if !enabled { try SteamViewer.removeFlagFile(in: steamClient(bottle).directory) }
+            let updated = try change(current)
             if game(current.id)?.bottle == bottle {
                 try store.update(updated)
             } else {
@@ -39,6 +53,15 @@ extension Library {
             }
             reload()
             syncSetup()
+        } catch {
+            report(error)
+        }
+    }
+
+    /// 켜져 있는 Steam의 메인 창을 연다 (`steam://open/main`)
+    func openSteamMainWindow(_ bottle: String) {
+        do {
+            _ = try GameLaunch.start(steamClient(bottle).openMainProfile(among: games), paths: paths, runner: runner, options: .init(detach: true))
         } catch {
             report(error)
         }

@@ -41,15 +41,42 @@ struct SteamViewerTests {
           {"id":"C","type":"page","title":"Steam","url":"https://steamloopback.host/routes/library",
            "webSocketDebuggerUrl":"ws://localhost:8080/devtools/page/C"},
           {"id":"D","type":"service_worker","title":"sw","url":"https://steamloopback.host/sw.js"},
-          {"id":"E","type":"page","title":"열려 있는 다른 디버거","url":"about:blank"}
+          {"id":"E","type":"page","title":"열려 있는 다른 디버거","url":"about:blank"},
+          {"id":"F","type":"page","title":"Library Supernav","url":"about:blank?createflags=4538634",
+           "webSocketDebuggerUrl":"ws://localhost:8080/devtools/page/F"},
+          {"id":"G","type":"page","title":"Steam Root Menu","url":"about:blank?createflags=4538634",
+           "webSocketDebuggerUrl":"ws://localhost:8080/devtools/page/G"},
+          {"id":"H","type":"page","title":"data:text/html,&lt;body&gt;","url":"data:text/html,%3Cbody%3E",
+           "webSocketDebuggerUrl":"ws://localhost:8080/devtools/page/H"},
+          {"id":"I","type":"page","title":"친구 목록","url":"about:blank?createflags=18",
+           "webSocketDebuggerUrl":"ws://localhost:8080/devtools/page/I"}
         ]
         """
         let pages = try JSONDecoder().decode([SteamViewer.Page].self, from: Data(json.utf8))
         #expect(SteamViewer.looksLikeSteam(pages))
-        // 메인 Steam 창이 먼저, 공용 컨텍스트·서비스 워커·웹소켓 없는 대상은 뺀다
-        #expect(SteamViewer.viewable(pages).map(\.id) == ["C", "B"])
+        // 메인 Steam 창이 먼저, 공용 컨텍스트·서비스 워커·웹소켓 없는 대상·숨은 팝업(메뉴, Supernav, data:)은 뺀다
+        #expect(SteamViewer.viewable(pages).map(\.id) == ["C", "B", "I"])
         #expect(pages[1].socketURL?.absoluteString == "ws://127.0.0.1:8080/devtools/page/B")
         #expect(!SteamViewer.looksLikeSteam([SteamViewer.Page(id: "x", type: "page", title: "Vite", url: "http://localhost:8080/")]))
+    }
+
+    @Test func silentIsDefaultAndCanBeToggled() {
+        let client = SteamClient(bottle: "steam", paths: Paths(home: URL(fileURLWithPath: "/tmp/x")), runner: FakeProcessRunner())
+        // 등록된 프로필이 없으면 창 없이 켠다
+        #expect(SteamClient.isSilent(client.launchProfile(among: [])))
+        let registered = GameProfile(id: "steam", bottle: "steam", exe: SteamClient.windowsExe, args: ["-no-cef-sandbox"])
+        #expect(!SteamClient.isSilent(registered))
+        let on = registered.settingArgument(SteamClient.silentArgument, true)
+        #expect(on.args == ["-no-cef-sandbox", "-silent"])
+        #expect(on.settingArgument("-SILENT", true).args.count == on.args.count)
+        #expect(on.settingArgument(SteamClient.silentArgument, false).args == ["-no-cef-sandbox"])
+    }
+
+    @Test func openMainProfileAsksRunningSteam() {
+        let client = SteamClient(bottle: "steam", paths: Paths(home: URL(fileURLWithPath: "/tmp/x")), runner: FakeProcessRunner())
+        let registered = GameProfile(id: "steam", bottle: "steam", exe: SteamClient.windowsExe, args: ["-silent"])
+        let open = client.openMainProfile(among: [registered])
+        #expect(open.exe == SteamClient.windowsExe && open.args == ["steam://open/main"] && open.id != registered.id)
     }
 
     @Test func shutdownProfileUsesSteamWithShutdownOnly() {

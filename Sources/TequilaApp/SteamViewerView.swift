@@ -77,6 +77,10 @@ struct SteamViewerView: View {
                 }
                 .frame(maxWidth: 320)
             }
+            if phase == .connected, let bottle, !pages.contains(where: { $0.title == "Steam" }) {
+                Button("메인 창 열기") { library.openSteamMainWindow(bottle) }
+                    .help("창 없이 켠 Steam의 메인 창을 엽니다 (맥에도 검은 창이 뜹니다)")
+            }
             Spacer()
             Text(loginStatus).font(.callout).foregroundStyle(.secondary).lineLimit(1)
         }
@@ -186,12 +190,16 @@ struct SteamViewerView: View {
     private var footer: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let bottle {
+                Toggle("Steam을 창 없이 켜기 (-silent)", isOn: Binding(
+                    get: { library.isSteamSilent(bottle) },
+                    set: { library.setSteamSilent(bottle, enabled: $0) }
+                ))
                 Toggle("Steam을 켤 때 창 보기 허용 (-cef-enable-debugging)", isOn: Binding(
                     get: { library.isSteamViewerEnabled(bottle) },
                     set: { library.setSteamViewer(bottle, enabled: $0) }
                 ))
             }
-            Text("창 안을 눌러 칸을 고른 뒤 아래 칸에 쓰고 '입력'. 글자는 Steam에만 보내고 저장하지 않습니다. QR 로그인은 휴대폰 Steam 앱으로 화면의 QR을 찍으면 됩니다. 창 보기를 허용하면 Steam이 켜져 있는 동안 127.0.0.1:\(SteamViewer.port)이 열려 이 맥의 다른 프로그램도 Steam을 조작할 수 있습니다. 끄면 다음에 Steam을 켤 때부터 닫힙니다.")
+            Text("창 없이 켜면 저장된 로그인으로 메인 창 없이 켜지고, 로그인이 필요할 때만 로그인 창이 뜹니다. 창 안을 눌러 칸을 고른 뒤 아래 칸에 쓰고 '입력'. 글자는 Steam에만 보내고 저장하지 않습니다. QR 로그인은 휴대폰 Steam 앱으로 화면의 QR을 찍으면 됩니다. 창 보기를 허용하면 Steam이 켜져 있는 동안 127.0.0.1:\(SteamViewer.port)이 열려 이 맥의 다른 프로그램도 Steam을 조작할 수 있습니다. 끄면 다음에 Steam을 켤 때부터 닫힙니다.")
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

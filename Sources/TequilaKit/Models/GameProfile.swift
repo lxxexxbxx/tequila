@@ -75,3 +75,18 @@ public struct GameProfile: Codable, Equatable, Sendable {
 
     public var displayTitle: String { title ?? id }
 }
+
+extension GameProfile {
+    /// 인자가 들어 있는가 (대소문자 무시)
+    public func hasArgument(_ argument: String) -> Bool {
+        args.contains { $0.caseInsensitiveCompare(argument) == .orderedSame }
+    }
+
+    /// 인자를 한 번만 넣거나 모두 뺀 프로필
+    public func settingArgument(_ argument: String, _ on: Bool) -> GameProfile {
+        var profile = self
+        profile.args.removeAll { $0.caseInsensitiveCompare(argument) == .orderedSame }
+        if on { profile.args.append(argument) }
+        return profile
+    }
+}
