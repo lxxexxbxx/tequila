@@ -15,6 +15,27 @@ public enum SteamViewer {
         profile.args.contains { $0.caseInsensitiveCompare(argument) == .orderedSame }
     }
 
+    /// Steam 폴더에 이 파일이 있으면 인자 없이도 Steam이 늘 디버깅 포트를 연다
+    public static let flagFileName = ".cef-enable-remote-debugging"
+
+    public static func flagFile(in steamDirectory: URL) -> URL {
+        steamDirectory.appendingPathComponent(flagFileName)
+    }
+
+    /// 다음에 Steam을 켤 때 디버깅 포트가 열리는가: 프로필 인자나 Steam 폴더의 플래그 파일
+    public static func isEnabled(_ profile: GameProfile, steamDirectory: URL) -> Bool {
+        isEnabled(profile) || FileOps.exists(flagFile(in: steamDirectory))
+    }
+
+    /// 창 보기를 끌 때 플래그 파일도 휴지통으로 옮긴다. 옮겼으면 true
+    @discardableResult
+    public static func removeFlagFile(in steamDirectory: URL) throws -> Bool {
+        let flag = flagFile(in: steamDirectory)
+        guard FileOps.exists(flag) else { return false }
+        _ = try FileOps.trash(flag)
+        return true
+    }
+
     /// 창 보기 인자를 더하거나 뺀 프로필
     public static func setEnabled(_ enabled: Bool, on profile: GameProfile) -> GameProfile {
         var profile = profile

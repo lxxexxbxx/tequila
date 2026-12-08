@@ -18,7 +18,9 @@ extension Library {
     /// 이 보틀에서 Steam을 켤 때 쓰는 프로필 (등록된 것, 없으면 기본)
     func steamProfile(_ bottle: String) -> GameProfile { steamClient(bottle).launchProfile(among: games) }
 
-    func isSteamViewerEnabled(_ bottle: String) -> Bool { SteamViewer.isEnabled(steamProfile(bottle)) }
+    func isSteamViewerEnabled(_ bottle: String) -> Bool {
+        SteamViewer.isEnabled(steamProfile(bottle), steamDirectory: steamClient(bottle).directory)
+    }
 
     /// 등록된 Steam 프로필에 창 보기 인자를 넣거나 뺀다. 등록된 프로필이 없으면 새로 등록한다. 다음에 Steam을 켤 때부터 적용
     func setSteamViewer(_ bottle: String, enabled: Bool) {
@@ -26,6 +28,8 @@ extension Library {
             let store = GameStore(paths: paths)
             let current = steamProfile(bottle)
             let updated = SteamViewer.setEnabled(enabled, on: current)
+            // Steam 폴더의 플래그 파일이 남아 있으면 인자를 빼도 포트가 열린다
+            if !enabled { try SteamViewer.removeFlagFile(in: steamClient(bottle).directory) }
             if game(current.id)?.bottle == bottle {
                 try store.update(updated)
             } else {

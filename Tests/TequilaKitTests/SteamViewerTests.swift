@@ -14,6 +14,22 @@ struct SteamViewerTests {
         #expect(SteamViewer.setEnabled(false, on: on).args == SteamClient.defaultArguments)
     }
 
+    @Test func flagFileCountsAsEnabledAndIsTrashedWhenTurnedOff() throws {
+        let home = try TempHome()
+        let steamDir = home.url.appendingPathComponent("Steam", isDirectory: true)
+        try FileManager.default.createDirectory(at: steamDir, withIntermediateDirectories: true)
+        let profile = GameProfile(id: "steam", bottle: "steam", exe: SteamClient.windowsExe, args: SteamClient.defaultArguments)
+        #expect(!SteamViewer.isEnabled(profile, steamDirectory: steamDir))
+        #expect(try SteamViewer.removeFlagFile(in: steamDir) == false)
+
+        // 인자가 없어도 플래그 파일이 있으면 Steam은 포트를 연다
+        try Data().write(to: SteamViewer.flagFile(in: steamDir))
+        #expect(SteamViewer.isEnabled(profile, steamDirectory: steamDir))
+        #expect(try SteamViewer.removeFlagFile(in: steamDir))
+        #expect(!FileOps.exists(SteamViewer.flagFile(in: steamDir)))
+        #expect(!SteamViewer.isEnabled(profile, steamDirectory: steamDir))
+    }
+
     @Test func pagesDecodeAndFilter() throws {
         // CEF /json/list 모양 (Steam 2026-12 기준)
         let json = """
