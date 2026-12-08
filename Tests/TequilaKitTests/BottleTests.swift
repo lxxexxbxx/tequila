@@ -86,6 +86,15 @@ struct EnvironmentBuilderTests {
         let result = EnvironmentBuilder.build(EnvironmentLayers(inherited: inherited, prefix: "/p", locale: "ja_JP.UTF-8"))
         #expect(result.loggedVariables.map(\.key) == ["LANG", "LC_ALL", "WINEDEBUG", "WINEPREFIX"])
     }
+
+    @Test func rendererVariablesAreLogged() {
+        let layers = EnvironmentLayers(
+            inherited: ["HOME": "/h", "GITHUB_TOKEN": "secret"], prefix: "/p",
+            rendererEnv: ["DXVK_ASYNC": "1", "VK_DRIVER_FILES": "/kk/icd.json", "MVK_CONFIG_LOG_LEVEL": "1"]
+        )
+        let keys = EnvironmentBuilder.build(layers).loggedVariables.map(\.key)
+        #expect(keys == ["DXVK_ASYNC", "MVK_CONFIG_LOG_LEVEL", "VK_DRIVER_FILES", "WINEDEBUG", "WINEPREFIX"])
+    }
 }
 
 @Suite("WINEDLLOVERRIDES 직렬화")

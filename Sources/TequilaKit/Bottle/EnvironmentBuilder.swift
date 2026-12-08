@@ -99,10 +99,12 @@ public struct ComposedEnvironment: Sendable, Equatable {
     /// 상속 환경에서 지운 WINE* 변수 이름
     public var removedInherited: [String]
 
-    /// 로그에 남길 변수: WINE*, LANG, LC_*
+    /// 로그에 남길 변수: WINE*, LANG, LC_*, 렌더러 설정(DXVK_*, VK_*, MVK_*). 나머지 상속 환경은 남기지 않는다
     public var loggedVariables: [(key: String, value: String)] {
         variables
-            .filter { $0.key.hasPrefix("WINE") || $0.key == "LANG" || $0.key.hasPrefix("LC_") }
+            .filter { key, _ in
+                key == "LANG" || ["WINE", "LC_", "DXVK_", "VK_", "MVK_"].contains { key.hasPrefix($0) }
+            }
             .sorted { $0.key < $1.key }
             .map { ($0.key, $0.value) }
     }
