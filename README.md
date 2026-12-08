@@ -187,8 +187,12 @@ Sikarugir-App/dxvk에 내는 2.x 이후)를 쓴다. 이 계열은 Vulkan 1.3이 
 KosmicKrisp(Sikarugir-App/mesa-kosmickrisp, x86_64판)를 함께 받아 그 보틀에서만 `VK_DRIVER_FILES`로 연결한다:
 
 ```sh
-tequila renderer steam dxvk --dxvk-version 3.2    # DXVK 3.2 + KosmicKrisp
+tequila renderer steam dxvk --dxvk-version 3.2             # DXVK 3.2 + KosmicKrisp
+tequila renderer steam dxvk --dxvk-version 3.2-gplasync    # 비동기 셰이더 컴파일판, DXVK_ASYNC=1을 자동으로 켠다
 ```
+
+gplasync판은 처음 보는 셰이더를 기다리지 않아 끊김이 줄지만, 셰이더가 준비될 때까지 잠깐 물체·효과가 안 보일 수 있다.
+온라인 게임의 안티치트가 문제 삼을 수 있으니 멀티플레이에서는 주의한다.
 
 애플 D3DMetal(DirectX 11/12 → Metal)을 쓰려면 gptk 런타임(Gcenx/game-porting-toolkit, Wine 7.7 기반)으로 보틀을 따로 만든다.
 렌더러는 자동으로 `d3dmetal`이 된다. D3DMetal은 애플 Game Porting Toolkit 라이선스(게임 개발·테스트·평가용, 비상업 재배포만 허용)를 따른다:

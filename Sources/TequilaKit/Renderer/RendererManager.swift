@@ -12,6 +12,14 @@ public struct DXVKComponent: Codable, Equatable, Sendable {
     /// x32/ 안의 DLL 파일 이름 (syswow64로 복사)
     public var x32: [String]
 
+    /// gplasync판 버전 이름의 꼬리 (`3.2-gplasync`)
+    public static let gplasyncSuffix = "-gplasync"
+
+    /// 비동기 셰이더 컴파일판(gplasync)인가. 이 판은 `DXVK_ASYNC=1`을 줘야 비동기로 돈다
+    public static func isGPLAsync(_ version: String) -> Bool { version.hasSuffix(gplasyncSuffix) }
+
+    public var isGPLAsync: Bool { Self.isGPLAsync(version) }
+
     /// 오버라이드할 DLL 이름 (확장자 없음, 정렬)
     public var dllNames: [String] {
         Array(Set((x64 + x32).map(DllOverrides.normalize))).sorted()
@@ -60,10 +68,15 @@ public final class RendererManager: Sendable {
         guard let entries = try? FileManager.default.contentsOfDirectory(at: paths.dxvkRoot, includingPropertiesForKeys: nil) else { return [] }
         return entries
             .compactMap { try? JSONFile.read(DXVKComponent.self, from: $0.appendingPathComponent("component.json")) }
-            .sorted { VersionOrder.compare($0.version, $1.version) > 0 }
+            .sorted {
+                let order = VersionOrder.compare($0.version, $1.version)
+                // 같은 버전이면 기본판을 앞에 (버전을 안 고르면 기본판을 쓴다)
+                return order != 0 ? order > 0 : (!$0.isGPLAsync && $1.isGPLAsync)
+            }
     }
 
     /// 요청한 버전(없으면 설치된 최신, 그것도 없으면 GitHub 최신)을 준비한다.
+    /// `3.2-gplasync`처럼 `-gplasync`를 붙이면 같은 릴리스의 gplasync판을 받아 `3.2-gplasync`로 따로 설치한다
     public func ensureDXVK(version: String?, events: @escaping @Sendable (RendererEvent) -> Void) throws -> DXVKComponent {
         let wanted = version.map { $0.hasPrefix("v") ? String($0.dropFirst()) : $0 }
         let installed = installedDXVK()
@@ -76,11 +89,13 @@ public final class RendererManager: Sendable {
             return newest
         }
 
+        let gplasync = wanted.map(DXVKComponent.isGPLAsync) ?? false
+        let releaseVersion = wanted.map { gplasync ? String($0.dropLast(DXVKComponent.gplasyncSuffix.count)) : $0 }
         var match: GitHubRelease?
         var seen: [GitHubRelease] = []
         for source in wanted == nil ? Array(Self.sources.prefix(1)) : Self.sources {
             let found = try github.findRelease(owner: source.owner, repo: source.repo) { release in
-                if let wanted { return release.version == wanted }
+                if let releaseVersion { return release.version == releaseVersion }
                 return !release.draft && !release.prerelease && DXVKAssetMatcher.match(release.assets).asset != nil
             }
             seen += found.seen
@@ -90,7 +105,7 @@ public final class RendererManager: Sendable {
             let known = seen.prefix(8).map(\.version).joined(separator: ", ")
             throw TequilaError.user("DXVK 릴리스 \(wanted ?? "")을(를) 찾을 수 없습니다. 최근 릴리스: \(known)")
         }
-        guard let asset = DXVKAssetMatcher.match(release.assets).asset else {
+        guard let asset = DXVKAssetMatcher.match(release.assets, gplasync: gplasync).asset else {
             throw TequilaError.environment("DXVK 릴리스 \(release.tagName)에서 받을 파일을 고르지 못했습니다: \(release.assets.map(\.name).joined(separator: ", "))")
         }
         events(.selectedDXVK(tag: release.tagName, asset: asset))
@@ -121,12 +136,13 @@ public final class RendererManager: Sendable {
             throw TequilaError.environment("DXVK 압축 안에서 x64/x32 디렉터리를 찾지 못했습니다: \(asset.name)")
         }
 
-        let staging = work.appendingPathComponent(release.version, isDirectory: true)
+        let installVersion = release.version + (gplasync ? DXVKComponent.gplasyncSuffix : "")
+        let staging = work.appendingPathComponent(installVersion, isDirectory: true)
         try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
         try FileManager.default.moveItem(at: x64, to: staging.appendingPathComponent("x64"))
         try FileManager.default.moveItem(at: x32, to: staging.appendingPathComponent("x32"))
         let component = DXVKComponent(
-            version: release.version,
+            version: installVersion,
             tag: release.tagName,
             assetURL: asset.browserDownloadURL,
             sha256: sha,
@@ -139,7 +155,7 @@ public final class RendererManager: Sendable {
         }
         try JSONFile.write(component, to: staging.appendingPathComponent("component.json"))
         try FileManager.default.createDirectory(at: paths.dxvkRoot, withIntermediateDirectories: true)
-        let final = paths.dxvkDir(release.version)
+        let final = paths.dxvkDir(installVersion)
         if FileOps.exists(final) { try FileOps.trash(final) }
         try FileManager.default.moveItem(at: staging, to: final)
         events(.installedDXVK(component))
@@ -287,11 +303,17 @@ public final class RendererManager: Sendable {
                 let source = paths.dxvkDir(component.version).appendingPathComponent("\(slot.archDir)/\(file)")
                 let target = targetDir.appendingPathComponent(file)
                 // 원본 백업. 이미 있으면 덮어쓰지 않는다 (처음 원본을 지킨다).
+                // 원본이 없던 파일은 표시만 남긴다 — 안 그러면 다음 전환 때 우리가 넣은 DXVK 파일을 원본으로 백업한다
                 let saved = backup.appendingPathComponent(file)
-                if FileOps.exists(target) && !FileOps.exists(saved) {
+                let absent = Self.absentMarker(saved)
+                if !FileOps.exists(saved) && !FileOps.exists(absent) {
                     try fm.createDirectory(at: backup, withIntermediateDirectories: true)
-                    try fm.copyItem(at: target, to: saved)
-                    events(.backedUp("\(slot.windowsDir)/\(file)"))
+                    if FileOps.exists(target) {
+                        try fm.copyItem(at: target, to: saved)
+                        events(.backedUp("\(slot.windowsDir)/\(file)"))
+                    } else {
+                        try Data().write(to: absent)
+                    }
                 }
                 try replace(target, with: source)
                 events(.copied("\(slot.windowsDir)/\(file)"))
@@ -306,7 +328,22 @@ public final class RendererManager: Sendable {
                 try replace(windowsDir(slot.windowsDir, prefix: prefix).appendingPathComponent(file), with: backup.appendingPathComponent(file))
                 events(.restored("\(slot.windowsDir)/\(file)"))
             }
+            // 원본이 없던 파일: 우리가 넣은 DXVK 복사본을 빼서 원래대로 없게 한다 (components에 원본이 있는 복사본)
+            let markers = ((try? FileManager.default.contentsOfDirectory(atPath: backup.path)) ?? []).filter { $0.hasSuffix(Self.absentSuffix) }
+            for marker in markers {
+                let file = String(marker.dropLast(Self.absentSuffix.count))
+                let target = windowsDir(slot.windowsDir, prefix: prefix).appendingPathComponent(file)
+                if FileOps.exists(target) { try FileManager.default.removeItem(at: target) }
+                events(.restored("\(slot.windowsDir)/\(file) (원래 없던 파일이라 뺌)"))
+            }
         }
+    }
+
+    static let absentSuffix = ".absent"
+
+    /// 원본이 없던 DLL의 백업 자리 표시 (`d3d8.dll.absent`)
+    static func absentMarker(_ saved: URL) -> URL {
+        saved.deletingLastPathComponent().appendingPathComponent(saved.lastPathComponent + absentSuffix)
     }
 
     /// target을 source의 복사본으로 바꾼다 (원자적 교체).

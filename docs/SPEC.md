@@ -295,6 +295,10 @@ gptk 런타임에는 MoltenVK가 없어 `dxvk`를 쓸 수 없고, WineHQ 런타�
 4. 압축 안 `x64/*.dll`은 `drive_c/windows/system32`, `x32/*.dll`은 `drive_c/windows/syswow64`에 복사한다.
 5. 복사한 DLL 이름 목록을 `bottle.json`의 `rendererDlls`에 저장하고, 각각 `n,b`로 오버라이드한다. DLL 목록은 하드코딩하지 않고 압축 안 파일명에서 얻는다.
 
+`--dxvk-version 3.2-gplasync`처럼 `-gplasync`를 붙이면 같은 릴리스의 gplasync판을 받아 `components/dxvk/3.2-gplasync/`에 따로 두고, dxvk 렌더러 환경에 `DXVK_ASYNC=1`을 넣는다. 버전을 안 주면 같은 버전 중 기본판을 쓴다.
+
+원본이 없던 DLL(Wine 11 prefix의 `system32/d3d8.dll` 등)은 백업 자리에 `<이름>.absent` 표시를 남긴다. 다음 전환 때 tequila가 넣은 DXVK 파일을 원본으로 백업하지 않게 하고, `--restore` 때는 그 파일을 빼서 원래처럼 없게 한다.
+
 `--dxvk-version`을 주면 Gcenx/DXVK-macOS에 없는 버전은 [Sikarugir-App/dxvk](https://github.com/Sikarugir-App/dxvk/releases)에서 찾는다 (gplasync판이 아닌 기본판).
 2.x 이후 DXVK는 Vulkan 1.3과 `shaderCullDistance`를 요구해 MoltenVK에서는 어댑터를 찾지 못한다(`No adapters found`). 그래서:
 

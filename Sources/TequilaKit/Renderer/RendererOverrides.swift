@@ -21,17 +21,23 @@ public enum RendererOverrides {
 
     /// 렌더러가 넣는 환경변수 (보틀·게임 env가 덮어쓸 수 있다).
     /// - d3dmetal: `ROSETTA_ADVERTISE_AVX=1` — Rosetta가 AVX를 알리게 해 AVX가 있어야 시작하는 게임을 돌린다 (GPTK 안내와 같음)
+    /// - dxvk gplasync판(`3.2-gplasync`): `DXVK_ASYNC=1` — 처음 보는 셰이더를 기다리지 않고 뒤에서 만든다
     /// - dxvk + KosmicKrisp(DXVK 2.x 이후): `VK_DRIVER_FILES`를 KosmicKrisp의 ICD로 — 런타임의 Vulkan 로더가 MoltenVK 대신 이것을 쓴다.
     ///   `paths`가 없으면 넣지 않는다
     public static func environment(for config: BottleConfig, paths: Paths? = nil) -> [String: String] {
         switch config.renderer {
         case .d3dmetal: return ["ROSETTA_ADVERTISE_AVX": "1"]
         case .dxvk:
+            var env: [String: String] = [:]
             if let version = config.kosmicKrispVersion, let paths {
-                return ["VK_DRIVER_FILES": paths.kosmicKrispICD(version).path]
+                env["VK_DRIVER_FILES"] = paths.kosmicKrispICD(version).path
+            } else {
+                // MoltenVK 기본 로그 수준(info)은 UE 게임에서 descriptor pool 경고를 초당 수 MB씩 실행 로그에 쏟는다. 오류만 남긴다
+                env["MVK_CONFIG_LOG_LEVEL"] = "1"
             }
-            // MoltenVK 기본 로그 수준(info)은 UE 게임에서 descriptor pool 경고를 초당 수 MB씩 실행 로그에 쏟는다. 오류만 남긴다
-            return ["MVK_CONFIG_LOG_LEVEL": "1"]
+            // gplasync판은 이 값이 있어야 셰이더를 비동기로 만든다 (기본 꺼짐)
+            if let version = config.dxvkVersion, DXVKComponent.isGPLAsync(version) { env["DXVK_ASYNC"] = "1" }
+            return env
         case .wined3d: return [:]
         }
     }

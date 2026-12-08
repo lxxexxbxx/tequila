@@ -119,4 +119,26 @@ struct RendererManagerTests {
         let manager = RendererManager(paths: home.paths, runner: FakeProcessRunner())
         #expect(throws: TequilaError.self) { try manager.switchRenderer(bottle: "jp", to: .dxvk, restore: true) }
     }
+
+    @Test func fileWithoutOriginalIsMarkedAndRemovedOnRestore() throws {
+        let home = try Self.makeHome()
+        // 1.10.3에 원본이 없는 d3d8을 더한다 (Wine 11 prefix의 system32에는 d3d8.dll이 없다)
+        let comp = home.paths.dxvkDir("1.10.3")
+        try Data("dxvk-x64-d3d8".utf8).write(to: comp.appendingPathComponent("x64/d3d8.dll"))
+        var component = try JSONFile.read(DXVKComponent.self, from: comp.appendingPathComponent("component.json"))
+        component.x64.append("d3d8.dll")
+        try JSONFile.write(component, to: comp.appendingPathComponent("component.json"))
+
+        let manager = RendererManager(paths: home.paths, runner: FakeProcessRunner())
+        try manager.switchRenderer(bottle: "jp", to: .dxvk)
+        // 다시 복사해도 우리가 넣은 d3d8을 원본으로 백업하지 않는다
+        try manager.switchRenderer(bottle: "jp", to: .dxvk, forceCopy: true)
+        let backup = home.paths.prefixDir("jp").appendingPathComponent(".bottle-backup/system32")
+        #expect(!FileOps.exists(backup.appendingPathComponent("d3d8.dll")))
+        #expect(FileOps.exists(backup.appendingPathComponent("d3d8.dll.absent")))
+
+        try manager.switchRenderer(bottle: "jp", to: .wined3d, restore: true)
+        #expect(!FileOps.exists(home.paths.prefixDir("jp").appendingPathComponent("drive_c/windows/system32/d3d8.dll")))
+        #expect(try Self.read(home, "drive_c/windows/system32/d3d11.dll") == "original-system32-d3d11.dll")
+    }
 }

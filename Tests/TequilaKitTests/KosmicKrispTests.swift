@@ -97,6 +97,50 @@ struct KosmicKrispTests {
         }
     }
 
+    /// 받아 둔 3.2-gplasync 컴포넌트를 더한다
+    static func addGPLAsync(_ home: TempHome) throws {
+        let comp = home.paths.dxvkDir("3.2-gplasync")
+        for arch in ["x64", "x32"] {
+            try FileManager.default.createDirectory(at: comp.appendingPathComponent(arch), withIntermediateDirectories: true)
+            for dll in ["d3d11.dll", "dxgi.dll"] {
+                try Data("gplasync-\(arch)-\(dll)-x".utf8).write(to: comp.appendingPathComponent("\(arch)/\(dll)"))
+            }
+        }
+        try JSONFile.write(
+            DXVKComponent(version: "3.2-gplasync", tag: "v3.2", assetURL: "https://example.invalid/dxvk-v3.2-gplasync.tar.gz", sha256: "g",
+                          installedAt: Date(), x64: ["d3d11.dll", "dxgi.dll"], x32: ["d3d11.dll", "dxgi.dll"]),
+            to: comp.appendingPathComponent("component.json")
+        )
+    }
+
+    @Test func gplasyncTurnsOnAsyncWithKosmicKrisp() throws {
+        let home = try Self.makeHome()
+        try Self.addGPLAsync(home)
+        let manager = RendererManager(paths: home.paths, runner: FakeProcessRunner())
+        let config = try manager.switchRenderer(bottle: "jp", to: .dxvk, dxvkVersion: "3.2-gplasync")
+        #expect(config.dxvkVersion == "3.2-gplasync" && config.kosmicKrispVersion == "20261128_1")
+        #expect(try Self.readPrefix(home, "drive_c/windows/system32/dxgi.dll") == "gplasync-x64-dxgi.dll-x")
+        let env = RendererOverrides.environment(for: config, paths: home.paths)
+        #expect(env == ["DXVK_ASYNC": "1", "VK_DRIVER_FILES": home.paths.kosmicKrispICD("20261128_1").path])
+
+        // 기본판으로 돌아가면 DXVK_ASYNC를 끈다
+        let plain = try manager.switchRenderer(bottle: "jp", to: .dxvk, dxvkVersion: "3.2")
+        #expect(RendererOverrides.environment(for: plain, paths: home.paths)["DXVK_ASYNC"] == nil)
+        #expect(try Self.readPrefix(home, "drive_c/windows/system32/dxgi.dll") == "dxvk32-x64-dxgi.dll")
+    }
+
+    @Test func versionNotGivenPrefersPlainBuild() throws {
+        let home = try Self.makeHome()
+        try Self.addGPLAsync(home)
+        let installed = RendererManager(paths: home.paths, runner: FakeProcessRunner()).installedDXVK().map(\.version)
+        #expect(installed.prefix(2) == ["3.2", "3.2-gplasync"])
+        #expect(DXVKComponent.isGPLAsync("3.2-gplasync") && !DXVKComponent.isGPLAsync("3.2"))
+    }
+
+    static func readPrefix(_ home: TempHome, _ rel: String) throws -> String {
+        try String(contentsOf: home.paths.prefixDir("jp").appendingPathComponent(rel), encoding: .utf8)
+    }
+
     @Test func installedListSkipsBrokenComponents() throws {
         let home = try Self.makeHome()
         let broken = home.paths.kosmicKrispDir("20270101_1")

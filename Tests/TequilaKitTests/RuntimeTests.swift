@@ -118,6 +118,8 @@ struct AssetMatchingTests {
         #expect(release.version == "3.2")
         #expect(DXVKAssetMatcher.match(release.assets).asset?.name == "dxvk-v3.2.tar.gz")
         #expect(DXVKAssetMatcher.match([asset("dxvk-v3.2-gplasync.tar.gz")]).asset?.name == "dxvk-v3.2-gplasync.tar.gz")
+        #expect(DXVKAssetMatcher.match(release.assets, gplasync: true).asset?.name == "dxvk-v3.2-gplasync.tar.gz")
+        #expect(DXVKAssetMatcher.match([asset("dxvk-v3.2.tar.gz")], gplasync: true) == .none)
         #expect(RendererManager.sources.first?.repo == "DXVK-macOS")
         #expect(RendererManager.sources.map(\.repo).contains("dxvk"))
     }
