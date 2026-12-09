@@ -21,9 +21,30 @@ extension Library {
         }.value
     }
 
+    /// 런타임 종류 선택에 보일 것. gptk는 설정에서 켰거나 이미 설치돼 있을 때만
+    var visibleFlavors: [WineFlavor] {
+        let showGPTK = ((try? Settings.load(paths))?.showGPTK ?? false) || runtimes.contains { $0.flavor == .gptk }
+        return WineFlavor.allCases.filter { $0 != .gptk || showGPTK }
+    }
+
+    var showGPTK: Bool {
+        get { (try? Settings.load(paths))?.showGPTK ?? false }
+        set {
+            do {
+                var settings = try Settings.load(paths)
+                settings.showGPTK = newValue
+                try settings.save(paths)
+                reload()
+            } catch {
+                report(error)
+            }
+        }
+    }
+
     func installRuntime(version: String?, flavor: WineFlavor) {
         let paths = paths, runner = runner
-        let title = "Wine \(flavor.rawValue) \(version ?? "최신") 설치"
+        let shown = version ?? (flavor == .staging ? Pinned.wineStaging : "최신")
+        let title = "Wine \(flavor.rawValue) \(shown) 설치"
         runBottleTask(Self.runtimeTask, title: title, keepOnSuccess: true) { r in
             try RuntimeManager(paths: paths, runner: runner).install(version: version, flavor: flavor, events: r.install)
         }

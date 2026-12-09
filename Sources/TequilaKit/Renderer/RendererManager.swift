@@ -54,16 +54,15 @@ public final class RendererManager: Sendable {
     public static let sources: [(owner: String, repo: String)] = [(owner, repo), ("Sikarugir-App", "dxvk")]
     static let backupDirName = ".bottle-backup"
 
-    /// 버전을 고르지 않았고 받아 둔 DXVK도 없을 때 받을 버전.
+    /// 버전을 고르지 않았고 받아 둔 DXVK도 없을 때(새 기기) 받을 버전.
     /// DXVK-macOS 1.10 계열(MoltenVK)은 Unity 2022 게임에서 GPU가 멈춘다(VK_ERROR_DEVICE_LOST, 2026-12-09 White).
-    /// 3.2는 KosmicKrisp 위에서 같은 게임이 돈다. KosmicKrisp는 macOS 26 이상용이라 그보다 낮으면 1.10 계열을 그대로 쓴다
-    public static let recommendedDXVK = "3.2"
+    /// 3.2는 KosmicKrisp 위에서 같은 게임이 돈다. KosmicKrisp는 macOS 26 이상용이라 그보다 낮으면 1.10 계열
     public static let kosmicKrispMinimumMacOS = 26
 
-    /// 버전을 고르지 않았을 때 받을 버전. nil이면 예전 규칙(받아 둔 최신, 없으면 DXVK-macOS 최신)
+    /// 버전을 고르지 않았을 때 받을 버전. nil이면 받아 둔 최신을 쓴다
     public static func defaultDXVKVersion(installed: [String], hasVulkanLoader: Bool, macOSVersion: OperatingSystemVersion) -> String? {
-        guard installed.isEmpty, hasVulkanLoader, macOSVersion.majorVersion >= kosmicKrispMinimumMacOS else { return nil }
-        return recommendedDXVK
+        guard installed.isEmpty else { return nil }
+        return hasVulkanLoader && macOSVersion.majorVersion >= kosmicKrispMinimumMacOS ? Pinned.dxvk : Pinned.dxvkMoltenVK
     }
 
     let paths: Paths
@@ -136,11 +135,11 @@ public final class RendererManager: Sendable {
             events(.downloaded)
         }
         let sha = try FileOps.sha256(of: archive)
-        if let expected = asset.sha256, expected != sha {
+        if let expected = Pinned.expectedSHA256(for: asset), expected != sha {
             _ = try? FileOps.trash(archive)
             throw TequilaError.environment("DXVK sha256 불일치 (기대 \(expected), 실제 \(sha)). 받은 파일은 휴지통으로 옮겼습니다")
         }
-        events(.verified(sha256: sha, checkedAgainstDigest: asset.sha256 != nil))
+        events(.verified(sha256: sha, checkedAgainstDigest: Pinned.expectedSHA256(for: asset) != nil))
 
         let work = try paths.makeTemporaryDirectory(prefix: "dxvk")
         defer { FileOps.removeTemporary(work) }

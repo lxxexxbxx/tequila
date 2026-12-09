@@ -27,8 +27,12 @@ public struct SetupFile: Codable, Equatable, Sendable {
         public var dllOverrides: [String: String]
         /// `tequila fonts <name> --jp` 적용 여부
         public var japaneseFonts: Bool
+        /// `tequila mesa <name> on` (OpenGL을 Mesa zink로)
+        public var mesa: Bool
+        /// `tequila webview2 <name> install`
+        public var webView2: Bool
 
-        public init(name: String, runtime: String? = nil, locale: String? = nil, renderer: Renderer = .wined3d, dxvkVersion: String? = nil, env: [String: String] = [:], dllOverrides: [String: String] = [:], japaneseFonts: Bool = false) {
+        public init(name: String, runtime: String? = nil, locale: String? = nil, renderer: Renderer = .wined3d, dxvkVersion: String? = nil, env: [String: String] = [:], dllOverrides: [String: String] = [:], japaneseFonts: Bool = false, mesa: Bool = false, webView2: Bool = false) {
             self.name = name
             self.runtime = runtime
             self.locale = locale
@@ -37,9 +41,11 @@ public struct SetupFile: Codable, Equatable, Sendable {
             self.env = env
             self.dllOverrides = dllOverrides
             self.japaneseFonts = japaneseFonts
+            self.mesa = mesa
+            self.webView2 = webView2
         }
 
-        enum CodingKeys: String, CodingKey { case name, runtime, locale, renderer, dxvkVersion, env, dllOverrides, japaneseFonts }
+        enum CodingKeys: String, CodingKey { case name, runtime, locale, renderer, dxvkVersion, env, dllOverrides, japaneseFonts, mesa, webView2 }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -51,6 +57,8 @@ public struct SetupFile: Codable, Equatable, Sendable {
             env = try c.decodeIfPresent([String: String].self, forKey: .env) ?? [:]
             dllOverrides = try c.decodeIfPresent([String: String].self, forKey: .dllOverrides) ?? [:]
             japaneseFonts = try c.decodeIfPresent(Bool.self, forKey: .japaneseFonts) ?? false
+            mesa = try c.decodeIfPresent(Bool.self, forKey: .mesa) ?? false
+            webView2 = try c.decodeIfPresent(Bool.self, forKey: .webView2) ?? false
         }
 
         public func encode(to encoder: Encoder) throws {
@@ -63,6 +71,9 @@ public struct SetupFile: Codable, Equatable, Sendable {
             try c.encode(env, forKey: .env)
             try c.encode(dllOverrides, forKey: .dllOverrides)
             try c.encode(japaneseFonts, forKey: .japaneseFonts)
+            // 예전 설정 파일과 같은 모양을 유지하려고 켠 것만 쓴다
+            if mesa { try c.encode(mesa, forKey: .mesa) }
+            if webView2 { try c.encode(webView2, forKey: .webView2) }
         }
     }
 
@@ -197,6 +208,7 @@ public final class SetupManager: Sendable {
         let runtimes = RuntimeStore(paths: paths)
         let bottles = BottleStore(paths: paths).all()
         let fonts = FontManager(paths: paths, runner: runner)
+        let webView2 = WebView2Installer(paths: paths, runner: runner)
 
         var refs: [SetupFile.RuntimeRef] = []
         func addRuntime(_ id: String) {
@@ -217,7 +229,9 @@ public final class SetupManager: Sendable {
                 dxvkVersion: b.renderer == .dxvk ? b.dxvkVersion : nil,
                 env: b.env,
                 dllOverrides: b.dllOverrides,
-                japaneseFonts: ((try? fonts.currentReplacements(bottle: b.name)) ?? [:])["MS Gothic"] != nil
+                japaneseFonts: ((try? fonts.currentReplacements(bottle: b.name)) ?? [:])["MS Gothic"] != nil,
+                mesa: b.mesaVersion != nil,
+                webView2: webView2.installedVersion(bottle: b.name) != nil
             )
         }
         let home = paths.userHome.path
@@ -298,7 +312,7 @@ public final class SetupManager: Sendable {
         var wanted = setup?.runtimes ?? []
         if let def = setup?.defaultRuntime, !wanted.contains(def) { wanted.insert(def, at: 0) }
         if wanted.isEmpty && store.installed().isEmpty {
-            observer.log("런타임이 없어 최신 wine-staging을 설치합니다")
+            observer.log("런타임이 없어 검증한 wine-staging \(Pinned.wineStaging)을 설치합니다")
             let info = try runtimeManager.install(version: nil, flavor: .staging, events: observer.runtime)
             report.installedRuntimes.append(info.id)
         }
@@ -356,6 +370,17 @@ public final class SetupManager: Sendable {
             if b.japaneseFonts && !hasFonts {
                 observer.log("보틀 \(b.name): 일본어 폰트 치환")
                 try fonts.applyJapaneseReplacements(bottle: b.name)
+            }
+
+            if b.mesa && (try? bottles.store.load(b.name))?.mesaVersion == nil {
+                observer.log("보틀 \(b.name): OpenGL을 Mesa(zink)로")
+                try MesaManager(paths: paths, runner: runner, github: github).enable(bottle: b.name, events: observer.renderer)
+            }
+            let webView2 = WebView2Installer(paths: paths, runner: runner)
+            if b.webView2 && webView2.installedVersion(bottle: b.name) == nil {
+                observer.log("보틀 \(b.name): WebView2 설치 (인터넷에서 수백 MB를 받습니다)")
+                let version = try webView2.install(bottle: b.name)
+                observer.log("보틀 \(b.name): WebView2 \(version)")
             }
 
             // 세이브: ~/games/saves/<보틀> 연결, 레지스트리 세이브 가져오기

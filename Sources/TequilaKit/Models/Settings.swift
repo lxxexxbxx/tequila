@@ -9,20 +9,25 @@ public struct Settings: Codable, Equatable, Sendable {
     public var autoExport: Bool
     /// `tequila steam login`으로 로그인한 Steam 계정 이름 (비밀번호는 steamcmd가 따로 보관한다)
     public var steamAccount: String?
+    /// GUI에 애플 Game Porting Toolkit(gptk) 런타임을 보일지. 애플 라이선스가 개발·테스트용이라 기본은 숨긴다
+    /// (설치된 gptk 런타임은 이 값과 상관없이 보인다)
+    public var showGPTK: Bool
 
-    public init(defaultRuntime: String? = nil, autoExport: Bool = false, steamAccount: String? = nil) {
+    public init(defaultRuntime: String? = nil, autoExport: Bool = false, steamAccount: String? = nil, showGPTK: Bool = false) {
         self.defaultRuntime = defaultRuntime
         self.autoExport = autoExport
         self.steamAccount = steamAccount
+        self.showGPTK = showGPTK
     }
 
-    enum CodingKeys: String, CodingKey { case defaultRuntime, autoExport, steamAccount }
+    enum CodingKeys: String, CodingKey { case defaultRuntime, autoExport, steamAccount, showGPTK }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         defaultRuntime = try c.decodeIfPresent(String.self, forKey: .defaultRuntime)
         autoExport = try c.decodeIfPresent(Bool.self, forKey: .autoExport) ?? false
         steamAccount = try c.decodeIfPresent(String.self, forKey: .steamAccount)
+        showGPTK = try c.decodeIfPresent(Bool.self, forKey: .showGPTK) ?? false
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -30,6 +35,7 @@ public struct Settings: Codable, Equatable, Sendable {
         try c.encode(defaultRuntime, forKey: .defaultRuntime)
         try c.encode(autoExport, forKey: .autoExport)
         try c.encodeIfPresent(steamAccount, forKey: .steamAccount)
+        if showGPTK { try c.encode(showGPTK, forKey: .showGPTK) }
     }
 
     public static func load(_ paths: Paths) throws -> Settings {

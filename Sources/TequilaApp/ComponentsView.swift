@@ -60,11 +60,13 @@ private struct RuntimeTab: View {
             Section {
                 HStack {
                     Picker("종류", selection: $flavor) {
-                        ForEach(WineFlavor.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        ForEach(library.visibleFlavors, id: \.self) { Text($0.rawValue).tag($0) }
                     }
                     .frame(maxWidth: 220)
                     Spacer()
-                    Button("최신 설치") { library.installRuntime(version: nil, flavor: flavor) }.disabled(busy)
+                    Button(flavor == .staging ? "검증판 \(Pinned.wineStaging) 설치" : "최신 설치") { library.installRuntime(version: nil, flavor: flavor) }
+                        .disabled(busy)
+                        .help(flavor == .staging ? "이 tequila로 확인한 판입니다. 다른 판은 목록 불러오기에서 고르세요" : "GitHub의 최신 정식 릴리스")
                     Button("목록 불러오기", action: load).disabled(loading)
                 }
                 if loading {
@@ -98,6 +100,14 @@ private struct RuntimeTab: View {
                     if flavor == .gptk {
                         Text(RuntimeManager.gptkLicenseNotice).foregroundStyle(.orange)
                     }
+                    Toggle("gptk(애플 Game Porting Toolkit, 개발·테스트용 라이선스) 보이기", isOn: Binding(
+                        get: { library.showGPTK },
+                        set: { value in
+                            library.showGPTK = value
+                            if !value, flavor == .gptk { flavor = .staging }
+                        }
+                    ))
+                    .toggleStyle(.checkbox)
                 }
                 .font(.caption).foregroundStyle(.secondary)
             }

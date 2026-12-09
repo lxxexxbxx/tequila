@@ -49,14 +49,14 @@ public final class KosmicKrispManager: Sendable {
             .sorted { VersionOrder.compare($0.version, $1.version) > 0 }
     }
 
-    /// 설치된 최신을 쓰고, 없으면 GitHub의 최신 릴리스를 받는다
+    /// 설치된 최신을 쓰고, 없으면 검증한 판(`Pinned.kosmicKrisp`), 그것이 GitHub에 없으면 최신 릴리스를 받는다
     public func ensure(events: @escaping @Sendable (RendererEvent) -> Void) throws -> KosmicKrispComponent {
         if let newest = installed().first {
             events(.usingKosmicKrisp(newest, downloaded: false))
             return newest
         }
         let seen = try github.releases(owner: Self.owner, repo: Self.repo)
-        guard let release = Self.latest(seen), let asset = release.assets.first(where: { $0.name == Self.assetName }) else {
+        guard let release = Self.pick(seen), let asset = release.assets.first(where: { $0.name == Self.assetName }) else {
             let known = seen.prefix(5).map(\.tagName).joined(separator: ", ")
             throw TequilaError.environment("\(Self.owner)/\(Self.repo)에서 \(Self.assetName)이 있는 릴리스를 찾지 못했습니다. 최근 릴리스: \(known)")
         }
@@ -73,11 +73,11 @@ public final class KosmicKrispManager: Sendable {
             events(.downloaded)
         }
         let sha = try FileOps.sha256(of: archive)
-        if let expected = asset.sha256, expected != sha {
+        if let expected = Pinned.expectedSHA256(for: asset), expected != sha {
             _ = try? FileOps.trash(archive)
             throw TequilaError.environment("KosmicKrisp sha256 불일치 (기대 \(expected), 실제 \(sha)). 받은 파일은 휴지통으로 옮겼습니다")
         }
-        events(.verified(sha256: sha, checkedAgainstDigest: asset.sha256 != nil))
+        events(.verified(sha256: sha, checkedAgainstDigest: Pinned.expectedSHA256(for: asset) != nil))
 
         let work = try paths.makeTemporaryDirectory(prefix: "kosmickrisp")
         defer { FileOps.removeTemporary(work) }
@@ -108,6 +108,11 @@ public final class KosmicKrispManager: Sendable {
 
     /// 받을 릴리스: x86_64판이 있는 정식 릴리스 중 가장 늦게 낸 것. 목록 API는 발행 순이 아니다
     /// (같은 날짜의 수정판 `20261128_1`이 `20261128`보다 뒤에 나온다)
+    /// 검증한 판이 있으면 그것, 없으면 최신
+    static func pick(_ releases: [GitHubRelease]) -> GitHubRelease? {
+        releases.first { $0.tagName == Pinned.kosmicKrisp && $0.assets.contains { $0.name == assetName } } ?? latest(releases)
+    }
+
     static func latest(_ releases: [GitHubRelease]) -> GitHubRelease? {
         releases
             .filter { !$0.draft && !$0.prerelease && $0.assets.contains { $0.name == assetName } }

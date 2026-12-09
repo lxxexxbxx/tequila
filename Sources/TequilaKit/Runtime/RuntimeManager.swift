@@ -124,6 +124,12 @@ public final class RuntimeManager: RuntimeSource, Sendable {
         assetName: String? = nil,
         events: @escaping @Sendable (InstallEvent) -> Void
     ) throws -> RuntimeInfo {
+        // 버전을 고르지 않으면 검증한 판(staging만, `Pinned.wineStaging`), `latest`면 최신
+        let version: String? = {
+            if version == Pinned.latestKeyword { return nil }
+            if version == nil, flavor == .staging, assetName == nil { return Pinned.wineStaging }
+            return version
+        }()
         // 버전을 지정했고 이미 설치돼 있으면 네트워크도 쓰지 않는다.
         if let version, assetName == nil {
             let id = RuntimeInfo.makeID(flavor: flavor, version: version.hasPrefix("v") ? String(version.dropFirst()) : version)
@@ -171,13 +177,13 @@ public final class RuntimeManager: RuntimeSource, Sendable {
 
         // 2. sha256 확인
         let sha = try FileOps.sha256(of: archive)
-        if let expected = asset.sha256 {
+        if let expected = Pinned.expectedSHA256(for: asset) {
             guard expected == sha else {
                 _ = try? FileOps.trash(archive)
                 throw TequilaError.environment("sha256 불일치로 설치를 중단합니다 (기대 \(expected), 실제 \(sha)). 받은 파일은 휴지통으로 옮겼습니다")
             }
         }
-        events(.verified(sha256: sha, checkedAgainstDigest: asset.sha256 != nil))
+        events(.verified(sha256: sha, checkedAgainstDigest: Pinned.expectedSHA256(for: asset) != nil))
 
         // 3. 임시 디렉터리에서 풀고 조립한 뒤 한 번에 옮긴다. 실패하면 임시 디렉터리만 지운다.
         let work = try paths.makeTemporaryDirectory(prefix: "install-\(id)")

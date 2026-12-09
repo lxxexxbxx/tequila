@@ -158,9 +158,9 @@ struct DefaultDXVKVersionTests {
         #expect(RendererManager.defaultDXVKVersion(installed: ["1.10.3-20230507-repack"], hasVulkanLoader: true, macOSVersion: Self.tahoe) == nil)
     }
 
-    @Test("macOS 26 미만이거나 런타임에 Vulkan 로더가 없으면 1.10 계열(nil)")
+    @Test("macOS 26 미만이거나 런타임에 Vulkan 로더가 없으면 검증한 1.10 계열")
     func olderMacOrNoLoaderKeepsMoltenVK() {
-        #expect(RendererManager.defaultDXVKVersion(installed: [], hasVulkanLoader: true, macOSVersion: Self.sonoma) == nil)
-        #expect(RendererManager.defaultDXVKVersion(installed: [], hasVulkanLoader: false, macOSVersion: Self.tahoe) == nil)
+        #expect(RendererManager.defaultDXVKVersion(installed: [], hasVulkanLoader: true, macOSVersion: Self.sonoma) == "1.10.3-20230507-repack")
+        #expect(RendererManager.defaultDXVKVersion(installed: [], hasVulkanLoader: false, macOSVersion: Self.tahoe) == "1.10.3-20230507-repack")
     }
 }

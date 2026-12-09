@@ -60,14 +60,14 @@ public final class MesaManager: Sendable {
         }
     }
 
-    /// 설치된 최신을 쓰고, 없으면 GitHub 최신 릴리스를 받는다 (같은 크기의 파일이 캐시에 있으면 다시 받지 않는다)
+    /// 설치된 최신을 쓰고, 없으면 검증한 판(`Pinned.mesa`), 그것이 GitHub에 없으면 최신 릴리스를 받는다 (같은 크기의 파일이 캐시에 있으면 다시 받지 않는다)
     public func ensure(events: @escaping @Sendable (RendererEvent) -> Void) throws -> MesaComponent {
         if let newest = installed().first {
             events(.info("Mesa \(newest.version) 사용 (이미 받음)"))
             return newest
         }
         let seen = try github.releases(owner: Self.owner, repo: Self.repo)
-        guard let (release, asset) = Self.latest(seen) else {
+        guard let (release, asset) = Self.pick(seen) else {
             let known = seen.prefix(5).map(\.tagName).joined(separator: ", ")
             throw TequilaError.environment("\(Self.owner)/\(Self.repo)에서 msvc판 Mesa 릴리스를 찾지 못했습니다. 최근 릴리스: \(known)")
         }
@@ -84,11 +84,11 @@ public final class MesaManager: Sendable {
             events(.downloaded)
         }
         let sha = try FileOps.sha256(of: archive)
-        if let expected = asset.sha256, expected != sha {
+        if let expected = Pinned.expectedSHA256(for: asset), expected != sha {
             _ = try? FileOps.trash(archive)
             throw TequilaError.environment("Mesa sha256 불일치 (기대 \(expected), 실제 \(sha)). 받은 파일은 휴지통으로 옮겼습니다")
         }
-        events(.verified(sha256: sha, checkedAgainstDigest: asset.sha256 != nil))
+        events(.verified(sha256: sha, checkedAgainstDigest: Pinned.expectedSHA256(for: asset) != nil))
         let component = try install(archive: archive, version: release.tagName, assetURL: asset.browserDownloadURL, sha256: sha)
         events(.info("Mesa \(component.version) 설치 완료"))
         return component
@@ -118,6 +118,11 @@ public final class MesaManager: Sendable {
 
     /// msvc판 7z가 있는 정식 릴리스 중 버전이 가장 높은 것. 게시일로 고르지 않는다:
     /// 이전 계열의 수정판(26.2.8)이 새 계열(26.3.1)보다 늦게 나온다
+    /// 검증한 판이 있으면 그것, 없으면 최신
+    static func pick(_ releases: [GitHubRelease]) -> (GitHubRelease, GitHubAsset)? {
+        latest(releases.filter { $0.tagName == Pinned.mesa }) ?? latest(releases)
+    }
+
     static func latest(_ releases: [GitHubRelease]) -> (GitHubRelease, GitHubAsset)? {
         releases
             .filter { !$0.draft && !$0.prerelease }
