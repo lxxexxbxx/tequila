@@ -173,12 +173,12 @@ Phase 4부터는 `rendererDlls`(DXVK 전환 때 복사한 DLL 이름 배열)와 
 1. 상속 환경: 현재 프로세스 환경에서 `WINE`로 시작하는 변수를 모두 제거한 나머지
 2. 기본값: `WINEPREFIX=<bottle>/prefix`, `WINEDEBUG=-all`
 3. 로케일: `locale`이 있으면 `LANG`, `LC_ALL`
-4. 렌더러가 요구하는 DLL 오버라이드
+4. 렌더러가 요구하는 DLL 오버라이드 (Mesa를 켠 보틀이면 `opengl32=n,b`와 zink 환경변수도), 그다음 실행 파일 폴더에 든 MSVC 런타임(`vcruntime140` 등)의 `n,b`
 5. 보틀 `env`, `dllOverrides`
 6. 게임 프로필의 `env`, `dllOverrides`
 7. CLI 인자 `--env KEY=VALUE`, `--debug`(이때 `WINEDEBUG=err+all,warn+module`)
 
-DLL 오버라이드는 4\~6단계의 딕셔너리를 합친 뒤 한 번에 `WINEDLLOVERRIDES` 문자열로 만든다. 직렬화 형식은 `이름=모드`를 `;`로 이은 것이고, 같은 모드끼리 묶지 않으며 이름 순으로 정렬해 결과가 항상 같게 한다. 사용자가 `env`에 `WINEDLLOVERRIDES`를 직접 적으면 경고를 출력하고 그 값을 그대로 쓴다.
+DLL 오버라이드는 4\~7단계의 딕셔너리를 합친 뒤 한 번에 `WINEDLLOVERRIDES` 문자열로 만든다. 직렬화 형식은 `이름=모드`를 `;`로 이은 것이고, 같은 모드끼리 묶지 않으며 이름 순으로 정렬해 결과가 항상 같게 한다. 보틀·게임 `env`나 `--env`에 `WINEDLLOVERRIDES`를 직접 적으면 Wine 형식(`a,b=n,b;c=`)으로 읽어 그 단계의 오버라이드로 합친다. 통째로 바꾸지 않으므로 `--env WINEDLLOVERRIDES=x=n`을 줘도 렌더러·보틀 오버라이드는 남는다.
 
 ### prefix 초기화
 
@@ -206,6 +206,8 @@ DLL 오버라이드는 4\~6단계의 딕셔너리를 합친 뒤 한 번에 `WINE
 | `bottle list` | 이름, 런타임, 렌더러, 로케일, 디스크 사용량 |
 | `bottle info <name>` | 설정 전체와 최종 합성 환경변수 출력 |
 | `bottle set <name> <runtime\|locale> <값>` | 설정 변경. locale을 지우려면 `none` |
+| `set <name> crash-dialog <on\|off>` | Wine 크래시 대화상자(`HKCU\Software\Wine\WineDbg\ShowCrashDialog`) 켜고 끄기 |
+| `webview2 <name> [install\|status]` | Microsoft Edge WebView2 런타임 확인·설치 (부트스트래퍼를 `/silent /install`로 직접 실행. Wine의 powershell은 빈 껍데기라 런처의 자동 설치가 안 된다) |
 | `bottle env <name> set KEY=VALUE` / `unset KEY` / `list` | 보틀 환경변수 관리 |
 | `bottle reset <name>` | 확인 후 `prefix/`만 휴지통으로 보내고 다시 초기화. 설정은 유지 |
 | `bottle delete <name>` | 확인 후 보틀 디렉터리 전체를 휴지통으로. 이 보틀을 쓰는 게임 프로필이 있으면 목록을 보여주고 함께 지울지 묻는다 |
@@ -235,6 +237,7 @@ DLL 오버라이드는 4\~6단계의 딕셔너리를 합친 뒤 한 번에 `WINE
 | 명령 | 동작 |
 | --- | --- |
 | `bottle renderer <name> <wined3d\|dxvk\|d3dmetal> [--dxvk-version <v>]` | 렌더러 전환. 세부 동작은 다음 섹션 |
+| `mesa <name> [on\|off\|status]` | OpenGL을 Mesa(pal1000/mesa-dist-win, zink → KosmicKrisp Vulkan)로. on은 `opengl32.dll`·`libgallium_wgl.dll`을 system32·syswow64에 넣고(원본은 `prefix/.bottle-backup/mesa`) `opengl32=n,b`, `GALLIUM_DRIVER=zink`, `MESA_GL_VERSION_OVERRIDE=4.5COMPAT`, `MESA_GLSL_VERSION_OVERRIDE=450`. off는 원본으로 되돌린다 |
 
 ### 게임 프로필
 

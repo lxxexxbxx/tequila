@@ -123,17 +123,19 @@ struct SetCommand: ParsableCommand {
         discussion: """
         tequila set <이름> runtime <id|default>   — default면 기본 런타임을 따른다
         tequila set <이름> locale <값|none>       — none이면 상속값 유지
+        tequila set <이름> crash-dialog <on|off>  — off면 프로그램이 죽어도 Wine 크래시 대화상자를 띄우지 않는다
         """
     )
 
     enum Key: String, ExpressibleByArgument, CaseIterable {
         case runtime, locale
+        case crashDialog = "crash-dialog"
     }
 
     @Argument(help: "보틀 이름")
     var name: String
 
-    @Argument(help: "바꿀 항목 (runtime, locale)")
+    @Argument(help: "바꿀 항목 (runtime, locale, crash-dialog)")
     var key: Key
 
     @Argument(help: "값")
@@ -144,6 +146,14 @@ struct SetCommand: ParsableCommand {
         defer { ctx.syncSetup() }
         let store = BottleStore(paths: ctx.paths)
         var config = try store.load(name)
+        if key == .crashDialog {
+            guard let shown = ["on": true, "off": false][value.lowercased()] else {
+                throw ValidationError("crash-dialog 값은 on 또는 off입니다")
+            }
+            try CrashDialogSetting(paths: ctx.paths, runner: ctx.runner).set(bottle: name, shown: shown)
+            Console.print("\(name).crash-dialog = \(shown ? "on" : "off")")
+            return
+        }
         switch key {
         case .runtime:
             let target: String? = (value == "default" || value == "none") ? nil : value
@@ -154,6 +164,7 @@ struct SetCommand: ParsableCommand {
         case .locale:
             config.locale = (value == "none" || value.isEmpty) ? nil : value
             Console.print("\(name).locale = \(config.locale ?? "null (상속값 유지)")")
+        case .crashDialog: break
         }
         try store.save(config)
     }
@@ -202,7 +213,7 @@ struct EnvCommand: ParsableCommand {
         case .set:
             let (k, v) = try EnvironmentKey.parseAssignment(item!)
             if k == "WINEDLLOVERRIDES" {
-                Console.warning("WINEDLLOVERRIDES를 직접 지정하면 dllOverrides와 렌더러 설정 대신 이 값을 그대로 씁니다. `tequila dll`을 권장합니다")
+                Console.warning("WINEDLLOVERRIDES는 dllOverrides·렌더러 설정과 합쳐집니다 (같은 DLL은 이 값이 이김). `tequila dll`을 권장합니다")
             }
             if k == "WINEPREFIX" {
                 Console.warning("WINEPREFIX를 바꾸면 이 보틀의 prefix 대신 다른 경로를 쓰게 됩니다")

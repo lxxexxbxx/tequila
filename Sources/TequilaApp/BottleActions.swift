@@ -121,6 +121,47 @@ extension Library {
         }
     }
 
+    /// OpenGL을 Mesa(zink)로 / Wine 기본으로
+    func setMesa(_ bottle: String, enabled: Bool) {
+        guard (self.bottle(bottle)?.mesaVersion != nil) != enabled else { return }
+        let paths = paths, runner = runner
+        runBottleTask(bottle, title: enabled ? "OpenGL을 Mesa로 바꾸는 중" : "OpenGL을 Wine 기본으로 되돌리는 중") { r in
+            let manager = MesaManager(paths: paths, runner: runner)
+            if enabled {
+                try manager.enable(bottle: bottle, events: r.renderer)
+            } else {
+                try manager.disable(bottle: bottle, events: r.renderer)
+            }
+        }
+    }
+
+    func setCrashDialog(_ bottle: String, shown: Bool) {
+        let paths = paths, runner = runner
+        runBottleTask(bottle, title: shown ? "크래시 대화상자 켜는 중" : "크래시 대화상자 끄는 중") { _ in
+            try CrashDialogSetting(paths: paths, runner: runner).set(bottle: bottle, shown: shown)
+        }
+    }
+
+    func crashDialogShown(_ bottle: String) async -> Bool {
+        let paths = paths, runner = runner
+        return await Task.detached { CrashDialogSetting(paths: paths, runner: runner).isShown(bottle: bottle) }.value
+    }
+
+    func installWebView2(_ bottle: String) {
+        let paths = paths, runner = runner
+        runBottleTask(bottle, title: "WebView2 설치 중 (몇 분 걸릴 수 있습니다)", keepOnSuccess: true) { r in
+            let version = try WebView2Installer(paths: paths, runner: runner).install(bottle: bottle) { received, total in
+                r.progress(message: nil, fraction: total > 0 ? Double(received) / Double(total) : nil)
+            }
+            r.progress(message: "WebView2 \(version) 설치 완료", fraction: nil)
+        }
+    }
+
+    func webView2Version(_ bottle: String) async -> String? {
+        let paths = paths, runner = runner
+        return await Task.detached { WebView2Installer(paths: paths, runner: runner).installedVersion(bottle: bottle) }.value
+    }
+
     func setJapaneseFonts(_ bottle: String, enabled: Bool) {
         let paths = paths, runner = runner
         runBottleTask(bottle, title: enabled ? "일본어 폰트 치환 등록" : "일본어 폰트 치환 지우기") { _ in

@@ -38,7 +38,7 @@ public struct BottleOperations: Sendable {
         return config
     }
 
-    /// prefix만 휴지통으로 보내고 다시 만든다. DXVK였으면 DLL을 다시 복사하고, 일본어 폰트 치환이 있었으면 다시 등록한다
+    /// prefix만 휴지통으로 보내고 다시 만든다. DXVK·Mesa였으면 DLL을 다시 복사하고, 일본어 폰트 치환이 있었으면 다시 등록한다
     public func reset(
         name: String,
         log: @escaping @Sendable (String) -> Void = { _ in },
@@ -54,6 +54,10 @@ public struct BottleOperations: Sendable {
             _ = try RendererManager(paths: paths, runner: runner).switchRenderer(
                 bottle: name, to: .dxvk, dxvkVersion: config.dxvkVersion, forceCopy: true, events: rendererEvents
             )
+        }
+        if config.mesaVersion != nil {
+            log("OpenGL이 Mesa라 Mesa DLL을 다시 넣습니다")
+            _ = try MesaManager(paths: paths, runner: runner).enable(bottle: name, events: rendererEvents)
         }
         if hadFonts {
             log("일본어 폰트 치환을 다시 등록합니다")
@@ -81,6 +85,7 @@ extension RendererEvent {
         case .copied(let path): return "  복사 \(path)"
         case .restored(let path): return "  복원 \(path)"
         case .overridesOnly: return "DLL 파일은 그대로 두고 오버라이드만 바꿉니다"
+        case .info(let text): return text
         }
     }
 

@@ -33,6 +33,13 @@ public final class KosmicKrispManager: Sendable {
         self.github = github
     }
 
+    /// 설치된 것 중 가장 새 버전 (받지 않는다)
+    public static func newestInstalled(paths: Paths) -> String? {
+        guard let entries = try? FileManager.default.contentsOfDirectory(atPath: paths.kosmicKrispRoot.path) else { return nil }
+        return entries.filter { FileOps.exists(paths.kosmicKrispICD($0)) }
+            .max { VersionOrder.compare($0, $1) < 0 }
+    }
+
     /// 설치된 것, 새 버전부터
     public func installed() -> [KosmicKrispComponent] {
         guard let entries = try? FileManager.default.contentsOfDirectory(at: paths.kosmicKrispRoot, includingPropertiesForKeys: nil) else { return [] }

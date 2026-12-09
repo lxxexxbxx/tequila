@@ -81,6 +81,9 @@ public struct Paths: Sendable, Equatable {
     public func kosmicKrispDir(_ version: String) -> URL { kosmicKrispRoot.appendingPathComponent(version, isDirectory: true) }
     public func kosmicKrispICD(_ version: String) -> URL { kosmicKrispDir(version).appendingPathComponent(KosmicKrispComponent.icdFileName) }
     /// Valve의 맥용 steamcmd (Steam 게임 윈도우 빌드 받기)
+    public var mesaRoot: URL { componentsDir.appendingPathComponent("mesa", isDirectory: true) }
+    public func mesaDir(_ version: String) -> URL { mesaRoot.appendingPathComponent(version, isDirectory: true) }
+
     public var steamcmdDir: URL { componentsDir.appendingPathComponent("steamcmd", isDirectory: true) }
 
     // MARK: 보틀

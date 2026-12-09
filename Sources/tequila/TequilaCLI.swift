@@ -27,6 +27,8 @@ struct TequilaCLI: ParsableCommand {
             KillCommand.self,
             ShellCommand.self,
             RendererCommand.self,
+            MesaCommand.self,
+            WebView2Command.self,
             GameCommand.self,
             PlayCommand.self,
             SavesCommand.self,

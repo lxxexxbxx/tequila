@@ -16,6 +16,9 @@ public enum RendererOverrides {
         for dll in dlls {
             result[DllOverrides.normalize(dll)] = mode
         }
+        if config.mesaVersion != nil {
+            result.merge(MesaComponent.dllOverrides) { _, new in new }
+        }
         return result
     }
 
@@ -24,7 +27,21 @@ public enum RendererOverrides {
     /// - dxvk gplasync판(`3.2-gplasync`): `DXVK_ASYNC=1` — 처음 보는 셰이더를 기다리지 않고 뒤에서 만든다
     /// - dxvk + KosmicKrisp(DXVK 2.x 이후): `VK_DRIVER_FILES`를 KosmicKrisp의 ICD로 — 런타임의 Vulkan 로더가 MoltenVK 대신 이것을 쓴다.
     ///   `paths`가 없으면 넣지 않는다
+    /// - Mesa를 켠 보틀(`mesaVersion`): zink 환경변수와, 렌더러가 넣지 않았으면 KosmicKrisp의 `VK_DRIVER_FILES`
     public static func environment(for config: BottleConfig, paths: Paths? = nil) -> [String: String] {
+        var env = rendererEnvironment(for: config, paths: paths)
+        if config.mesaVersion != nil {
+            env.merge(MesaComponent.environment) { _, new in new }
+            // zink는 Vulkan 위에서 돈다. MoltenVK는 zink가 요구하는 기능이 모자라 KosmicKrisp를 쓴다
+            if env["VK_DRIVER_FILES"] == nil, let paths,
+               let version = config.kosmicKrispVersion ?? KosmicKrispManager.newestInstalled(paths: paths) {
+                env["VK_DRIVER_FILES"] = paths.kosmicKrispICD(version).path
+            }
+        }
+        return env
+    }
+
+    static func rendererEnvironment(for config: BottleConfig, paths: Paths?) -> [String: String] {
         switch config.renderer {
         case .d3dmetal: return ["ROSETTA_ADVERTISE_AVX": "1"]
         case .dxvk:

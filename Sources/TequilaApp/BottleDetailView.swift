@@ -25,6 +25,8 @@ struct BottleDetailView: View {
     let bottle: BottleConfig
     @State private var usage: Int64?
     @State private var fontsEnabled: Bool?
+    @State private var crashDialogShown: Bool?
+    @State private var webView2: String??
     @State private var confirmReset = false
     @State private var confirmDelete = false
 
@@ -67,6 +69,29 @@ struct BottleDetailView: View {
                     Text("MS 고딕·명조 등을 macOS 히라기노로 바꿔 글자가 □로 나오지 않게 합니다").font(.caption)
                 }
                 .disabled(fontsEnabled == nil)
+                Toggle(isOn: Binding(get: { bottle.mesaVersion != nil }, set: { library.setMesa(bottle.name, enabled: $0) })) {
+                    Text("OpenGL을 Mesa(zink)로")
+                    Text(bottle.mesaVersion.map { "Mesa \($0) — OpenGL 4.5를 Vulkan(KosmicKrisp) 위에서 돌립니다" }
+                         ?? "Wine의 OpenGL은 2.1까지라 OpenGL 3.3 이상 게임이 회색 화면 뒤 꺼질 때 켭니다")
+                        .font(.caption)
+                }
+                Toggle(isOn: Binding(get: { crashDialogShown ?? true }, set: { on in
+                    crashDialogShown = on
+                    library.setCrashDialog(bottle.name, shown: on)
+                })) {
+                    Text("크래시 대화상자")
+                    Text("끄면 프로그램이 죽어도 Wine의 “프로그램 오류” 창을 띄우지 않습니다 (실행 로그에는 남음)").font(.caption)
+                }
+                .disabled(crashDialogShown == nil)
+                LabeledContent("WebView2") {
+                    switch webView2 {
+                    case .none: ProgressView().controlSize(.small)
+                    case .some(.some(let version)): Text(version)
+                    case .some(.none):
+                        Button("설치") { library.installWebView2(bottle.name) }
+                            .help("STOVE 등 웹 화면을 쓰는 런처에 필요합니다. Microsoft의 설치 프로그램(약 2MB)을 받아 돌리고, 그것이 런타임 본체를 더 받습니다")
+                    }
+                }
                 LabeledContent("디스크 사용량") {
                     if let usage {
                         Text(ByteCountFormatter.string(fromByteCount: usage, countStyle: .file))
@@ -148,7 +173,11 @@ struct BottleDetailView: View {
         .formStyle(.grouped)
         .navigationTitle(bottle.name)
         .task { usage = await library.diskUsage(bottle.name) }
-        .task(id: library.isBusy(bottle.name)) { fontsEnabled = await library.japaneseFontsEnabled(bottle.name) }
+        .task(id: library.isBusy(bottle.name)) {
+            fontsEnabled = await library.japaneseFontsEnabled(bottle.name)
+            crashDialogShown = await library.crashDialogShown(bottle.name)
+            webView2 = .some(await library.webView2Version(bottle.name))
+        }
         .confirmationDialog("\(bottle.name)의 prefix를 다시 만들까요?", isPresented: $confirmReset) {
             Button("초기화", role: .destructive) { library.resetBottle(bottle.name) }
         } message: {

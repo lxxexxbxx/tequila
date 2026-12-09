@@ -41,6 +41,8 @@ public enum RendererEvent: Sendable {
     case copied(String)
     case restored(String)
     case overridesOnly
+    /// 그 밖의 진행 한 줄 (Mesa 등)
+    case info(String)
 }
 
 /// 렌더러 전환. DLL 오버라이드만 바꾸는 방식이라 전환이 빠르고 되돌리기 쉽다.
