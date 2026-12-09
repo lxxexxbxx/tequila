@@ -31,6 +31,7 @@ struct TequilaApp: App {
                     .disabled(library.bottles.isEmpty)
                 SteamViewerMenuButton(library: library)
                 Divider()
+                Button("처음 설정…") { library.sheet = .firstRun }
                 Button("새로 고침") { library.reload() }
                     .keyboardShortcut("r")
             }
@@ -163,6 +164,7 @@ struct ContentView: View {
             case .steamGet: SteamGetSheet { appid in selection = .download(appid) }
             case .addArchive: ArchiveSheet { added in selection = .game(added.id) }
             case .importTransfer: ImportSheet()
+            case .firstRun: FirstRunSheet { name in selection = .bottle(name) }
             }
         }
         .alert("tequila", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
@@ -182,6 +184,13 @@ struct ContentView: View {
         .onAppear {
             if selection == nil, let first = library.games.first { selection = .game(first.id) }
             takeOpenedFiles()
+        }
+        .task {
+            // 런타임이나 보틀이 없으면(새 기기) 처음 설정을 띄운다. onAppear에서 바로 띄우면 창이 화면에 오르기 전이라 시트가 무시된다
+            try? await Task.sleep(for: .milliseconds(400))
+            if library.sheet == nil, library.runtimes.isEmpty || library.bottles.isEmpty {
+                library.sheet = .firstRun
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .tequilaOpenFiles)) { _ in takeOpenedFiles() }
     }
@@ -224,9 +233,21 @@ struct GameRow: View {
 }
 
 struct Placeholder: View {
+    @Environment(Library.self) private var library
+
     var body: some View {
-        ContentUnavailableView("게임이나 보틀을 고르세요", systemImage: "wineglass",
-                               description: Text("왼쪽 목록에서 고르거나 + 로 게임 추가·보틀 만들기·Steam 게임 받기. 압축 파일이나 exe를 창에 끌어다 놓아도 됩니다"))
+        if library.runtimes.isEmpty || library.bottles.isEmpty {
+            ContentUnavailableView {
+                Label("처음 설정이 필요합니다", systemImage: "wineglass")
+            } description: {
+                Text("Wine 런타임을 받고 보틀을 만들면 게임을 추가할 수 있습니다")
+            } actions: {
+                Button("처음 설정…") { library.sheet = .firstRun }
+            }
+        } else {
+            ContentUnavailableView("게임이나 보틀을 고르세요", systemImage: "wineglass",
+                                   description: Text("왼쪽 목록에서 고르거나 + 로 게임 추가·보틀 만들기·Steam 게임 받기. 압축 파일이나 exe를 창에 끌어다 놓아도 됩니다"))
+        }
     }
 }
 

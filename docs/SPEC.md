@@ -13,7 +13,7 @@ Dec 6, 2026
 | 구분 | 내용 |
 | --- | --- |
 | 포함 | Wine 런타임 다운로드/관리, 보틀(WINEPREFIX) 생성/삭제, 실행, 보틀별 환경변수, 일본어 로케일, 렌더러 전환(WineD3D, DXVK), 게임 프로필, 실행 로그, 환경 점검(doctor) |
-| 제외 | GUI, Apple Game Porting Toolkit 및 D3DMetal(2026-12-07 사용자 결정으로 도입, 아래 참고), Wine 소스 빌드, 코드 서명/공증, 배포용 패키징, Steam 클라이언트 전용 최적화 |
+| 제외 | GUI, Apple Game Porting Toolkit 및 D3DMetal(2026-12-07 사용자 결정으로 도입, 아래 참고), Wine 소스 빌드, 코드 서명/공증(스크립트만 준비, 아래 참고), Steam 클라이언트 전용 최적화 |
 
 런타임 계층은 추상화해 두되, 이번 범위에서 구현하는 런타임 소스는 Gcenx WineHQ 빌드 하나뿐이다.
 
@@ -412,3 +412,12 @@ Wine이 필요 없는 로직은 전부 단위 테스트로 덮고, Wine이 필�
 - 영구 삭제(`rm -rf`)를 코드와 작업 중 모두 쓰지 않는다. 예외는 임시 디렉터리와 이 도구가 만든 로그 정리뿐이다.
 - `$BOTTLE_HOME`과 레포 밖에는 쓰지 않는다. 게임 파일과 런타임 바이너리는 레포에 커밋하지 않는다(`.gitignore`).
 - ~~GPTK/D3DMetal 관련 코드는 넣지 않는다.~~ (2026-12-07 사용자 결정으로 도입. 범위 절 참고)
+
+## 배포 준비 (2026-12-09)
+
+- 배포용 zip: `scripts/package.sh` → `dist/Tequila-<VERSION>-arm64.zip` (Tequila.app + `설치 안내.md`). 앱 안 `Contents/Resources/bin/tequila`에 CLI가 들어 있다
+- 처음 설정(GUI): 런타임이나 보틀이 없으면 창이 뜬다. Rosetta 2(관리자 암호 창) → wine-staging 검증판 → 보틀(macOS 26 이상이면 DXVK 3.2) → (선택) CLI를 `~/.local/bin`에 연결하고 `~/.zprofile`에 PATH
+- 검증한 판 고정(`Pinned`): 버전을 고르지 않으면 wine-staging 11.23, DXVK 3.2(macOS 26 미만은 1.10.3-20230507-repack), KosmicKrisp 20261128_1, Mesa 26.3.1. 받은 파일은 GitHub digest가 없어도 고정한 sha256과 대조한다. `tequila runtime install latest`는 최신
+- gptk(애플 GPTK) 런타임은 라이선스가 개발·테스트용이라 GUI에서 기본으로 숨긴다 (설정 `showGPTK`, 런타임 탭의 체크박스)
+- 서명: 기본 ad-hoc. Developer ID와 공증 프로필이 있으면 `TEQUILA_SIGN_IDENTITY`, `TEQUILA_NOTARY_PROFILE`로 hardened runtime 서명·공증·staple (계정이 없어 아직 실행해 보지 않음)
+

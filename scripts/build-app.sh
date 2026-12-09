@@ -1,13 +1,16 @@
 #!/bin/zsh
 # GUI 앱 빌드: TequilaApp(release)을 Tequila.app 번들로 묶어 ~/Applications에 설치한다.
-# Xcode 없이 Command Line Tools만으로 된다. 서명은 ad-hoc(이 맥에서만 실행).
-# 앱만 새로 깔면 ~/.local/bin의 CLI가 옛 버전으로 남으므로 tequila(release)도 함께 빌드해 설치한다.
+# Xcode 없이 Command Line Tools만으로 된다. 서명은 기본 ad-hoc(이 맥에서만 실행).
+# CLI(tequila)도 함께 빌드해 앱 안(Contents/Resources/bin/tequila)에 넣고, ~/.local/bin/tequila에도 설치한다
+# (앱만 새로 깔면 CLI가 옛 버전으로 남던 것). 배포용 zip은 scripts/package.sh.
 #
 #   ./scripts/build-app.sh                  # ~/Applications/Tequila.app + ~/.local/bin/tequila
 #   TEQUILA_APP_DIR=/tmp ./scripts/build-app.sh
-#   TEQUILA_SKIP_CLI=1 ./scripts/build-app.sh   # CLI는 건드리지 않음
+#   TEQUILA_SKIP_CLI=1 ./scripts/build-app.sh   # ~/.local/bin은 건드리지 않음 (앱 안에는 넣는다)
 #
-# 환경 변수: TEQUILA_APP_DIR (기본 ~/Applications), TEQUILA_BIN_DIR (기본 ~/.local/bin), TEQUILA_SKIP_CLI
+# 환경 변수: TEQUILA_APP_DIR (기본 ~/Applications), TEQUILA_BIN_DIR (기본 ~/.local/bin), TEQUILA_SKIP_CLI,
+#   TEQUILA_SIGN_IDENTITY (기본 "-" = ad-hoc. "Developer ID Application: …"이면 hardened runtime·타임스탬프로 서명),
+#   TEQUILA_BUNDLE_ID (기본 local.tequila.app)
 # 아이콘은 assets/AppIcon.icns를 쓴다. 다시 그리려면: swift scripts/make-icon.swift assets/AppIcon.icns assets/AppIcon-1024.png
 set -euo pipefail
 
@@ -16,19 +19,27 @@ APP_DIR="${TEQUILA_APP_DIR:-$HOME/Applications}"
 APP="$APP_DIR/Tequila.app"
 BIN_DIR="${TEQUILA_BIN_DIR:-$HOME/.local/bin}"
 ICON="$REPO/assets/AppIcon.icns"
-VERSION="$(git -C "$REPO" describe --always --dirty 2>/dev/null || echo dev)"
+VERSION="$(cat "$REPO/VERSION" 2>/dev/null || echo 0.0.0)"
+BUILD="$(git -C "$REPO" describe --always --dirty 2>/dev/null || echo dev)"
+IDENTITY="${TEQUILA_SIGN_IDENTITY:--}"
+BUNDLE_ID="${TEQUILA_BUNDLE_ID:-local.tequila.app}"
 
 step() { print -P "%B==> $1%b"; }
 
-step "빌드 (release, TequilaApp)"
+step "빌드 (release, TequilaApp·tequila)"
 swift build -c release --product TequilaApp --package-path "$REPO"
-BIN="$(swift build -c release --package-path "$REPO" --show-bin-path)/TequilaApp"
+swift build -c release --product tequila --package-path "$REPO"
+BIN_PATH="$(swift build -c release --package-path "$REPO" --show-bin-path)"
+BIN="$BIN_PATH/TequilaApp"
+CLI="$BIN_PATH/tequila"
 
 step "번들: $APP"
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/tequila-app.XXXXXX")"
 trap 'rm -rf "$STAGE"' EXIT
-mkdir -p "$STAGE/Tequila.app/Contents/MacOS" "$STAGE/Tequila.app/Contents/Resources"
+mkdir -p "$STAGE/Tequila.app/Contents/MacOS" "$STAGE/Tequila.app/Contents/Resources/bin"
 cp "$BIN" "$STAGE/Tequila.app/Contents/MacOS/TequilaApp"
+# 앱의 "처음 설정 > 명령줄 도구 설치"가 ~/.local/bin/tequila를 이 파일로 연결한다 (CLIInstaller.embeddedPath)
+cp "$CLI" "$STAGE/Tequila.app/Contents/Resources/bin/tequila"
 if [[ -f "$ICON" ]]; then
   cp "$ICON" "$STAGE/Tequila.app/Contents/Resources/AppIcon.icns"
 else
@@ -41,13 +52,13 @@ cat > "$STAGE/Tequila.app/Contents/Info.plist" <<PLIST
 <dict>
   <key>CFBundleName</key><string>Tequila</string>
   <key>CFBundleDisplayName</key><string>Tequila</string>
-  <key>CFBundleIdentifier</key><string>local.tequila.app</string>
+  <key>CFBundleIdentifier</key><string>${BUNDLE_ID}</string>
   <key>CFBundleExecutable</key><string>TequilaApp</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleIconName</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.1</string>
-  <key>CFBundleVersion</key><string>${VERSION}</string>
+  <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+  <key>CFBundleVersion</key><string>${BUILD}</string>
   <key>CFBundleDevelopmentRegion</key><string>ko</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.games</string>
@@ -81,7 +92,16 @@ cat > "$STAGE/Tequila.app/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
-codesign --force --sign - "$STAGE/Tequila.app"
+if [[ "$IDENTITY" == "-" ]]; then
+  codesign --force --sign - "$STAGE/Tequila.app/Contents/Resources/bin/tequila"
+  codesign --force --sign - "$STAGE/Tequila.app"
+else
+  # 공증(notarytool)을 받으려면 hardened runtime과 보안 타임스탬프가 있어야 한다. 안쪽 실행 파일부터 서명
+  step "서명: $IDENTITY"
+  codesign --force --options runtime --timestamp --sign "$IDENTITY" "$STAGE/Tequila.app/Contents/Resources/bin/tequila"
+  codesign --force --options runtime --timestamp --sign "$IDENTITY" "$STAGE/Tequila.app"
+fi
+codesign --verify --strict "$STAGE/Tequila.app"
 
 mkdir -p "$APP_DIR"
 if [[ -d "$APP" ]]; then
@@ -101,10 +121,6 @@ if [[ "${TEQUILA_SKIP_CLI:-}" == "1" ]]; then
 fi
 
 # 앱만 갱신하면 CLI가 옛 버전으로 남는다: install.sh와 같은 방식으로 교체한다
-step "빌드 (release, tequila)"
-swift build -c release --product tequila --package-path "$REPO"
-CLI="$(swift build -c release --package-path "$REPO" --show-bin-path)/tequila"
-
 step "설치: $BIN_DIR/tequila"
 mkdir -p "$BIN_DIR"
 cp -f "$CLI" "$BIN_DIR/tequila.new"

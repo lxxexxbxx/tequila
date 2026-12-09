@@ -22,3 +22,6 @@ DerivedData/
 
 # 테스트 픽스처는 커밋한다
 !Tests/Fixtures/*.zip
+
+# 배포용 zip (scripts/package.sh)
+/dist/

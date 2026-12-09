@@ -41,9 +41,17 @@ cp -f "$BUILT" "$BIN_DIR/tequila.new"
 mv -f "$BIN_DIR/tequila.new" "$BIN_DIR/tequila"
 chmod +x "$BIN_DIR/tequila"
 
-if [[ ":$PATH:" != *":$BIN_DIR:"* ]]; then
-  print -P "%F{yellow}주의:%f $BIN_DIR 가 PATH에 없습니다. ~/.zshrc에 다음 줄을 추가하고 새 터미널을 여세요:"
-  echo "  export PATH=\"$BIN_DIR:\$PATH\""
+if [[ ":$PATH:" != *":$BIN_DIR:"* ]] && ! grep -qs '^[^#]*PATH.*\.local/bin' ~/.zprofile ~/.zshrc ~/.zshenv; then
+  LINE='export PATH="$HOME/.local/bin:$PATH"  # tequila'
+  print -P "%F{yellow}주의:%f $BIN_DIR 가 PATH에 없습니다. ~/.zprofile에 다음 줄을 넣어야 터미널에서 tequila를 쓸 수 있습니다:"
+  echo "  $LINE"
+  if [[ -t 0 ]] && read -q "?지금 넣을까요? [y/N] "; then
+    echo
+    print -r -- "$LINE" >> ~/.zprofile
+    echo "넣었습니다. 새 터미널 창부터 적용됩니다"
+  else
+    echo
+  fi
 fi
 
 step "GUI 앱: ~/Applications/Tequila.app"

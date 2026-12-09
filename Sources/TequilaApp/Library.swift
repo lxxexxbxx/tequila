@@ -12,7 +12,7 @@ struct RunningGame: Identifiable {
 }
 
 enum AppSheet: String, Identifiable {
-    case addGame, createBottle, steamGet, addArchive, importTransfer
+    case addGame, createBottle, steamGet, addArchive, importTransfer, firstRun
     var id: String { rawValue }
 }
 

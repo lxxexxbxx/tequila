@@ -4,7 +4,17 @@ macOS(Apple Silicon)에서 Windows 게임을 돌리기 위한 Wine 런처. CLI(`
 Wine은 [Gcenx/macOS_Wine_builds](https://github.com/Gcenx/macOS_Wine_builds) 빌드를 받아 쓰고,
 게임마다 보틀(WINEPREFIX)을 나눠 관리한다. 명세는 [docs/SPEC.md](docs/SPEC.md), 구현 중 확인한 사실은 [docs/NOTES.md](docs/NOTES.md).
 
-## 설치 (새 맥 포함)
+## 설치
+
+### 배포판 (개발 도구 없이)
+
+`./scripts/package.sh`가 만든 `dist/Tequila-<버전>-arm64.zip`을 받아 `Tequila.app`을 응용 프로그램 폴더로 옮기고 연다.
+처음 열면 "처음 설정" 창이 Rosetta 2 → Wine(검증한 판) → 보틀 → (선택) 명령줄 도구 순서로 준비한다.
+받는 사람용 안내는 [docs/INSTALL-client.md](docs/INSTALL-client.md) (zip에 `설치 안내.md`로 들어간다).
+ad-hoc 서명이라 받은 맥에서는 Gatekeeper가 처음 한 번 막는다. Developer ID가 있으면
+`TEQUILA_SIGN_IDENTITY`·`TEQUILA_NOTARY_PROFILE`을 주어 서명·공증한다 (`scripts/package.sh` 머리말).
+
+### 소스에서 (개발용, 새 맥 포함)
 
 ```sh
 git clone <이 레포> && cd tequila
@@ -13,9 +23,9 @@ git clone <이 레포> && cd tequila
 
 `install.sh`가 하는 일 (여러 번 실행해도 안전):
 
-1. Swift 확인 — 없으면 `xcode-select --install` 안내 후 중단
+1. 개발 도구 확인(`xcode-select -p`) — 없으면 `xcode-select --install` 안내 후 중단
 2. Apple Silicon이면 Rosetta 2 확인, 없으면 `softwareupdate --install-rosetta` 실행
-3. `swift build -c release` → `~/.local/bin/tequila`에 복사 (PATH에 없으면 `~/.zshrc`에 넣을 줄 안내)
+3. `swift build -c release` → `~/.local/bin/tequila`에 복사 (PATH에 없으면 `~/.zprofile`에 넣을지 묻는다)
 4. `tequila init` 실행
 
 필요: macOS 14+, Swift 6 (Command Line Tools면 충분). 개발 중 테스트는 `./scripts/test.sh`.

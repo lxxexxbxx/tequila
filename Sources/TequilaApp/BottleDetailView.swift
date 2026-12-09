@@ -242,7 +242,7 @@ struct CreateBottleSheet: View {
     @State private var name = ""
     @State private var runtime: String?
     @State private var locale: String? = "ja_JP.UTF-8"
-    @State private var renderer: Renderer = .wined3d
+    @State private var renderer: Renderer = FirstRun.suggestedRenderer()
     @State private var japaneseFonts = true
     @State private var started: String?
     @State private var error: String?
@@ -274,7 +274,8 @@ struct CreateBottleSheet: View {
             .disabled(started != nil && library.isBusy(started!))
             HStack {
                 if library.runtimes.isEmpty {
-                    Text("설치된 Wine 런타임이 없습니다: tequila runtime install").font(.caption).foregroundStyle(.orange)
+                    Text("설치된 Wine 런타임이 없습니다").font(.caption).foregroundStyle(.orange)
+                    Button("처음 설정…") { library.sheet = .firstRun }.controlSize(.small)
                 }
                 Spacer()
                 Button(started == nil ? "취소" : "닫기") { dismiss() }
