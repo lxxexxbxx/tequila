@@ -12,6 +12,7 @@ enum LaunchFlow {
         let launcher = WineLauncher(paths: ctx.paths, runner: ctx.runner)
         let prepared = try launcher.prepare(options)
         for w in prepared.warnings { Console.warning(w) }
+        for n in prepared.notes { Console.print(n) }
 
         let handle = try launcher.start(prepared)
         if options.detach {

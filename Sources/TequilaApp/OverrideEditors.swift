@@ -32,7 +32,7 @@ struct EnvEditor: View {
     private var warning: String? {
         let key = input.split(separator: "=", maxSplits: 1).first.map(String.init) ?? ""
         switch key {
-        case "WINEDLLOVERRIDES": return "WINEDLLOVERRIDES를 직접 정하면 DLL 오버라이드와 렌더러 설정 대신 이 값을 그대로 씁니다. 아래 DLL 오버라이드를 권장합니다"
+        case "WINEDLLOVERRIDES": return "WINEDLLOVERRIDES는 DLL 오버라이드·렌더러 설정과 합쳐집니다 (같은 DLL은 이 값이 이김). 아래 DLL 오버라이드를 권장합니다"
         case "WINEPREFIX": return "WINEPREFIX를 바꾸면 이 보틀의 prefix 대신 다른 경로를 씁니다"
         default: return nil
         }

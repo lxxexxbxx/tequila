@@ -9,6 +9,8 @@ public final class GameLaunch: Sendable {
     public let handle: any ProcessHandle
     public let logFile: URL?
     public let warnings: [String]
+    /// 사람에게 알릴 참고 (예: 앱 폴더의 MSVC 런타임을 씀)
+    public var notes: [String] { wine?.prepared.notes ?? [] }
     /// 사람이 읽을 실행 방식 (예: "jp 보틀", "맥용 NW.js 0.121.0")
     public let runnerDescription: String
 

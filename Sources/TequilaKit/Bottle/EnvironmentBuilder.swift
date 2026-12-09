@@ -27,6 +27,21 @@ public enum DllOverrides {
         overrides.keys.sorted().map { "\($0)=\(overrides[$0]!)" }.joined(separator: ";")
     }
 
+    /// `WINEDLLOVERRIDES` 문자열을 이름 → 모드로 나눈다. Wine 형식 그대로 `;`로 항목을, 항목 안에서는 첫 `=`로
+    /// 이름들과 모드를 가르고, 이름은 `,`로 여럿 쓸 수 있다 (`d3d11,dxgi=n,b;mscoree=`). `=`이 없는 항목은 건너뛴다
+    public static func parse(_ text: String) -> [String: String] {
+        var result: [String: String] = [:]
+        for entry in text.split(separator: ";") {
+            guard let eq = entry.firstIndex(of: "=") else { continue }
+            let mode = String(entry[entry.index(after: eq)...]).replacingOccurrences(of: " ", with: "")
+            for name in entry[..<eq].split(separator: ",") {
+                let key = normalize(String(name))
+                if !key.isEmpty { result[key] = mode }
+            }
+        }
+        return result
+    }
+
     /// CLI 인자 "d3d11=n,b"를 나눈다. 모드는 비어 있어도 된다 (비활성).
     public static func parseAssignment(_ text: String) throws -> (name: String, mode: String) {
         guard let eq = text.firstIndex(of: "=") else {
@@ -56,6 +71,8 @@ public struct EnvironmentLayers: Sendable, Equatable {
     /// 4. 렌더러가 요구하는 DLL 오버라이드와 환경변수
     public var rendererDllOverrides: [String: String]
     public var rendererEnv: [String: String]
+    /// 4-1. 실행 파일 폴더에 든 MSVC 런타임 (`AppLocalRuntime`). 보틀·게임 설정이 덮어쓴다
+    public var appLocalDllOverrides: [String: String]
     /// 5. 보틀 설정
     public var bottleEnv: [String: String]
     public var bottleDllOverrides: [String: String]
@@ -72,6 +89,7 @@ public struct EnvironmentLayers: Sendable, Equatable {
         locale: String? = nil,
         rendererDllOverrides: [String: String] = [:],
         rendererEnv: [String: String] = [:],
+        appLocalDllOverrides: [String: String] = [:],
         bottleEnv: [String: String] = [:],
         bottleDllOverrides: [String: String] = [:],
         gameEnv: [String: String] = [:],
@@ -84,6 +102,7 @@ public struct EnvironmentLayers: Sendable, Equatable {
         self.locale = locale
         self.rendererDllOverrides = rendererDllOverrides
         self.rendererEnv = rendererEnv
+        self.appLocalDllOverrides = appLocalDllOverrides
         self.bottleEnv = bottleEnv
         self.bottleDllOverrides = bottleDllOverrides
         self.gameEnv = gameEnv
@@ -103,7 +122,7 @@ public struct ComposedEnvironment: Sendable, Equatable {
     public var loggedVariables: [(key: String, value: String)] {
         variables
             .filter { key, _ in
-                key == "LANG" || ["WINE", "LC_", "DXVK_", "VK_", "MVK_"].contains { key.hasPrefix($0) }
+                key == "LANG" || ["WINE", "LC_", "DXVK_", "VK_", "MVK_", "GALLIUM_", "MESA_"].contains { key.hasPrefix($0) }
             }
             .sorted { $0.key < $1.key }
             .map { ($0.key, $0.value) }
@@ -116,7 +135,8 @@ public struct ComposedEnvironment: Sendable, Equatable {
 /// 1. 상속 환경에서 WINE*로 시작하는 변수를 모두 제거
 /// 2. WINEPREFIX, WINEDEBUG=-all
 /// 3. locale → LANG, LC_ALL
-/// 4~6. 렌더러 → 보틀 → 게임 순으로 DLL 오버라이드를 합쳐 WINEDLLOVERRIDES 한 줄로
+/// 4~7. 렌더러 → 앱 폴더 MSVC 런타임 → 보틀 → 게임 → --env 순으로 DLL 오버라이드를 합쳐 WINEDLLOVERRIDES 한 줄로.
+///    env에 직접 쓴 WINEDLLOVERRIDES(보틀 env, 게임 env, --env)도 그 단계의 오버라이드로 읽어 합친다 (통째로 바꾸지 않는다)
 /// 4. 렌더러 env (d3dmetal의 ROSETTA_ADVERTISE_AVX)
 /// 5. 보틀 env
 /// 6. 게임 env
@@ -126,7 +146,7 @@ public enum EnvironmentBuilder {
     public static let verboseDebug = "err+all,warn+module"
 
     public static func build(_ layers: EnvironmentLayers) -> ComposedEnvironment {
-        var warnings: [String] = []
+        let warnings: [String] = []
 
         // 1
         let removed = layers.inherited.keys.filter { $0.hasPrefix("WINE") }.sorted()
@@ -142,29 +162,33 @@ public enum EnvironmentBuilder {
             env["LC_ALL"] = locale
         }
 
-        // 4~6 DLL 오버라이드
-        let overrides = DllOverrides.merge([layers.rendererDllOverrides, layers.bottleDllOverrides, layers.gameDllOverrides])
-        if !overrides.isEmpty {
-            env["WINEDLLOVERRIDES"] = DllOverrides.serialize(overrides)
+        // 4~7 DLL 오버라이드. env의 WINEDLLOVERRIDES는 같은 단계 dllOverrides 뒤에 합친다
+        func envOverrides(_ layer: [String: String]) -> [String: String] {
+            layer["WINEDLLOVERRIDES"].map(DllOverrides.parse) ?? [:]
         }
+        let overrides = DllOverrides.merge([
+            layers.rendererDllOverrides, layers.appLocalDllOverrides,
+            layers.bottleDllOverrides, envOverrides(layers.bottleEnv),
+            layers.gameDllOverrides, envOverrides(layers.gameEnv),
+            envOverrides(layers.cliEnv),
+        ])
 
         // 4 렌더러 env, 5, 6 env
         env.merge(layers.rendererEnv) { _, new in new }
-        for (label, layer) in [("보틀 env", layers.bottleEnv), ("게임 프로필 env", layers.gameEnv)] {
-            if layer["WINEDLLOVERRIDES"] != nil {
-                warnings.append("\(label)에 WINEDLLOVERRIDES가 직접 지정돼 있어 dllOverrides 설정 대신 그 값을 그대로 씁니다")
-            }
-            env.merge(layer) { _, new in new }
-        }
+        env.merge(layers.bottleEnv) { _, new in new }
+        env.merge(layers.gameEnv) { _, new in new }
 
         // 7
         if layers.debug {
             env["WINEDEBUG"] = verboseDebug
         }
-        if layers.cliEnv["WINEDLLOVERRIDES"] != nil {
-            warnings.append("--env로 WINEDLLOVERRIDES를 지정해 dllOverrides 설정 대신 그 값을 그대로 씁니다")
-        }
         env.merge(layers.cliEnv) { _, new in new }
+
+        if overrides.isEmpty {
+            env.removeValue(forKey: "WINEDLLOVERRIDES")
+        } else {
+            env["WINEDLLOVERRIDES"] = DllOverrides.serialize(overrides)
+        }
 
         return ComposedEnvironment(variables: env, warnings: warnings, removedInherited: removed)
     }

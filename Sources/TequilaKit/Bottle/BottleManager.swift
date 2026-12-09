@@ -32,7 +32,8 @@ public final class BottleManager: Sendable {
         game: GameProfile? = nil,
         cliEnv: [String: String] = [:],
         debug: Bool = false,
-        inherited: [String: String] = ProcessInfo.processInfo.environment
+        inherited: [String: String] = ProcessInfo.processInfo.environment,
+        appLocalDllOverrides: [String: String] = [:]
     ) throws -> ResolvedBottle {
         let runtime = try runtimes.resolve(config.runtime)
         guard config.renderer.isSupported(by: runtime.flavor) else {
@@ -48,6 +49,7 @@ public final class BottleManager: Sendable {
             locale: config.locale,
             rendererDllOverrides: RendererOverrides.overrides(for: config),
             rendererEnv: RendererOverrides.environment(for: config, paths: paths),
+            appLocalDllOverrides: appLocalDllOverrides,
             bottleEnv: config.env,
             bottleDllOverrides: config.dllOverrides,
             gameEnv: game?.env ?? [:],

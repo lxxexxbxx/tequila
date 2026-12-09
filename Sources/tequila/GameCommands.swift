@@ -179,6 +179,7 @@ struct PlayCommand: ParsableCommand {
         ))
         Console.print("\(game.displayTitle) (\(launch.runnerDescription))")
         for w in launch.warnings { Console.warning(w) }
+        for n in launch.notes { Console.print(n) }
         if detach {
             Console.print("PID \(launch.handle.pid)")
             if let log = launch.logFile { Console.print("로그: \(log.path)") }

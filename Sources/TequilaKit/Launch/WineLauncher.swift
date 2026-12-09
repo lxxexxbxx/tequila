@@ -55,6 +55,8 @@ public struct PreparedLaunch: Sendable {
     public var warnings: [String]
     public var resolved: ResolvedBottle
     public var target: ExecutableTarget?
+    /// 사람에게 알릴 참고 (경고는 아님)
+    public var notes: [String] = []
 }
 
 /// exe 실행 명령을 조합하고 로그를 남긴다.
@@ -85,21 +87,27 @@ public final class WineLauncher: Sendable {
         } catch {
             saveWarnings.append("세이브 폴더 연결 실패: \(error.localizedDescription)")
         }
+        var target: ExecutableTarget?
+        if case .executable(let input) = options.command {
+            target = try ExecutableTarget.classify(input, currentDirectory: options.currentDirectory, homeDirectory: paths.userHome.path)
+        }
+        // 실행 파일 폴더의 MSVC 런타임을 쓰게 한다 (Wine은 내장 런타임을 먼저 쓴다)
+        let appLocal = target.flatMap { AppLocalRuntime.directory(of: $0, prefix: prefix) }
+            .map(AppLocalRuntime.overrides(inDirectory:)) ?? [:]
         let resolved = try bottles.resolve(
-            config, game: options.game, cliEnv: options.cliEnv, debug: options.debug, inherited: options.inherited
+            config, game: options.game, cliEnv: options.cliEnv, debug: options.debug, inherited: options.inherited,
+            appLocalDllOverrides: appLocal
         )
         let env = resolved.environment.variables
 
-        var target: ExecutableTarget?
         let wineArgs: [String]
         var workingDirectory: String
         var output: ProcessOutput
         let logName: String
 
         switch options.command {
-        case .executable(let input):
-            let t = try ExecutableTarget.classify(input, currentDirectory: options.currentDirectory, homeDirectory: paths.userHome.path)
-            target = t
+        case .executable:
+            let t = target!
             wineArgs = t.wineArguments(extra: options.arguments)
             if let dir = t.macDirectory {
                 workingDirectory = dir
@@ -145,7 +153,14 @@ public final class WineLauncher: Sendable {
             output: output,
             detached: options.detach
         )
-        return PreparedLaunch(request: request, logFile: logFile, warnings: resolved.environment.warnings + saveWarnings, resolved: resolved, target: target)
+        var notes: [String] = []
+        if !appLocal.isEmpty {
+            notes.append("실행 파일 폴더의 MSVC 런타임을 씁니다: \(appLocal.keys.sorted().joined(separator: ", "))")
+        }
+        return PreparedLaunch(
+            request: request, logFile: logFile, warnings: resolved.environment.warnings + saveWarnings, resolved: resolved, target: target,
+            notes: notes
+        )
     }
 
     public func start(_ prepared: PreparedLaunch) throws -> any ProcessHandle {

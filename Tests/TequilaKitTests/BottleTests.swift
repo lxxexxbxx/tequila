@@ -67,19 +67,37 @@ struct EnvironmentBuilderTests {
         #expect(result.variables["WINEDLLOVERRIDES"] == "d3d11=b;dxgi=;xinput1_3=b")
     }
 
-    @Test func explicitWinedllOverridesWinsWithWarning() {
+    @Test func explicitWinedllOverridesMergeWithSettings() {
         let result = EnvironmentBuilder.build(EnvironmentLayers(
             inherited: [:],
             prefix: "/p",
             rendererDllOverrides: ["d3d11": "n,b"],
             bottleEnv: ["WINEDLLOVERRIDES": "mscoree="]
         ))
-        #expect(result.variables["WINEDLLOVERRIDES"] == "mscoree=")
-        #expect(result.warnings.count == 1)
+        #expect(result.variables["WINEDLLOVERRIDES"] == "d3d11=n,b;mscoree=")
+        #expect(result.warnings.isEmpty)
 
-        let cli = EnvironmentBuilder.build(EnvironmentLayers(inherited: [:], prefix: "/p", cliEnv: ["WINEDLLOVERRIDES": "x=n"]))
-        #expect(cli.variables["WINEDLLOVERRIDES"] == "x=n")
-        #expect(cli.warnings.count == 1)
+        // --env가 같은 DLL은 덮어쓰고 나머지 설정은 남긴다
+        let cli = EnvironmentBuilder.build(EnvironmentLayers(
+            inherited: [:], prefix: "/p",
+            rendererDllOverrides: ["d3d11": "n,b", "dxgi": "n,b"],
+            bottleDllOverrides: ["vcruntime140": "n,b"],
+            cliEnv: ["WINEDLLOVERRIDES": "x,D3D11.dll=b"]
+        ))
+        #expect(cli.variables["WINEDLLOVERRIDES"] == "d3d11=b;dxgi=n,b;vcruntime140=n,b;x=b")
+    }
+
+    @Test func appLocalRuntimeOverridesYieldToBottle() {
+        let result = EnvironmentBuilder.build(EnvironmentLayers(
+            inherited: [:], prefix: "/p",
+            appLocalDllOverrides: ["vcruntime140": "n,b", "msvcp140": "n,b"],
+            bottleDllOverrides: ["msvcp140": "b"]
+        ))
+        #expect(result.variables["WINEDLLOVERRIDES"] == "msvcp140=b;vcruntime140=n,b")
+    }
+
+    @Test func parsesWineOverrideSyntax() {
+        #expect(DllOverrides.parse("d3d11,dxgi=n,b;mscoree=;bad;=n") == ["d3d11": "n,b", "dxgi": "n,b", "mscoree": ""])
     }
 
     @Test func loggedVariablesAreFiltered() {
