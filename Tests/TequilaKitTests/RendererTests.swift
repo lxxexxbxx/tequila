@@ -142,3 +142,25 @@ struct RendererManagerTests {
         #expect(try Self.read(home, "drive_c/windows/system32/d3d11.dll") == "original-system32-d3d11.dll")
     }
 }
+
+@Suite("기본 DXVK 버전")
+struct DefaultDXVKVersionTests {
+    static let tahoe = OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)
+    static let sonoma = OperatingSystemVersion(majorVersion: 14, minorVersion: 6, patchVersion: 0)
+
+    @Test("새 기기(macOS 26 이상, Vulkan 로더 있음, 받아 둔 DXVK 없음)는 3.2를 받는다")
+    func freshMacGetsKosmicKrispDXVK() {
+        #expect(RendererManager.defaultDXVKVersion(installed: [], hasVulkanLoader: true, macOSVersion: Self.tahoe) == "3.2")
+    }
+
+    @Test("받아 둔 DXVK가 있으면 예전처럼 그 최신을 쓴다")
+    func installedWins() {
+        #expect(RendererManager.defaultDXVKVersion(installed: ["1.10.3-20230507-repack"], hasVulkanLoader: true, macOSVersion: Self.tahoe) == nil)
+    }
+
+    @Test("macOS 26 미만이거나 런타임에 Vulkan 로더가 없으면 1.10 계열(nil)")
+    func olderMacOrNoLoaderKeepsMoltenVK() {
+        #expect(RendererManager.defaultDXVKVersion(installed: [], hasVulkanLoader: true, macOSVersion: Self.sonoma) == nil)
+        #expect(RendererManager.defaultDXVKVersion(installed: [], hasVulkanLoader: false, macOSVersion: Self.tahoe) == nil)
+    }
+}

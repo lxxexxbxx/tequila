@@ -90,6 +90,13 @@ public struct Doctor: Sendable {
         if VersionOrder.compare(version, "10.15") < 0 {
             return DoctorCheck(title: "macOS 버전", status: .fail, detail: "\(detail) — Gcenx Wine 빌드는 Catalina(10.15) 이상 필요")
         }
+        if VersionOrder.compare(version, String(RendererManager.kosmicKrispMinimumMacOS)) < 0 {
+            return DoctorCheck(
+                title: "macOS 버전", status: .warn,
+                detail: "\(detail) — KosmicKrisp(DXVK 2.x 이후, Mesa)는 macOS \(RendererManager.kosmicKrispMinimumMacOS) 이상에서만 돕니다. DXVK는 1.10 계열(MoltenVK)만 쓸 수 있습니다",
+                fix: "macOS \(RendererManager.kosmicKrispMinimumMacOS) 이상으로 업데이트"
+            )
+        }
         return DoctorCheck(title: "macOS 버전", status: .ok, detail: detail)
     }
 

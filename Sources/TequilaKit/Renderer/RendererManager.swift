@@ -54,6 +54,18 @@ public final class RendererManager: Sendable {
     public static let sources: [(owner: String, repo: String)] = [(owner, repo), ("Sikarugir-App", "dxvk")]
     static let backupDirName = ".bottle-backup"
 
+    /// 버전을 고르지 않았고 받아 둔 DXVK도 없을 때 받을 버전.
+    /// DXVK-macOS 1.10 계열(MoltenVK)은 Unity 2022 게임에서 GPU가 멈춘다(VK_ERROR_DEVICE_LOST, 2026-12-09 White).
+    /// 3.2는 KosmicKrisp 위에서 같은 게임이 돈다. KosmicKrisp는 macOS 26 이상용이라 그보다 낮으면 1.10 계열을 그대로 쓴다
+    public static let recommendedDXVK = "3.2"
+    public static let kosmicKrispMinimumMacOS = 26
+
+    /// 버전을 고르지 않았을 때 받을 버전. nil이면 예전 규칙(받아 둔 최신, 없으면 DXVK-macOS 최신)
+    public static func defaultDXVKVersion(installed: [String], hasVulkanLoader: Bool, macOSVersion: OperatingSystemVersion) -> String? {
+        guard installed.isEmpty, hasVulkanLoader, macOSVersion.majorVersion >= kosmicKrispMinimumMacOS else { return nil }
+        return recommendedDXVK
+    }
+
     let paths: Paths
     let runner: any ProcessRunner
     let github: GitHubReleaseClient
@@ -232,7 +244,15 @@ public final class RendererManager: Sendable {
             guard let mvk = Self.moltenVK(in: bundle) else {
                 throw TequilaError.environment("이 런타임(\(runtime.id))은 Vulkan(MoltenVK)을 포함하지 않아 DXVK를 쓸 수 없다")
             }
-            let component = try ensureDXVK(version: dxvkVersion ?? (forceCopy ? config.dxvkVersion : nil), events: events)
+            let requested = dxvkVersion ?? (forceCopy ? config.dxvkVersion : nil)
+            let component = try ensureDXVK(
+                version: requested ?? Self.defaultDXVKVersion(
+                    installed: installedDXVK().map(\.version),
+                    hasVulkanLoader: KosmicKrispManager.vulkanLoader(in: bundle) != nil,
+                    macOSVersion: ProcessInfo.processInfo.operatingSystemVersion
+                ),
+                events: events
+            )
             if component.needsKosmicKrisp {
                 guard KosmicKrispManager.vulkanLoader(in: bundle) != nil else {
                     throw TequilaError.environment("DXVK \(component.version)은 KosmicKrisp 드라이버를 Vulkan 로더로 불러 쓰는데, 이 런타임(\(runtime.id))에는 libvulkan.1.dylib가 없습니다. DXVK 1.10 계열을 쓰세요")

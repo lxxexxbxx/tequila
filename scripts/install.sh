@@ -15,7 +15,8 @@ step() { print -P "%B==> $1%b"; }
 fail() { print -P "%F{red}오류:%f $1" >&2; exit 2; }
 
 step "개발 도구 확인"
-if ! command -v swift >/dev/null 2>&1; then
+# /usr/bin/swift는 개발 도구가 없어도 있는 껍데기라 command -v로는 알 수 없다. 실행하면 설치 창만 뜬다
+if ! /usr/bin/xcode-select -p >/dev/null 2>&1; then
   fail "swift가 없습니다. 먼저 실행하세요: xcode-select --install (설치 후 이 스크립트를 다시 실행)"
 fi
 swift --version 2>&1 | head -1
