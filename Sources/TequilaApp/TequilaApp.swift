@@ -210,9 +210,7 @@ struct GameRow: View {
 
     var body: some View {
         HStack {
-            Image(systemName: game.launcher == .nwjs ? "globe" : "gamecontroller")
-                .foregroundStyle(running ? Color.green : Color.secondary)
-                .frame(width: 18)
+            GameIconView(game: game, size: 26)
             VStack(alignment: .leading, spacing: 1) {
                 Text(game.displayTitle).lineLimit(1)
                 Text(game.bottle).font(.caption).foregroundStyle(.secondary)

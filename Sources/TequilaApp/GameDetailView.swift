@@ -13,11 +13,13 @@ struct GameDetailView: View {
         Form {
             Section {
                 HStack(alignment: .center, spacing: 16) {
-                    Image(systemName: game.launcher == .nwjs ? "globe" : "gamecontroller.fill")
-                        .font(.system(size: 36))
-                        .foregroundStyle(running != nil ? .green : .accentColor)
-                        .frame(width: 56, height: 56)
-                        .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+                    GameIconView(game: game, size: 56)
+                        .overlay(alignment: .bottomTrailing) {
+                            if running != nil {
+                                Circle().fill(.green).frame(width: 14, height: 14)
+                                    .overlay(Circle().stroke(.background, lineWidth: 2))
+                            }
+                        }
                     VStack(alignment: .leading, spacing: 4) {
                         Text(game.displayTitle).font(.title2.bold())
                         Text(statusText(running)).foregroundStyle(.secondary)

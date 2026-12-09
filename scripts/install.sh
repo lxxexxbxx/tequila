@@ -46,7 +46,7 @@ if [[ ":$PATH:" != *":$BIN_DIR:"* ]]; then
 fi
 
 step "GUI 앱: ~/Applications/Tequila.app"
-"$REPO/scripts/build-app.sh"
+TEQUILA_SKIP_CLI=1 "$REPO/scripts/build-app.sh"
 
 step "tequila init"
 "$BIN_DIR/tequila" init "$@"
