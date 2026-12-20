@@ -32,6 +32,9 @@ swift build -c release --product tequila --package-path "$REPO"
 BIN_PATH="$(swift build -c release --package-path "$REPO" --show-bin-path)"
 BIN="$BIN_PATH/TequilaApp"
 CLI="$BIN_PATH/tequila"
+# Windows 화면의 Steam을 Dock 아이콘 없이 켜는 라이브러리. Wine이 x86_64라 x86_64로 (support/nodock/nodock.m)
+NODOCK="$BIN_PATH/libtequila-nodock.dylib"
+clang -arch x86_64 -dynamiclib -O2 -fobjc-arc -framework AppKit -o "$NODOCK" "$REPO/support/nodock/nodock.m"
 
 step "번들: $APP"
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/tequila-app.XXXXXX")"
@@ -40,6 +43,9 @@ mkdir -p "$STAGE/Tequila.app/Contents/MacOS" "$STAGE/Tequila.app/Contents/Resour
 cp "$BIN" "$STAGE/Tequila.app/Contents/MacOS/TequilaApp"
 # 앱의 "처음 설정 > 명령줄 도구 설치"가 ~/.local/bin/tequila를 이 파일로 연결한다 (CLIInstaller.embeddedPath)
 cp "$CLI" "$STAGE/Tequila.app/Contents/Resources/bin/tequila"
+# 앱이 켜질 때 데이터 폴더(components/nodock)로 복사해 쓴다 (SteamNoDock.install)
+mkdir -p "$STAGE/Tequila.app/Contents/Resources/lib"
+cp "$NODOCK" "$STAGE/Tequila.app/Contents/Resources/lib/libtequila-nodock.dylib"
 if [[ -f "$ICON" ]]; then
   cp "$ICON" "$STAGE/Tequila.app/Contents/Resources/AppIcon.icns"
 else
@@ -94,11 +100,13 @@ cat > "$STAGE/Tequila.app/Contents/Info.plist" <<PLIST
 PLIST
 if [[ "$IDENTITY" == "-" ]]; then
   codesign --force --sign - "$STAGE/Tequila.app/Contents/Resources/bin/tequila"
+  codesign --force --sign - "$STAGE/Tequila.app/Contents/Resources/lib/libtequila-nodock.dylib"
   codesign --force --sign - "$STAGE/Tequila.app"
 else
   # 공증(notarytool)을 받으려면 hardened runtime과 보안 타임스탬프가 있어야 한다. 안쪽 실행 파일부터 서명
   step "서명: $IDENTITY"
   codesign --force --options runtime --timestamp --sign "$IDENTITY" "$STAGE/Tequila.app/Contents/Resources/bin/tequila"
+  codesign --force --timestamp --sign "$IDENTITY" "$STAGE/Tequila.app/Contents/Resources/lib/libtequila-nodock.dylib"
   codesign --force --options runtime --timestamp --sign "$IDENTITY" "$STAGE/Tequila.app"
 fi
 codesign --verify --strict "$STAGE/Tequila.app"

@@ -49,13 +49,21 @@ struct SteamViewerTests {
           {"id":"H","type":"page","title":"data:text/html,&lt;body&gt;","url":"data:text/html,%3Cbody%3E",
            "webSocketDebuggerUrl":"ws://localhost:8080/devtools/page/H"},
           {"id":"I","type":"page","title":"친구 목록","url":"about:blank?createflags=18",
-           "webSocketDebuggerUrl":"ws://localhost:8080/devtools/page/I"}
+           "webSocketDebuggerUrl":"ws://localhost:8080/devtools/page/I"},
+          {"id":"J","type":"page","title":"SP Overlay: 240/1114126/0","url":"about:blank?createflags=4354&pid=240&browser=1114126",
+           "webSocketDebuggerUrl":"ws://localhost:8080/devtools/page/J"},
+          {"id":"K","type":"page","title":"친구 목록","url":"about:blank?createflags=18&minwidth=226&pid=240&browser=1114126",
+           "webSocketDebuggerUrl":"ws://localhost:8080/devtools/page/K"},
+          {"id":"L","type":"page","title":"","url":"",
+           "webSocketDebuggerUrl":"ws://localhost:8080/devtools/page/L"}
         ]
         """
         let pages = try JSONDecoder().decode([SteamViewer.Page].self, from: Data(json.utf8))
         #expect(SteamViewer.looksLikeSteam(pages))
-        // 메인 Steam 창이 먼저, 공용 컨텍스트·서비스 워커·웹소켓 없는 대상·숨은 팝업(메뉴, Supernav, data:)은 뺀다
+        // 메인 Steam 창이 먼저, 공용 컨텍스트·서비스 워커·웹소켓 없는 대상·숨은 팝업(메뉴, Supernav, data:)·
+        // 게임 안 오버레이(pid가 게임)·주소 없는 페이지는 뺀다
         #expect(SteamViewer.viewable(pages).map(\.id) == ["C", "B", "I"])
+        #expect(!SteamViewer.isGameOverlay(url: "about:blank?createflags=274&minwidth=1010&pid=0&browser=-1"))
         #expect(pages[1].socketURL?.absoluteString == "ws://127.0.0.1:8080/devtools/page/B")
         #expect(!SteamViewer.looksLikeSteam([SteamViewer.Page(id: "x", type: "page", title: "Vite", url: "http://localhost:8080/")]))
     }

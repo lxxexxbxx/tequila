@@ -101,6 +101,44 @@ public struct SteamClient: Sendable {
         return formatter.date(from: text)
     }
 
+    var bootstrapLog: URL { directory.appendingPathComponent("logs/bootstrap_log.txt") }
+
+    /// Steam이 스스로 업데이트하는 단계. 처음 설치한 Steam은 본체(수백 MB)를 받는 동안 CEF 창을 띄우지 않는다
+    public struct Update: Equatable, Sendable {
+        /// Steam이 쓴 그대로의 단계 (Steam 언어로). 진행률 괄호는 뺀다
+        public let message: String
+        public let fraction: Double?
+    }
+
+    /// `bootstrap_log.txt`가 `within`초 안에 바뀌었으면 마지막 줄의 단계. 업데이트가 끝나 조용해지면 nil
+    public func update(within: TimeInterval = 30, now: Date = Date()) -> Update? {
+        guard let modified = (try? FileManager.default.attributesOfItem(atPath: bootstrapLog.path))?[.modificationDate] as? Date,
+              now.timeIntervalSince(modified) < within,
+              let text = Self.tail(of: bootstrapLog, bytes: 4096) else { return nil }
+        return Self.update(fromLog: text)
+    }
+
+    /// `[2026-12-19 16:56:04] 업데이트 다운로드 중...(141,793/336,229KB)` 또는
+    /// `[...] Downloading update (141,793 of 336,229 KB)...` 같은 마지막 줄
+    static func update(fromLog text: String) -> Update? {
+        guard var line = text.split(whereSeparator: \.isNewline).last(where: { !$0.allSatisfy(\.isWhitespace) }).map(String.init)
+        else { return nil }
+        if line.hasPrefix("["), let close = line.firstIndex(of: "]") {
+            line = String(line[line.index(after: close)...])
+        }
+        var fraction: Double?
+        let progress = /\(\s*([\d,]+)\s*(?:\/|of)\s*([\d,]+)\s*KB\s*\)/
+        if let match = line.firstMatch(of: progress),
+           let done = Double(match.1.replacing(",", with: "")),
+           let total = Double(match.2.replacing(",", with: "")), total > 0 {
+            fraction = min(done / total, 1)
+            line.removeSubrange(match.range)
+        }
+        let message = line.trimmingCharacters(in: .whitespaces)
+        guard !message.isEmpty else { return nil }
+        return Update(message: message, fraction: fraction)
+    }
+
     /// 큰 로그도 끝 64KB만 읽는다
     static func tail(of url: URL, bytes: UInt64 = 65_536) -> String? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
@@ -178,9 +216,16 @@ public struct SteamClient: Sendable {
 
     /// 켜져 있는 Steam의 메인 창을 열 때 실행할 프로필 (`steam.exe steam://open/main`). 켜진 Steam이 받아 창을 연다
     public func openMainProfile(among games: [GameProfile]) -> GameProfile {
+        openURLProfile("steam://open/main", among: games)
+    }
+
+    /// 켜져 있는 Steam에 `steam://` 주소를 넘기는 실행 (`steam://open/games`, `steam://rungameid/<appid>` 등).
+    /// Steam이 꺼져 있으면 그 주소로 Steam이 켜진다
+    public func openURLProfile(_ url: String, among games: [GameProfile]) -> GameProfile {
         var profile = launchProfile(among: games)
-        profile.id = "\(profile.id)-open-main"
-        profile.args = ["steam://open/main"]
+        let suffix = url.replacingOccurrences(of: "steam://", with: "").split(whereSeparator: { !$0.isLetter && !$0.isNumber }).joined(separator: "-")
+        profile.id = "\(profile.id)-\(suffix)"
+        profile.args = [url]
         return profile
     }
 

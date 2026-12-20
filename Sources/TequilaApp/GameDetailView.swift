@@ -3,7 +3,6 @@ import TequilaKit
 
 struct GameDetailView: View {
     @Environment(Library.self) private var library
-    @Environment(\.openWindow) private var openWindow
     let game: GameProfile
     @State private var confirmRemove = false
     @State private var selectedLog: URL?
@@ -27,7 +26,7 @@ struct GameDetailView: View {
                     Spacer()
                     if library.steamWaits[game.id] != nil {
                         ProgressView().controlSize(.small)
-                        Button("Steam 창 보기") { library.openSteamViewer(game.bottle, openWindow: openWindow) }
+                        Button("Windows 화면에서 Steam 보기") { library.openSteamViewer(game.bottle) }
                             .controlSize(.large)
                             .help("검게 나오는 Steam 창을 여기서 보고 로그인합니다")
                         Button("기다리기 취소") { library.cancelSteamWait(game.id) }

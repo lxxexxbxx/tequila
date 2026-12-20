@@ -21,7 +21,6 @@ enum LocaleChoice {
 
 struct BottleDetailView: View {
     @Environment(Library.self) private var library
-    @Environment(\.openWindow) private var openWindow
     let bottle: BottleConfig
     @State private var usage: Int64?
     @State private var fontsEnabled: Bool?
@@ -154,12 +153,31 @@ struct BottleDetailView: View {
                     Button("터미널에서 cmd") { library.openTerminal(bottle.name, .cmd) }
                         .help("이 보틀의 Windows 명령 프롬프트 (tequila tool cmd)")
                     if library.steamClient(bottle.name).isInstalled {
-                        Button("Steam 창 보기") { library.openSteamViewer(bottle.name, openWindow: openWindow) }
-                            .help("Wine에서 검게 나오는 윈도우용 Steam 창을 보고 조작합니다")
+                        Button("Windows 화면에서 Steam 보기") { library.openSteamViewer(bottle.name) }
+                            .help("Wine에서 검게 나오는 윈도우용 Steam 창을 Windows 화면 안에서 보고 조작합니다")
                     }
                     Spacer()
                 }
                 .disabled(library.isBusy(bottle.name))
+            }
+            if library.steamClient(bottle.name).isInstalled {
+                Section {
+                    Toggle("Steam을 창 없이 켜기 (-silent)", isOn: Binding(
+                        get: { library.isSteamSilent(bottle.name) },
+                        set: { library.setSteamSilent(bottle.name, enabled: $0) }
+                    ))
+                    Toggle("Steam을 켤 때 Windows 화면에 보이기 허용 (-cef-enable-debugging)", isOn: Binding(
+                        get: { library.isSteamViewerEnabled(bottle.name) },
+                        set: { library.setSteamViewer(bottle.name, enabled: $0) }
+                    ))
+                } header: {
+                    Text("윈도우용 Steam")
+                } footer: {
+                    Text("창 없이 켜면 저장된 로그인으로 메인 창 없이 켜지고, 로그인이 필요할 때만 로그인 창이 뜹니다. Windows 화면에 보이기를 허용하면 Steam이 켜져 있는 동안 127.0.0.1:\(SteamViewer.port)이 열려 이 맥의 다른 프로그램도 Steam을 조작할 수 있습니다. 끄면 다음에 Steam을 켤 때부터 닫힙니다.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             Section("관리") {
                 HStack {

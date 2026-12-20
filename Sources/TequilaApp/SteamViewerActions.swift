@@ -4,10 +4,10 @@ import TequilaKit
 
 /// Steam 창 보기 (`SteamViewer`): 보틀 안 Steam을 원격 디버깅을 켠 채로 켜고 다시 켠다
 extension Library {
-    /// Steam 창 보기 창을 연다. `bottle`이 nil이면 Steam이 있는 첫 보틀
-    func openSteamViewer(_ bottle: String?, openWindow: OpenWindowAction) {
+    /// Windows 화면으로 가서 이 보틀의 Steam을 보인다. `bottle`이 nil이면 지금 보는 보틀(없으면 Steam이 있는 첫 보틀)
+    func openSteamViewer(_ bottle: String?) {
         steamViewerBottle = bottle ?? steamViewerBottle ?? steamBottles.first
-        openWindow(id: SteamViewerView.windowID)
+        mode = .windows
     }
 
     func steamClient(_ bottle: String) -> SteamClient { SteamClient(bottle: bottle, paths: paths, runner: runner) }
@@ -62,6 +62,55 @@ extension Library {
     func openSteamMainWindow(_ bottle: String) {
         do {
             _ = try GameLaunch.start(steamClient(bottle).openMainProfile(among: games), paths: paths, runner: runner, options: .init(detach: true))
+        } catch {
+            report(error)
+        }
+    }
+
+    /// Steam을 설치할 보틀: 이미 Steam이 있는 보틀, 없으면 `steam`
+    var steamInstallBottle: String { steamBottles.first ?? "steam" }
+
+    /// `steam` 보틀(없으면 DXVK로 새로 만든다)에 윈도우 Steam을 설치하고, 창 보기를 켠 채로 켠다
+    func installSteam() {
+        guard !runtimes.isEmpty else {
+            errorMessage = "Wine 런타임이 없습니다. 처음 설정을 먼저 하세요"
+            sheet = .firstRun
+            return
+        }
+        let name = steamInstallBottle
+        let exists = BottleStore(paths: paths).exists(name)
+        let paths = paths, runner = runner
+        runBottleTask(name, title: "Steam 설치 중", work: { r in
+            if !exists {
+                try BottleOperations(paths: paths, runner: runner).create(
+                    name: name, runtime: nil, locale: nil, renderer: .dxvk, log: r.log, rendererEvents: r.renderer
+                )
+            }
+            // Steam이 켜질 때 가끔 죽는 하위 프로세스가 오류 창을 띄우지 않게 (docs/NOTES.md)
+            try? CrashDialogSetting(paths: paths, runner: runner).set(bottle: name, shown: false)
+            try SteamInstaller(paths: paths, runner: runner).install(bottle: name, log: r.log) { received, total in
+                r.progress(message: "SteamSetup.exe 받는 중", fraction: total > 0 ? Double(received) / Double(total) : nil)
+            }
+        }, completion: { ok in
+            guard ok else { return }
+            self.setSteamViewer(name, enabled: true)
+            self.startSteam(name)
+        })
+    }
+
+    /// 켜져 있는 Steam에 `steam://` 주소를 넘긴다 (꺼져 있으면 그 주소로 켜진다)
+    func openSteamURL(_ bottle: String, _ url: String) {
+        do {
+            _ = try GameLaunch.start(steamClient(bottle).openURLProfile(url, among: games), paths: paths, runner: runner, options: .init(detach: true))
+        } catch {
+            report(error)
+        }
+    }
+
+    /// 켜져 있는 Steam에 정상 종료(`steam.exe -shutdown`)를 요청한다
+    func stopSteam(_ bottle: String) {
+        do {
+            _ = try GameLaunch.start(steamClient(bottle).shutdownProfile(among: games), paths: paths, runner: runner, options: .init(detach: true))
         } catch {
             report(error)
         }

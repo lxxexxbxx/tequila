@@ -1,0 +1,649 @@
+import AppKit
+import SwiftUI
+import TequilaKit
+
+/// Windows 화면: 바탕화면·작업 표시줄·시작 메뉴가 있는 창 하나에 Steam 창들과 게임을 모아 보여 준다.
+///
+/// Wine에서 검게 나오는 Steam 창은 CEF 원격 디버깅으로 실시간 화면을 받아 이 안에 창으로 그린다 (`SteamDesktop`).
+/// 게임 화면은 Wine이 직접 그리므로 따로 맥 창으로 뜬다. Steam 연결(`steam`)은 창의 뿌리(MainView)가 붙잡고 돌린다
+struct WindowsDesktopView: View {
+    static let taskbarHeight: CGFloat = 48
+
+    @Environment(Library.self) private var library
+    let steam: SteamDesktop
+    @State private var startMenu = false
+    @State private var confirmRestart = false
+    @State private var selectedIcon: String?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            GeometryReader { geo in
+                ZStack(alignment: .topLeading) {
+                    Wallpaper()
+                        .onTapGesture { startMenu = false; selectedIcon = nil }
+                    DesktopIcons(steam: steam, selected: $selectedIcon, rows: max(1, Int((geo.size.height - 16) / 100)),
+                                 openSteam: openSteam, openTequila: openTequila)
+                        .padding(8)
+                    stateCard
+                        .frame(width: geo.size.width, height: geo.size.height)
+                    ForEach(steam.topLevel.filter { !$0.minimized && !$0.hidden }) { window in
+                        SteamWindowFrame(window: window, desktop: steam, bounds: geo.size)
+                    }
+                    if startMenu {
+                        Color.black.opacity(0.001)
+                            .onTapGesture { startMenu = false }
+                        StartMenu(steam: steam, close: { startMenu = false }, openSteam: openSteam, openTequila: openTequila,
+                                  restartSteam: { confirmRestart = true })
+                            .frame(width: min(560, geo.size.width - 24), height: min(600, geo.size.height - 24))
+                            // 작업 표시줄 아이콘이 가운데라 시작 메뉴도 가운데 위로
+                            .offset(x: (geo.size.width - min(560, geo.size.width - 24)) / 2,
+                                    y: max(12, geo.size.height - min(600, geo.size.height - 24) - 12))
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .clipped()
+            }
+            Taskbar(steam: steam, startMenu: $startMenu, openSteam: openSteam, openTequila: openTequila)
+                .frame(height: Self.taskbarHeight)
+        }
+        .animation(.easeOut(duration: 0.15), value: startMenu)
+        .preferredColorScheme(.dark)
+        .confirmationDialog("Steam을 끄고 창 보기를 켠 채로 다시 켤까요?", isPresented: $confirmRestart) {
+            Button("Steam 다시 켜기") {
+                guard let bottle = steam.bottle else { return }
+                library.setSteamViewer(bottle, enabled: true)
+                library.restartSteam(bottle)
+            }
+        } message: {
+            Text("Windows 화면에 Steam을 보이려면 Steam을 원격 디버깅을 켠 채로 켜야 합니다. Steam에 정상 종료를 요청하고, 꺼지면 바로 다시 켭니다. 로그인은 보통 자동으로 다시 됩니다.")
+        }
+    }
+
+    /// Steam 아이콘·시작 메뉴의 Steam: 창이 있으면 앞으로, 없으면 메인 창을 열거나 Steam을 켠다
+    private func openSteam() {
+        startMenu = false
+        guard let bottle = steam.bottle else { return }
+        switch steam.phase {
+        case .connected:
+            if let main = steam.windows.first(where: { $0.title == "Steam" && !$0.hidden }) {
+                steam.focus(main)
+            } else {
+                library.openSteamMainWindow(bottle)
+            }
+        case .off:
+            library.setSteamViewer(bottle, enabled: true)
+            library.startSteam(bottle)
+        case .withoutViewer:
+            confirmRestart = true
+        default:
+            break
+        }
+    }
+
+    /// Tequila 아이콘·시작 메뉴의 Tequila: 같은 창에서 게임·보틀 관리 화면으로
+    private func openTequila() {
+        startMenu = false
+        library.mode = .library
+    }
+
+    /// Steam이 화면에 없을 때 바탕화면 가운데 띄우는 안내
+    @ViewBuilder private var stateCard: some View {
+        let restarting = steam.bottle.map { library.steamRestarting.contains($0) } ?? false
+        if restarting {
+            DesktopCard(title: "Steam을 다시 켜는 중…", detail: "꺼지기를 기다린 뒤 창 보기를 켠 채로 켭니다.", progress: true)
+        } else {
+            switch steam.phase {
+            case .checking:
+                EmptyView()
+            case .noSteam:
+                let task = library.busy[library.steamInstallBottle]
+                if let task, !task.finished {
+                    DesktopCard(title: task.title, detail: task.lines.last ?? "준비 중", progress: true) {
+                        if let fraction = task.fraction { ProgressView(value: fraction).frame(width: 280) }
+                    }
+                } else {
+                    DesktopCard(title: "Steam(윈도우)이 아직 없습니다",
+                                detail: task?.failure.map { "설치하지 못했습니다: \($0)" }
+                                    ?? "\(library.steamInstallBottle) 보틀에 Valve의 SteamSetup.exe로 윈도우용 Steam을 설치합니다. 보틀이 없으면 DXVK로 새로 만듭니다. 설치 뒤 Steam이 켜지면 여기에 로그인 창이 뜹니다.") {
+                        HStack {
+                            Button("Steam 설치") {
+                                library.dismissTask(library.steamInstallBottle)
+                                library.installSteam()
+                            }
+                            .buttonStyle(.borderedProminent)
+                            Button("Tequila 열기", action: openTequila)
+                        }
+                    }
+                }
+            case .off:
+                DesktopCard(title: "Steam이 꺼져 있습니다", detail: "Steam을 켜면 로그인 창이나 라이브러리가 여기에 창으로 뜹니다.") {
+                    Button("Steam 켜기", action: openSteam).buttonStyle(.borderedProminent)
+                }
+            case .withoutViewer:
+                let gameRunning = steam.bottle.map(library.isSteamGameRunning) ?? false
+                DesktopCard(title: "Steam이 창 보기 없이 켜져 있습니다",
+                            detail: gameRunning ? "이 보틀에서 게임이 실행 중입니다. 게임을 끈 뒤 Steam을 다시 켜세요."
+                                : "Steam을 원격 디버깅을 켠 채로 다시 켜야 화면이 보입니다.") {
+                    Button("Steam 다시 켜기…") { confirmRestart = true }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(gameRunning)
+                }
+            case .updating(let update):
+                DesktopCard(title: "Steam을 업데이트하는 중", detail: update.message, progress: update.fraction == nil) {
+                    if let fraction = update.fraction {
+                        ProgressView(value: fraction).frame(width: 280)
+                        Text("\(Int(fraction * 100))%").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                }
+            case .failed(let message):
+                DesktopCard(title: "Steam 화면을 가져오지 못했습니다", detail: message)
+            case .connected:
+                if !steam.topLevel.contains(where: { !$0.hidden && !$0.minimized }) {
+                    DesktopCard(title: "Steam이 창 없이 켜져 있습니다", detail: "작업 표시줄의 Steam이나 바탕화면의 Steam 아이콘으로 창을 엽니다.") {
+                        Button("Steam 열기", action: openSteam).buttonStyle(.borderedProminent)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - 바탕화면
+
+/// 바탕화면 그림 (새벽빛 그러데이션)
+private struct Wallpaper: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.05, green: 0.11, blue: 0.24), Color(red: 0.02, green: 0.30, blue: 0.42)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            RadialGradient(colors: [Color(red: 0.30, green: 0.75, blue: 0.85).opacity(0.55), .clear],
+                           center: UnitPoint(x: 0.72, y: 0.62), startRadius: 0, endRadius: 520)
+            RadialGradient(colors: [Color(red: 0.95, green: 0.65, blue: 0.35).opacity(0.25), .clear],
+                           center: UnitPoint(x: 0.25, y: 0.95), startRadius: 0, endRadius: 420)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+/// 바탕화면 아이콘: Steam, Tequila, 등록된 게임. 두 번 누르면 연다
+private struct DesktopIcons: View {
+    @Environment(Library.self) private var library
+    let steam: SteamDesktop
+    @Binding var selected: String?
+    let rows: Int
+    let openSteam: () -> Void
+    let openTequila: () -> Void
+
+    var body: some View {
+        LazyHGrid(rows: Array(repeating: GridItem(.fixed(92), spacing: 8), count: rows), alignment: .top, spacing: 8) {
+            if steam.bottle != nil {
+                icon("steam", title: "Steam", action: openSteam) { SymbolIcon(symbol: "cloud.fill", tint: .blue, size: 46) }
+            }
+            icon("tequila", title: "Tequila", action: openTequila) { AppIconImage(size: 46) }
+            ForEach(library.games.filter { !SteamClient.isSteamExe($0.exe) }, id: \.id) { game in
+                icon(game.id, title: game.displayTitle, action: { library.play(game) }) { GameIconView(game: game, size: 46) }
+            }
+        }
+    }
+
+    private func icon(_ id: String, title: String, action: @escaping () -> Void, @ViewBuilder image: () -> some View) -> some View {
+        VStack(spacing: 4) {
+            image()
+                .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+            Text(title)
+                .font(.system(size: 11))
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.8), radius: 1.5, y: 1)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+        }
+        .frame(width: 84, height: 88, alignment: .top)
+        .padding(.top, 4)
+        .background(selected == id ? Color.white.opacity(0.18) : .clear, in: RoundedRectangle(cornerRadius: 6))
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { selected = id; action() }
+        .onTapGesture { selected = id }
+        .help(title)
+    }
+}
+
+/// 바탕화면 가운데 안내 카드
+private struct DesktopCard<Actions: View>: View {
+    let title: String
+    let detail: String
+    var progress = false
+    @ViewBuilder var actions: () -> Actions
+
+    init(title: String, detail: String, progress: Bool = false, @ViewBuilder actions: @escaping () -> Actions = { EmptyView() }) {
+        self.title = title
+        self.detail = detail
+        self.progress = progress
+        self.actions = actions
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if progress { ProgressView() }
+            Text(title).font(.title3.bold())
+            Text(detail).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            actions()
+        }
+        .padding(24)
+        .frame(maxWidth: 440)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .shadow(color: .black.opacity(0.4), radius: 24, y: 8)
+    }
+}
+
+// MARK: - Steam 창
+
+/// Steam 창 하나: 제목 막대(끌어서 옮기기, 최소화·최대화·숨기기), 화면, 오른쪽 아래 크기 조절
+private struct SteamWindowFrame: View {
+    @Environment(Library.self) private var library
+    let window: SteamWindow
+    let desktop: SteamDesktop
+    let bounds: CGSize
+    @State private var dragStart: CGPoint?
+    @State private var resizeStart: CGSize?
+
+    private static let titleHeight: CGFloat = 32
+
+    /// 화면 크기 (제목 막대 빼고)
+    private var screenSize: CGSize {
+        let available = CGSize(width: bounds.width, height: bounds.height - Self.titleHeight)
+        if window.maximized { return available }
+        if window.size != .zero { return window.size }
+        // 처음: 페이지 크기 그대로, 바탕화면보다 크면 줄여서
+        let page = window.pageSize == .zero ? CGSize(width: 1100, height: 700) : window.pageSize
+        let limit = CGRect(origin: .zero, size: CGSize(width: available.width * 0.9, height: available.height * 0.9))
+        if page.width <= limit.width, page.height <= limit.height { return page }
+        return SteamScreen.fittedRect(content: page, in: limit).size
+    }
+
+    private var origin: CGPoint { window.maximized ? .zero : window.origin }
+    private var focused: Bool { desktop.focusedID == window.id }
+
+    var body: some View {
+        let size = screenSize
+        VStack(spacing: 0) {
+            // 제목 막대의 Spacer가 바탕화면 너비만큼 늘지 않게 화면 너비로 묶는다
+            titleBar.frame(width: size.width)
+            ZStack(alignment: .bottom) {
+                SteamScreenView(window: window) { desktop.focus(window) }
+                    .overlay(alignment: .topLeading) { childPages(in: size) }
+                if let marked = composing {
+                    Text(marked)
+                        .font(.title3)
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .background(.thickMaterial, in: RoundedRectangle(cornerRadius: 6))
+                        .padding(.bottom, 16)
+                }
+            }
+            .frame(width: size.width, height: size.height)
+            .overlay(alignment: .bottomTrailing) { if !window.maximized { resizeHandle } }
+        }
+        .background(Color.black)
+        .clipShape(RoundedRectangle(cornerRadius: window.maximized ? 0 : 8, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: window.maximized ? 0 : 8, style: .continuous)
+                .strokeBorder(focused ? Color.accentColor.opacity(0.7) : Color.white.opacity(0.12), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(focused ? 0.55 : 0.3), radius: focused ? 28 : 12, y: 8)
+        .offset(x: origin.x, y: origin.y)
+        .onChange(of: window.pageSize) { _, page in
+            // 첫 화면을 받으면 그 크기로 고정한다 (이후 Steam 창 크기가 바뀌면 비율만 맞춘다)
+            guard page != .zero else { return }
+            if window.size == .zero {
+                window.size = screenSize
+            } else {
+                window.size = CGSize(width: window.size.width, height: window.size.width * page.height / page.width)
+            }
+        }
+    }
+
+    /// 조합 중인 글자 (이 창이나 안에 겹친 페이지의)
+    private var composing: String? {
+        ([window] + desktop.children(of: window)).map(\.markedText).first { !$0.isEmpty }
+    }
+
+    /// 메인 창 안에 겹쳐 놓인 페이지(상점·커뮤니티 등)를 Steam에서와 같은 자리에 그린다. 입력도 그 페이지로 바로 간다
+    @ViewBuilder private func childPages(in size: CGSize) -> some View {
+        if let parentRect = window.screenRect, window.pageSize.width > 0 {
+            let fitted = SteamScreen.fittedRect(content: window.pageSize, in: CGRect(origin: .zero, size: size))
+            let scale = fitted.width / window.pageSize.width
+            ForEach(desktop.children(of: window).filter { !$0.hidden && $0.image != nil }) { child in
+                if let rect = child.screenRect {
+                    SteamScreenView(window: child) { desktop.focus(window) }
+                        .frame(width: rect.width * scale, height: rect.height * scale)
+                        .offset(x: fitted.minX + (rect.minX - parentRect.minX) * scale,
+                                y: fitted.minY + (rect.minY - parentRect.minY) * scale)
+                }
+            }
+        }
+    }
+
+    private var titleBar: some View {
+        HStack(spacing: 8) {
+            Image(systemName: window.title == "Steam" ? "cloud.fill" : "macwindow")
+                .foregroundStyle(.blue)
+            Text(window.title).font(.system(size: 12)).lineLimit(1)
+            Spacer(minLength: 8)
+            titleButton("minus", help: "최소화") { window.minimized = true }
+            titleButton(window.maximized ? "square.on.square" : "square", help: window.maximized ? "이전 크기로" : "최대화") {
+                window.maximized.toggle()
+                desktop.focus(window)
+            }
+            titleButton("xmark", help: "창 숨기기 (Steam은 계속 켜져 있습니다)", destructive: true) { window.minimized = true }
+        }
+        .padding(.leading, 10)
+        .frame(height: Self.titleHeight)
+        .background(focused ? Color(white: 0.17) : Color(white: 0.12))
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 2, coordinateSpace: .global)
+                .onChanged { value in
+                    guard !window.maximized else { return }
+                    if dragStart == nil { dragStart = window.origin; desktop.focus(window) }
+                    guard let start = dragStart else { return }
+                    // 제목 막대가 바탕화면 밖으로 나가지 않게
+                    let x = min(max(start.x + value.translation.width, -screenSize.width + 120), bounds.width - 120)
+                    let y = min(max(start.y + value.translation.height, 0), bounds.height - Self.titleHeight)
+                    window.origin = CGPoint(x: x, y: y)
+                }
+                .onEnded { _ in dragStart = nil }
+        )
+        .onTapGesture(count: 2) { window.maximized.toggle(); desktop.focus(window) }
+        .onTapGesture { desktop.focus(window) }
+    }
+
+    private func titleButton(_ symbol: String, help: String, destructive: Bool = false, action: @escaping () -> Void) -> some View {
+        TitleButton(symbol: symbol, destructive: destructive, action: action).help(help)
+    }
+
+    private var resizeHandle: some View {
+        Image(systemName: "arrow.down.right.and.arrow.up.left")
+            .font(.system(size: 9, weight: .bold))
+            .foregroundStyle(.white.opacity(0.5))
+            .frame(width: 18, height: 18)
+            .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 4))
+            .padding(3)
+            .gesture(
+                DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    .onChanged { value in
+                        if resizeStart == nil { resizeStart = screenSize; desktop.focus(window) }
+                        guard let start = resizeStart else { return }
+                        // 비율은 Steam 화면 그대로
+                        let ratio = window.pageSize == .zero ? start.height / start.width : window.pageSize.height / window.pageSize.width
+                        let width = max(360, start.width + value.translation.width)
+                        window.size = CGSize(width: width, height: width * ratio)
+                    }
+                    .onEnded { _ in resizeStart = nil }
+            )
+            .help("크기 조절")
+    }
+}
+
+private struct TitleButton: View {
+    let symbol: String
+    var destructive = false
+    let action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 11))
+                .frame(width: 44, height: 32)
+                .background(hover ? (destructive ? Color.red : Color.white.opacity(0.1)) : .clear)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+    }
+}
+
+// MARK: - 작업 표시줄
+
+private struct Taskbar: View {
+    @Environment(Library.self) private var library
+    let steam: SteamDesktop
+    @Binding var startMenu: Bool
+    let openSteam: () -> Void
+    let openTequila: () -> Void
+
+    var body: some View {
+        ZStack {
+            HStack(spacing: 4) {
+                TaskbarButton(active: startMenu, help: "시작") { startMenu.toggle() } label: {
+                    Image(systemName: "wineglass.fill").font(.system(size: 18)).foregroundStyle(.cyan)
+                }
+                TaskbarButton(active: steam.topLevel.contains { !$0.minimized && !$0.hidden }, help: "Steam", action: openSteam) {
+                    Image(systemName: "cloud.fill").font(.system(size: 18)).foregroundStyle(.blue)
+                }
+                TaskbarButton(active: false, help: "Tequila", action: openTequila) { AppIconImage(size: 24) }
+                if !steam.topLevel.isEmpty { Divider().frame(height: 24).padding(.horizontal, 4) }
+                ForEach(steam.topLevel.reversed()) { window in
+                    TaskbarButton(active: steam.focusedID == window.id && !window.minimized, help: window.title) {
+                        if window.hidden, let bottle = steam.bottle, window.title == "Steam" {
+                            library.openSteamMainWindow(bottle)
+                        } else if steam.focusedID == window.id && !window.minimized {
+                            window.minimized = true
+                        } else {
+                            steam.focus(window)
+                        }
+                    } label: {
+                        Text(window.title).font(.system(size: 12)).lineLimit(1).frame(maxWidth: 140)
+                            .foregroundStyle(window.hidden ? .secondary : .primary)
+                    }
+                }
+                ForEach(runningGames, id: \.id) { game in
+                    TaskbarButton(active: true, help: "\(game.displayTitle) (실행 중 — 맥 창으로 떠 있습니다)") {} label: {
+                        GameIconView(game: game, size: 24)
+                    }
+                    .contextMenu {
+                        Button("\(game.displayTitle) 끝내기") { library.stop(game.id) }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            HStack {
+                Spacer()
+                SteamStatusView(steam: steam)
+                Clock()
+            }
+            .padding(.trailing, 12)
+        }
+        .background(.ultraThickMaterial)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    private var runningGames: [GameProfile] {
+        library.running.keys.sorted().compactMap(library.game).filter { !SteamClient.isSteamExe($0.exe) }
+    }
+}
+
+private struct TaskbarButton<Label: View>: View {
+    let active: Bool
+    let help: String
+    let action: () -> Void
+    @ViewBuilder let label: () -> Label
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            label()
+                .frame(minWidth: 40, minHeight: 40)
+                .padding(.horizontal, 4)
+                .background(hover || active ? Color.white.opacity(active ? 0.14 : 0.08) : .clear, in: RoundedRectangle(cornerRadius: 6))
+                .overlay(alignment: .bottom) {
+                    if active { Capsule().fill(Color.accentColor).frame(width: 16, height: 3).padding(.bottom, 1) }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help(help)
+        .accessibilityLabel(help)
+    }
+}
+
+private struct SteamStatusView: View {
+    let steam: SteamDesktop
+
+    var body: some View {
+        if steam.bottle != nil {
+            HStack(spacing: 6) {
+                Circle().fill(color).frame(width: 7, height: 7)
+                Text(text).font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 8)
+            .help(steam.status.description)
+        }
+    }
+
+    private var text: String {
+        switch steam.status {
+        case .ready: return "Steam 로그인됨"
+        case .loggingIn: return "Steam 로그인 중"
+        case .notRunning: return "Steam 꺼짐"
+        case .notInstalled: return "Steam 없음"
+        }
+    }
+
+    private var color: Color {
+        switch steam.status {
+        case .ready: return .green
+        case .loggingIn: return .orange
+        default: return .gray
+        }
+    }
+}
+
+private struct Clock: View {
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            VStack(alignment: .trailing, spacing: 0) {
+                Text(context.date, format: .dateTime.hour().minute())
+                Text(context.date, format: .dateTime.year().month(.twoDigits).day(.twoDigits))
+            }
+            .font(.system(size: 11))
+            .monospacedDigit()
+        }
+    }
+}
+
+// MARK: - 시작 메뉴
+
+private struct StartMenu: View {
+    @Environment(Library.self) private var library
+    let steam: SteamDesktop
+    let close: () -> Void
+    let openSteam: () -> Void
+    let openTequila: () -> Void
+    let restartSteam: () -> Void
+    @State private var search = ""
+    @FocusState private var searchFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            TextField("게임 검색", text: $search)
+                .textFieldStyle(.roundedBorder)
+                .focused($searchFocused)
+            Text("게임").font(.headline)
+            ScrollView {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 12) {
+                    ForEach(games, id: \.id) { game in
+                        Button {
+                            close()
+                            library.play(game)
+                        } label: {
+                            VStack(spacing: 6) {
+                                GameIconView(game: game, size: 40)
+                                Text(game.displayTitle).font(.system(size: 11)).lineLimit(2).multilineTextAlignment(.center)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 84, alignment: .top)
+                            .padding(.top, 6)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(game.displayTitle)
+                    }
+                }
+                if games.isEmpty {
+                    Text(search.isEmpty ? "등록된 게임이 없습니다. Tequila에서 게임을 추가하세요." : "찾는 게임이 없습니다")
+                        .foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 20)
+                }
+            }
+            if let bottle = steam.bottle {
+                Divider()
+                Text("Steam").font(.headline)
+                HStack(spacing: 8) {
+                    Button("열기", action: openSteam)
+                    Button("라이브러리") { close(); library.openSteamURL(bottle, "steam://open/games") }
+                        .disabled(steam.phase != .connected)
+                    Button("상점") { close(); library.openSteamURL(bottle, "steam://store") }
+                        .disabled(steam.phase != .connected)
+                    Button("다시 켜기…") { close(); restartSteam() }
+                        .disabled(steam.phase == .off || library.isSteamGameRunning(bottle))
+                    Button("끄기") { close(); library.stopSteam(bottle) }
+                        .disabled(steam.phase == .off)
+                }
+                .controlSize(.regular)
+                if library.steamBottles.count > 1 {
+                    Picker("보틀", selection: Binding(get: { steam.bottle }, set: { steam.bottle = $0; steam.closeAll() })) {
+                        ForEach(library.steamBottles, id: \.self) { Text($0).tag(Optional($0)) }
+                    }
+                    .frame(maxWidth: 240)
+                }
+            }
+            Divider()
+            HStack {
+                Button(action: openTequila) {
+                    Label { Text("Tequila") } icon: { AppIconImage(size: 18) }
+                }
+                .buttonStyle(.plain)
+                Spacer()
+                Text("게임 창은 맥 창으로 따로 뜹니다").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(18)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.12)) }
+        .shadow(color: .black.opacity(0.45), radius: 30, y: 10)
+        .onAppear { searchFocused = true }
+    }
+
+    private var games: [GameProfile] {
+        let all = library.games.filter { !SteamClient.isSteamExe($0.exe) }
+        let q = search.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return all }
+        return all.filter { $0.displayTitle.localizedCaseInsensitiveContains(q) || $0.id.localizedCaseInsensitiveContains(q) }
+    }
+}
+
+// MARK: - 아이콘
+
+/// 둥근 사각형 안의 SF 기호
+private struct SymbolIcon: View {
+    let symbol: String
+    let tint: Color
+    let size: CGFloat
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+            .fill(LinearGradient(colors: [tint.opacity(0.95), tint.opacity(0.6)], startPoint: .top, endPoint: .bottom))
+            .overlay { Image(systemName: symbol).font(.system(size: size * 0.48)).foregroundStyle(.white) }
+            .frame(width: size, height: size)
+    }
+}
+
+/// 이 앱의 아이콘
+private struct AppIconImage: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image(nsImage: NSApp.applicationIconImage ?? NSImage())
+            .resizable()
+            .frame(width: size, height: size)
+    }
+}

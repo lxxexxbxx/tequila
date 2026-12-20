@@ -63,9 +63,11 @@ public final class GameLaunch: Sendable {
 
     static func startWine(_ game: GameProfile, paths: Paths, runner: any ProcessRunner, options: Options) throws -> GameLaunch {
         let launcher = WineLauncher(paths: paths, runner: runner)
+        // Windows 화면에 보이는 Steam은 Dock 아이콘 없이 (SteamNoDock). 직접 넣은 값이 있으면 그대로 둔다
+        let extraEnv = SteamNoDock.environment(for: game, paths: paths).merging(options.extraEnv) { _, mine in mine }
         let prepared = try launcher.prepare(LaunchOptions(
             bottle: game.bottle, command: .executable(game.exe), arguments: game.args,
-            cliEnv: options.extraEnv, debug: options.debug, detach: options.detach, verbose: options.verbose, game: game
+            cliEnv: extraEnv, debug: options.debug, detach: options.detach, verbose: options.verbose, game: game
         ))
         let handle = try launcher.start(prepared)
         return GameLaunch(
