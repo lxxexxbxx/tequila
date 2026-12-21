@@ -8,7 +8,7 @@ struct TequilaApp: App {
     @State private var library = Library()
 
     var body: some Scene {
-        // 창은 하나만: VM 화면처럼 Windows 화면이 기본이고, 게임·보틀 관리는 같은 창 안의 다른 화면.
+        // 창은 하나만: VM 화면처럼 Windows 화면뿐이고, 게임·보틀 관리는 그 안에 뜨는 Tequila 창.
         // 파일 열기(Finder·open -a)가 새 창을 만들지 않고, 시트 상태(library.sheet)를 창끼리 나누지 않게
         Window("Tequila", id: "main") {
             MainView()
@@ -36,9 +36,7 @@ struct TequilaApp: App {
                     .keyboardShortcut("r")
             }
             CommandGroup(before: .toolbar) {
-                Button("Windows 화면") { library.mode = .windows }
-                    .keyboardShortcut("1")
-                Button("게임·보틀 관리") { library.mode = .library }
+                Button("게임·보틀 관리 (Tequila 창)") { library.showManager() }
                     .keyboardShortcut("2")
                 Divider()
             }
@@ -78,27 +76,19 @@ enum SidebarItem: Hashable {
     case download(Int)
 }
 
-/// 창의 뿌리: Windows 화면과 게임·보틀 관리를 오가고, 두 화면이 함께 쓰는 시트·알림·파일 열기를 맡는다.
-/// Steam 화면(`SteamDesktop`)은 여기서 붙잡고 있어 관리 화면에 다녀와도 Steam 연결과 숨긴 Steam 창이 그대로다
+/// 창의 뿌리: Windows 화면 하나를 보이고, 그 안의 창들이 함께 쓰는 시트·알림·파일 열기를 맡는다.
+/// 게임·보틀 관리는 Windows 화면 안의 Tequila 창이다. Steam 화면(`SteamDesktop`)은 여기서 붙잡고 돌린다
 struct MainView: View {
     @Environment(Library.self) private var library
     @Environment(\.scenePhase) private var scenePhase
-    @State private var selection: SidebarItem?
     @State private var steam = SteamDesktop()
 
     var body: some View {
         @Bindable var library = library
-        Group {
-            switch library.mode {
-            case .windows: WindowsDesktopView(steam: steam)
-            case .library: ContentView(selection: $selection).frame(minWidth: 860, minHeight: 540)
-            }
-        }
+        WindowsDesktopView(steam: steam)
         .frame(minWidth: 960, minHeight: 640)
         .task { await steam.run(library: library) }
         .onChange(of: library.steamViewerBottle) { _, bottle in if let bottle { steam.bottle = bottle } }
-        // Steam이 스스로 앞으로 나오려 하면(새 창, Dock 아이콘) Windows 화면을 보인다
-        .onChange(of: steam.raiseRequests) { library.mode = .windows }
         .sheet(item: $library.sheet) { sheet in
             switch sheet {
             case .addGame: AddGameSheet { added in show(.game(added.id)) }
@@ -124,7 +114,7 @@ struct MainView: View {
             if phase == .active { library.reload() }
         }
         .onAppear {
-            if selection == nil, let first = library.games.first { selection = .game(first.id) }
+            if library.managerSelection == nil, let first = library.games.first { library.managerSelection = .game(first.id) }
             takeOpenedFiles()
         }
         .task {
@@ -137,10 +127,9 @@ struct MainView: View {
         .onReceive(NotificationCenter.default.publisher(for: .tequilaOpenFiles)) { _ in takeOpenedFiles() }
     }
 
-    /// 시트에서 만든 게임·보틀·받기를 관리 화면에서 보인다
+    /// 시트에서 만든 게임·보틀·받기를 Tequila 창에서 보인다
     private func show(_ item: SidebarItem) {
-        selection = item
-        library.mode = .library
+        library.showManager(item)
     }
 
     private func takeOpenedFiles() {
@@ -155,92 +144,86 @@ struct MainView: View {
     }
 }
 
+/// 게임·보틀 관리 (Windows 화면 안 Tequila 창의 내용): 왼쪽 목록, 오른쪽 상세.
+/// NavigationSplitView·toolbar는 앱 창 자체의 도구 막대와 제목을 바꾸므로 쓰지 않는다 (추가 메뉴는 Tequila 창 제목 막대에)
 struct ContentView: View {
     @Environment(Library.self) private var library
     @Binding var selection: SidebarItem?
     @State private var search = ""
 
     var body: some View {
-        @Bindable var library = library
-        NavigationSplitView {
-            List(selection: $selection) {
-                Section("게임") {
-                    ForEach(filteredGames, id: \.id) { game in
-                        GameRow(game: game, running: library.running[game.id] != nil)
-                            .tag(SidebarItem.game(game.id))
-                    }
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                TextField("게임 검색", text: $search)
+                    .textFieldStyle(.roundedBorder)
+                    .padding(8)
+                sidebar
+            }
+            .frame(width: 240)
+            .background(Color(white: 0.13))
+            Divider()
+            detail
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private var sidebar: some View {
+        List(selection: $selection) {
+            Section("게임") {
+                ForEach(filteredGames, id: \.id) { game in
+                    GameRow(game: game, running: library.running[game.id] != nil)
+                        .tag(SidebarItem.game(game.id))
                 }
-                if !library.downloads.isEmpty {
-                    Section("Steam 받기") {
-                        ForEach(library.downloads.values.sorted { $0.appid < $1.appid }) { d in
-                            Label {
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(d.name).lineLimit(1)
-                                    Text(d.statusText).font(.caption).foregroundStyle(.secondary)
-                                }
-                            } icon: {
-                                Image(systemName: d.running ? "arrow.down.circle" : (d.result != nil ? "checkmark.circle" : "exclamationmark.circle"))
+            }
+            if !library.downloads.isEmpty {
+                Section("Steam 받기") {
+                    ForEach(library.downloads.values.sorted { $0.appid < $1.appid }) { d in
+                        Label {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(d.name).lineLimit(1)
+                                Text(d.statusText).font(.caption).foregroundStyle(.secondary)
                             }
-                            .tag(SidebarItem.download(d.appid))
+                        } icon: {
+                            Image(systemName: d.running ? "arrow.down.circle" : (d.result != nil ? "checkmark.circle" : "exclamationmark.circle"))
                         }
-                    }
-                }
-                Section("보틀") {
-                    ForEach(library.bottles, id: \.name) { bottle in
-                        Label(bottle.name, systemImage: library.isBusy(bottle.name) ? "hourglass" : "shippingbox")
-                            .badge(library.games(in: bottle.name).count)
-                            .tag(SidebarItem.bottle(bottle.name))
+                        .tag(SidebarItem.download(d.appid))
                     }
                 }
             }
-            .searchable(text: $search, placement: .sidebar, prompt: "게임 검색")
-            .navigationSplitViewColumnWidth(min: 220, ideal: 260)
-            .toolbar {
-                ToolbarItem(placement: .navigation) {
-                    Button { library.mode = .windows } label: {
-                        Label("Windows 화면", systemImage: "macwindow")
-                    }
-                    .help("Windows 화면으로 (⌘1)")
-                }
-                ToolbarItem {
-                    Menu {
-                        Button("게임 추가…") { library.sheet = .addGame }
-                            .disabled(library.bottles.isEmpty)
-                        Button("압축 파일로 게임 추가…") { library.sheet = .addArchive }
-                            .disabled(library.bottles.isEmpty)
-                        Button("보틀 만들기…") { library.sheet = .createBottle }
-                        Button("Steam 게임 받기…") { library.sheet = .steamGet }
-                        Button("윈도우에서 가져오기…") { library.sheet = .importTransfer }
-                            .disabled(library.bottles.isEmpty)
-                    } label: {
-                        Label("추가", systemImage: "plus")
-                    }
-                    .help("게임 추가 / 보틀 만들기 / Steam 게임 받기 / 윈도우에서 가져오기")
+            Section("보틀") {
+                ForEach(library.bottles, id: \.name) { bottle in
+                    Label(bottle.name, systemImage: library.isBusy(bottle.name) ? "hourglass" : "shippingbox")
+                        .badge(library.games(in: bottle.name).count)
+                        .tag(SidebarItem.bottle(bottle.name))
                 }
             }
-        } detail: {
-            switch selection {
-            case .game(let id):
-                if let game = library.game(id) {
-                    GameDetailView(game: game).id(id)
-                } else {
-                    Placeholder()
-                }
-            case .bottle(let name):
-                if let bottle = library.bottle(name) {
-                    BottleDetailView(bottle: bottle).id(name)
-                } else {
-                    Placeholder()
-                }
-            case .download(let appid):
-                if let download = library.downloads[appid] {
-                    SteamDownloadView(download: download) { id in selection = .game(id) }
-                } else {
-                    Placeholder()
-                }
-            case nil:
+        }
+        .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
+    }
+
+    @ViewBuilder private var detail: some View {
+        switch selection {
+        case .game(let id):
+            if let game = library.game(id) {
+                GameDetailView(game: game).id(id)
+            } else {
                 Placeholder()
             }
+        case .bottle(let name):
+            if let bottle = library.bottle(name) {
+                BottleDetailView(bottle: bottle).id(name)
+            } else {
+                Placeholder()
+            }
+        case .download(let appid):
+            if let download = library.downloads[appid] {
+                SteamDownloadView(download: download) { id in selection = .game(id) }
+            } else {
+                Placeholder()
+            }
+        case nil:
+            Placeholder()
         }
     }
 

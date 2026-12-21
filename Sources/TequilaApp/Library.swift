@@ -11,11 +11,6 @@ struct RunningGame: Identifiable {
     var stopping = false
 }
 
-/// 창 하나에 보이는 화면: Windows 화면(VM처럼 바탕화면·Steam) 또는 게임·보틀 관리
-enum MainMode: Hashable {
-    case windows, library
-}
-
 enum AppSheet: String, Identifiable {
     case addGame, createBottle, steamGet, addArchive, importTransfer, firstRun
     var id: String { rawValue }
@@ -52,8 +47,12 @@ final class Library {
     /// 게임 id → Steam 클라이언트 로그인을 기다리는 중인 상태 문구
     private(set) var steamWaits: [String: String] = [:]
     @ObservationIgnored private var steamWaitCancels: [String: SteamCancel] = [:]
-    /// 창에 보이는 화면
-    var mode: MainMode = .windows
+    /// Windows 화면 안의 Tequila 창(게임·보틀 관리): 열려 있는가, 작업 표시줄로 내렸는가, 고른 항목
+    var managerOpen = false
+    var managerMinimized = false
+    var managerSelection: SidebarItem?
+    /// Tequila 창을 앞으로 불러 달라는 요청이 있을 때마다 늘어난다 (Windows 화면이 맨 앞에 그린다)
+    private(set) var managerRaises = 0
     /// Windows 화면이 보여 줄 Steam 보틀 (nil이면 Steam이 있는 첫 보틀)
     var steamViewerBottle: String?
     /// Steam을 다시 켜는 중인 보틀 (창 보기를 켜려고)
@@ -61,6 +60,14 @@ final class Library {
     /// appid → Steam 받기 진행 상태
     var downloads: [Int: SteamDownload] = [:]
     @ObservationIgnored var steamCancels: [Int: SteamCancel] = [:]
+
+    /// Windows 화면 안에 Tequila 창을 열어 앞으로. `item`을 주면 그것을 고른다
+    func showManager(_ item: SidebarItem? = nil) {
+        if let item { managerSelection = item }
+        managerOpen = true
+        managerMinimized = false
+        managerRaises += 1
+    }
 
     init() {
         paths = Paths.resolve()

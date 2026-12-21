@@ -39,6 +39,17 @@ public enum SteamViewer {
         profile.settingArgument(argument, enabled)
     }
 
+    /// CEF가 창이 다른 창에 가려졌다고 보고 그리기를 멈추지 않게 한다. 게임 창(전체 화면)이 Wine 안에서 Steam 창을 덮으면
+    /// Steam 화면이 멈춰 Windows 화면에서 Steam 창이 사라지고, 앞으로 불러도 다시 그리지 않았다
+    public static let disableOcclusionArgument = "-cef-disable-occlusion"
+
+    /// Steam을 켤 때 넘길 인자: 창 보기를 켠 Steam이면 가림 감지를 끄는 인자를 더한다 (이미 있으면 그대로)
+    public static func launchArguments(for profile: GameProfile) -> [String] {
+        guard SteamClient.isSteamExe(profile.exe), isEnabled(profile),
+              !profile.hasArgument(disableOcclusionArgument) else { return profile.args }
+        return profile.args + [disableOcclusionArgument]
+    }
+
     /// CEF가 알려 주는 디버깅 대상 하나
     public struct Page: Decodable, Equatable, Sendable, Identifiable {
         public var id: String

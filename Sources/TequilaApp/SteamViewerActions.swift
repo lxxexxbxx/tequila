@@ -4,10 +4,11 @@ import TequilaKit
 
 /// Steam 창 보기 (`SteamViewer`): 보틀 안 Steam을 원격 디버깅을 켠 채로 켜고 다시 켠다
 extension Library {
-    /// Windows 화면으로 가서 이 보틀의 Steam을 보인다. `bottle`이 nil이면 지금 보는 보틀(없으면 Steam이 있는 첫 보틀)
+    /// Windows 화면에서 이 보틀의 Steam을 보인다: Tequila 창은 작업 표시줄로 내린다.
+    /// `bottle`이 nil이면 지금 보는 보틀(없으면 Steam이 있는 첫 보틀)
     func openSteamViewer(_ bottle: String?) {
         steamViewerBottle = bottle ?? steamViewerBottle ?? steamBottles.first
-        mode = .windows
+        managerMinimized = true
     }
 
     func steamClient(_ bottle: String) -> SteamClient { SteamClient(bottle: bottle, paths: paths, runner: runner) }

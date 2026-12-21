@@ -189,7 +189,6 @@ struct BottleDetailView: View {
             }
         }
         .formStyle(.grouped)
-        .navigationTitle(bottle.name)
         .task { usage = await library.diskUsage(bottle.name) }
         .task(id: library.isBusy(bottle.name)) {
             fontsEnabled = await library.japaneseFontsEnabled(bottle.name)

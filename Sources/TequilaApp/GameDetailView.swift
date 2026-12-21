@@ -132,7 +132,6 @@ struct GameDetailView: View {
             }
         }
         .formStyle(.grouped)
-        .navigationTitle(game.displayTitle)
         .confirmationDialog("\(game.displayTitle) 등록을 해제할까요?", isPresented: $confirmRemove) {
             Button("등록 해제", role: .destructive) { library.remove(game.id) }
         } message: {

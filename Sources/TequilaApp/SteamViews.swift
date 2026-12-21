@@ -244,7 +244,6 @@ struct SteamDownloadView: View {
             }
         }
         .formStyle(.grouped)
-        .navigationTitle(download.name)
     }
 
     private var icon: String {

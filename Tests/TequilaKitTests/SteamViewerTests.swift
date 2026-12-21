@@ -14,6 +14,20 @@ struct SteamViewerTests {
         #expect(SteamViewer.setEnabled(false, on: on).args == SteamClient.defaultArguments)
     }
 
+    @Test func viewerSteamLaunchesWithOcclusionDisabled() {
+        let plain = GameProfile(id: "steam", bottle: "steam", exe: SteamClient.windowsExe, args: SteamClient.defaultArguments)
+        #expect(SteamViewer.launchArguments(for: plain) == plain.args)
+        let on = SteamViewer.setEnabled(true, on: plain)
+        #expect(SteamViewer.launchArguments(for: on) == on.args + ["-cef-disable-occlusion"])
+        // 이미 넣었으면 두 번 넣지 않는다
+        let already = GameProfile(id: "steam", bottle: "steam", exe: SteamClient.windowsExe,
+                                  args: ["-cef-enable-debugging", "-CEF-Disable-Occlusion"])
+        #expect(SteamViewer.launchArguments(for: already) == already.args)
+        // Steam이 아닌 게임은 건드리지 않는다
+        let game = GameProfile(id: "g", bottle: "steam", exe: #"C:\Games\Game.exe"#, args: ["-cef-enable-debugging"])
+        #expect(SteamViewer.launchArguments(for: game) == game.args)
+    }
+
     @Test func flagFileCountsAsEnabledAndIsTrashedWhenTurnedOff() throws {
         let home = try TempHome()
         let steamDir = home.url.appendingPathComponent("Steam", isDirectory: true)

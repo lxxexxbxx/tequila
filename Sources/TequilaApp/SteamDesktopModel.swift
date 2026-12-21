@@ -188,10 +188,14 @@ final class SteamDesktop {
         windows.filter { $0.parentID == window.id }
     }
 
+    /// Steam 창을 앞으로 할 때마다 늘어난다 (Windows 화면이 Tequila 창을 그 뒤로 보낸다)
+    private(set) var focusSerial = 0
+
     func focus(_ window: SteamWindow) {
         if let parentID = window.parentID, let parent = self.window(parentID) { return focus(parent) }
         window.minimized = false
         focusedID = window.id
+        focusSerial += 1
         if let index = windows.firstIndex(where: { $0 === window }), index != windows.count - 1 {
             windows.append(windows.remove(at: index))
         }

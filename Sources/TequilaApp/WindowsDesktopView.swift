@@ -5,7 +5,8 @@ import TequilaKit
 /// Windows 화면: 바탕화면·작업 표시줄·시작 메뉴가 있는 창 하나에 Steam 창들과 게임을 모아 보여 준다.
 ///
 /// Wine에서 검게 나오는 Steam 창은 CEF 원격 디버깅으로 실시간 화면을 받아 이 안에 창으로 그린다 (`SteamDesktop`).
-/// 게임 화면은 Wine이 직접 그리므로 따로 맥 창으로 뜬다. Steam 연결(`steam`)은 창의 뿌리(MainView)가 붙잡고 돌린다
+/// 게임 화면은 Wine이 직접 그리므로 따로 맥 창으로 뜬다. Steam 연결(`steam`)은 창의 뿌리(MainView)가 붙잡고 돌린다.
+/// 게임·보틀 관리는 이 안에 뜨는 Tequila 창(`ManagerWindowFrame`)이다
 struct WindowsDesktopView: View {
     static let taskbarHeight: CGFloat = 48
 
@@ -14,6 +15,8 @@ struct WindowsDesktopView: View {
     @State private var startMenu = false
     @State private var confirmRestart = false
     @State private var selectedIcon: String?
+    /// Tequila 창이 Steam 창들보다 앞인가 (누른 쪽이 앞으로)
+    @State private var managerFront = true
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,9 +29,11 @@ struct WindowsDesktopView: View {
                         .padding(8)
                     stateCard
                         .frame(width: geo.size.width, height: geo.size.height)
+                    if !managerFront { managerWindow(bounds: geo.size) }
                     ForEach(steam.topLevel.filter { !$0.minimized && !$0.hidden }) { window in
                         SteamWindowFrame(window: window, desktop: steam, bounds: geo.size)
                     }
+                    if managerFront { managerWindow(bounds: geo.size) }
                     if startMenu {
                         Color.black.opacity(0.001)
                             .onTapGesture { startMenu = false }
@@ -43,10 +48,14 @@ struct WindowsDesktopView: View {
                 }
                 .clipped()
             }
-            Taskbar(steam: steam, startMenu: $startMenu, openSteam: openSteam, openTequila: openTequila)
+            Taskbar(steam: steam, startMenu: $startMenu, managerFront: managerFront, openSteam: openSteam, openTequila: openTequila)
                 .frame(height: Self.taskbarHeight)
         }
         .animation(.easeOut(duration: 0.15), value: startMenu)
+        .onChange(of: library.managerRaises) { managerFront = true }
+        // Steam 창을 누르거나 Steam이 스스로 창을 앞으로 하면 Tequila 창은 그 뒤로
+        .onChange(of: steam.focusSerial) { managerFront = false }
+        .onChange(of: steam.raiseRequests) { managerFront = false }
         .preferredColorScheme(.dark)
         .confirmationDialog("Steam을 끄고 창 보기를 켠 채로 다시 켤까요?", isPresented: $confirmRestart) {
             Button("Steam 다시 켜기") {
@@ -80,10 +89,16 @@ struct WindowsDesktopView: View {
         }
     }
 
-    /// Tequila 아이콘·시작 메뉴의 Tequila: 같은 창에서 게임·보틀 관리 화면으로
+    /// Tequila 아이콘·시작 메뉴의 Tequila: 게임·보틀 관리 창을 열어 앞으로
     private func openTequila() {
         startMenu = false
-        library.mode = .library
+        library.showManager()
+    }
+
+    @ViewBuilder private func managerWindow(bounds: CGSize) -> some View {
+        if library.managerOpen && !library.managerMinimized {
+            ManagerWindowFrame(bounds: bounds, focused: managerFront) { managerFront = true }
+        }
     }
 
     /// Steam이 화면에 없을 때 바탕화면 가운데 띄우는 안내
@@ -402,12 +417,141 @@ private struct TitleButton: View {
     }
 }
 
+// MARK: - Tequila 창 (게임·보틀 관리)
+
+/// Windows 화면 안의 Tequila 창: 제목 막대(끌어서 옮기기, 추가 메뉴, 최소화·최대화·닫기), 관리 화면, 오른쪽 아래 크기 조절
+private struct ManagerWindowFrame: View {
+    @Environment(Library.self) private var library
+    let bounds: CGSize
+    let focused: Bool
+    let activate: () -> Void
+    @State private var origin = CGPoint(x: 140, y: 24)
+    @State private var size = CGSize.zero
+    @State private var maximized = false
+    @State private var dragStart: CGPoint?
+    @State private var resizeStart: CGSize?
+
+    private static let titleHeight: CGFloat = 36
+    private static let minimum = CGSize(width: 760, height: 460)
+
+    /// 내용 크기 (제목 막대 빼고)
+    private var contentSize: CGSize {
+        let available = CGSize(width: bounds.width, height: bounds.height - Self.titleHeight)
+        if maximized { return available }
+        let wanted = size == .zero ? CGSize(width: 1080, height: 700) : size
+        return CGSize(width: min(wanted.width, max(Self.minimum.width, available.width - 20)),
+                      height: min(wanted.height, max(Self.minimum.height, available.height - 20)))
+    }
+
+    var body: some View {
+        @Bindable var library = library
+        let content = contentSize
+        let place = self.place
+        VStack(spacing: 0) {
+            titleBar.frame(width: content.width)
+            ContentView(selection: $library.managerSelection)
+                .frame(width: content.width, height: content.height)
+                .background(Color(white: 0.11))
+                .overlay(alignment: .bottomTrailing) { if !maximized { resizeHandle } }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: maximized ? 0 : 8, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: maximized ? 0 : 8, style: .continuous)
+                .strokeBorder(focused ? Color.accentColor.opacity(0.7) : Color.white.opacity(0.12), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(focused ? 0.55 : 0.3), radius: focused ? 28 : 12, y: 8)
+        .simultaneousGesture(TapGesture().onEnded { activate() })
+        .offset(x: place.x, y: place.y)
+    }
+
+    /// 그릴 자리: 창 전체가 바탕화면 안에 들도록 (바탕화면이 작아지면 따라 들어온다)
+    private var place: CGPoint {
+        if maximized { return .zero }
+        let content = contentSize
+        return CGPoint(x: min(max(origin.x, 0), max(0, bounds.width - content.width)),
+                       y: min(max(origin.y, 0), max(0, bounds.height - content.height - Self.titleHeight)))
+    }
+
+    private var title: String {
+        switch library.managerSelection {
+        case .game(let id): return "Tequila — \(library.game(id)?.displayTitle ?? id)"
+        case .bottle(let name): return "Tequila — 보틀 \(name)"
+        case .download(let appid): return "Tequila — \(library.downloads[appid]?.name ?? "Steam 받기")"
+        case nil: return "Tequila"
+        }
+    }
+
+    private var titleBar: some View {
+        HStack(spacing: 8) {
+            AppIconImage(size: 18)
+            Text(title).font(.system(size: 12)).lineLimit(1)
+            Spacer(minLength: 8)
+            Menu {
+                Button("게임 추가…") { library.sheet = .addGame }
+                    .disabled(library.bottles.isEmpty)
+                Button("압축 파일로 게임 추가…") { library.sheet = .addArchive }
+                    .disabled(library.bottles.isEmpty)
+                Button("보틀 만들기…") { library.sheet = .createBottle }
+                Button("Steam 게임 받기…") { library.sheet = .steamGet }
+                Button("윈도우에서 가져오기…") { library.sheet = .importTransfer }
+                    .disabled(library.bottles.isEmpty)
+            } label: {
+                Label("추가", systemImage: "plus")
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help("게임 추가 / 보틀 만들기 / Steam 게임 받기 / 윈도우에서 가져오기")
+            TitleButton(symbol: "minus", action: { library.managerMinimized = true }).help("최소화")
+            TitleButton(symbol: maximized ? "square.on.square" : "square", action: { maximized.toggle(); activate() })
+                .help(maximized ? "이전 크기로" : "최대화")
+            TitleButton(symbol: "xmark", destructive: true, action: { library.managerOpen = false }).help("닫기")
+        }
+        .padding(.leading, 10)
+        .frame(height: Self.titleHeight)
+        .background(focused ? Color(white: 0.17) : Color(white: 0.12))
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 2, coordinateSpace: .global)
+                .onChanged { value in
+                    guard !maximized else { return }
+                    if dragStart == nil { dragStart = place; activate() }
+                    guard let start = dragStart else { return }
+                    // 그릴 때 바탕화면 안으로 맞춘다 (place)
+                    origin = CGPoint(x: start.x + value.translation.width, y: start.y + value.translation.height)
+                }
+                .onEnded { _ in dragStart = nil }
+        )
+        .onTapGesture(count: 2) { maximized.toggle(); activate() }
+    }
+
+    private var resizeHandle: some View {
+        Image(systemName: "arrow.down.right.and.arrow.up.left")
+            .font(.system(size: 9, weight: .bold))
+            .foregroundStyle(.white.opacity(0.5))
+            .frame(width: 18, height: 18)
+            .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 4))
+            .padding(3)
+            .gesture(
+                DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    .onChanged { value in
+                        if resizeStart == nil { resizeStart = contentSize; activate() }
+                        guard let start = resizeStart else { return }
+                        size = CGSize(width: max(Self.minimum.width, start.width + value.translation.width),
+                                      height: max(Self.minimum.height, start.height + value.translation.height))
+                    }
+                    .onEnded { _ in resizeStart = nil }
+            )
+            .help("크기 조절")
+    }
+}
+
 // MARK: - 작업 표시줄
 
 private struct Taskbar: View {
     @Environment(Library.self) private var library
     let steam: SteamDesktop
     @Binding var startMenu: Bool
+    let managerFront: Bool
     let openSteam: () -> Void
     let openTequila: () -> Void
 
@@ -420,13 +564,22 @@ private struct Taskbar: View {
                 TaskbarButton(active: steam.topLevel.contains { !$0.minimized && !$0.hidden }, help: "Steam", action: openSteam) {
                     Image(systemName: "cloud.fill").font(.system(size: 18)).foregroundStyle(.blue)
                 }
-                TaskbarButton(active: false, help: "Tequila", action: openTequila) { AppIconImage(size: 24) }
+                TaskbarButton(active: managerVisible && managerFront, help: "Tequila (게임·보틀 관리)") {
+                    // 맨 앞이면 내리고, 아니면 열어 앞으로
+                    if managerVisible && managerFront {
+                        library.managerMinimized = true
+                    } else {
+                        openTequila()
+                    }
+                } label: { AppIconImage(size: 24) }
                 if !steam.topLevel.isEmpty { Divider().frame(height: 24).padding(.horizontal, 4) }
                 ForEach(steam.topLevel.reversed()) { window in
-                    TaskbarButton(active: steam.focusedID == window.id && !window.minimized, help: window.title) {
+                    // 맨 앞: 이 Steam 창이 Steam 창들 중 앞이고 Tequila 창이 그 위에 떠 있지 않다
+                    let front = steam.focusedID == window.id && !window.minimized && !(managerFront && managerVisible)
+                    TaskbarButton(active: front, help: window.title) {
                         if window.hidden, let bottle = steam.bottle, window.title == "Steam" {
                             library.openSteamMainWindow(bottle)
-                        } else if steam.focusedID == window.id && !window.minimized {
+                        } else if front {
                             window.minimized = true
                         } else {
                             steam.focus(window)
@@ -456,6 +609,8 @@ private struct Taskbar: View {
         .background(.ultraThickMaterial)
         .overlay(alignment: .top) { Divider() }
     }
+
+    private var managerVisible: Bool { library.managerOpen && !library.managerMinimized }
 
     private var runningGames: [GameProfile] {
         library.running.keys.sorted().compactMap(library.game).filter { !SteamClient.isSteamExe($0.exe) }
