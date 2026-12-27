@@ -1,7 +1,7 @@
 import SwiftUI
 import TequilaKit
 
-/// appid 또는 상점 주소(store.steampowered.com/app/<appid>/...)에서 appid를 꺼낸다
+/// appid 또는 상점 주소(store.steampowered.com/app/<appid>/...)에서 appid를 꺼냄
 func parseSteamAppID(_ text: String) -> Int? {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     if let n = Int(trimmed), n > 0 { return n }
@@ -72,7 +72,7 @@ struct SteamGetSheet: View {
                     }
                     Toggle("받은 파일 전체 검사 (깨진 파일 복구)", isOn: $validate)
                 } footer: {
-                    Text("저장된 로그인 정보로 받습니다. 처음이거나 만료됐으면 터미널을 열어 직접 로그인하게 안내합니다 — 비밀번호는 앱이 받지 않습니다.")
+                    Text("저장된 로그인 정보로 받습니다. 처음이거나 만료됐으면 터미널을 열어 직접 로그인하게 안내합니다. 비밀번호는 앱이 받지 않습니다.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
 

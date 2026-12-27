@@ -4,7 +4,7 @@ import Foundation
 
 /// 파일 관련 공통 작업.
 public enum FileOps {
-    /// 휴지통으로 보낸다. 이 도구는 영구 삭제를 하지 않는다.
+    /// 휴지통으로 보냄. 이 도구는 영구 삭제를 하지 않음
     @discardableResult
     public static func trash(_ url: URL) throws -> URL? {
         var resulting: NSURL?
@@ -16,7 +16,7 @@ public enum FileOps {
         return resulting as URL?
     }
 
-    /// 임시 디렉터리와 이 도구가 만든 로그만 영구 삭제한다.
+    /// 임시 디렉터리와 이 도구가 만든 로그만 영구 삭제함
     public static func removeTemporary(_ url: URL) {
         try? FileManager.default.removeItem(at: url)
     }
@@ -36,9 +36,9 @@ public enum FileOps {
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
-    /// src 아래 파일을 dst 아래 같은 위치로 복사한다. 이미 있는 파일은 건너뛴다.
-    /// replaceOlder면 src 쪽이 더 새로운 파일은 dst 쪽을 휴지통으로 보내고 바꾼다.
-    /// 심볼릭 링크는 따라가지 않고 건너뛴다.
+    /// src 아래 파일을 dst 아래 같은 위치로 복사함. 이미 있는 파일은 건너뜀
+    /// replaceOlder면 src 쪽이 더 새로운 파일은 dst 쪽을 휴지통으로 보내고 바꿈
+    /// 심볼릭 링크는 따라가지 않고 건너뜀
     public static func mergeCopy(
         from src: URL, into dst: URL, replaceOlder: Bool = false,
         trash: (URL) throws -> Void = { _ = try FileOps.trash($0) }
@@ -78,7 +78,7 @@ public enum FileOps {
         return (copied, skipped, replaced)
     }
 
-    /// 파일 하나를 mergeCopy와 같은 규칙으로 복사한다.
+    /// 파일 하나를 mergeCopy와 같은 규칙으로 복사함
     public static func mergeCopyFile(
         from src: URL, to dst: URL, replaceOlder: Bool = false,
         trash: (URL) throws -> Void = { _ = try FileOps.trash($0) }
@@ -113,7 +113,7 @@ public enum FileOps {
         return (attrs[.size] as? NSNumber)?.int64Value
     }
 
-    /// 디렉터리가 실제로 차지하는 디스크 용량. 심볼릭 링크는 따라가지 않는다.
+    /// 디렉터리가 실제로 차지하는 디스크 용량. 심볼릭 링크는 따라가지 않음
     public static func allocatedSize(of url: URL) -> Int64 {
         let keys: [URLResourceKey] = [.totalFileAllocatedSizeKey, .isSymbolicLinkKey, .isRegularFileKey]
         guard let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: keys, options: [], errorHandler: { _, _ in true }) else {
@@ -155,7 +155,7 @@ public enum FileOps {
         return count
     }
 
-    /// 볼륨 여유 공간. 경로가 아직 없으면 존재하는 가장 가까운 상위 디렉터리로 계산한다.
+    /// 볼륨 여유 공간. 경로가 아직 없으면 존재하는 가장 가까운 상위 디렉터리로 계산함
     public static func availableCapacity(near url: URL) -> Int64? {
         var probe = url
         while !FileManager.default.fileExists(atPath: probe.path) && probe.path != "/" {

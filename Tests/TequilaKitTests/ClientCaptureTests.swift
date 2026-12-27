@@ -14,7 +14,7 @@ struct ClientCaptureTests {
         try Data().write(to: exe)
         #expect(stove.isInstalled(in: "stove", paths: home.paths))
         #expect(stove.profile(bottle: "stove").exe == stove.exe)
-        // 앞의 셋이 빠지면 STOVE의 가운데 페이지가 비어 보이고, 마지막이 빠지면 가끔 켜지다 종료된다
+        // 앞의 셋이 빠지면 STOVE의 가운데 페이지가 비어 보이고, 마지막이 빠지면 가끔 켜지다 종료됨
         #expect(stove.profile(bottle: "stove").args == ["--in-process-gpu", "--disable-gpu", "--disable-gpu-compositing", "--disable-stack-profiler"])
     }
 
@@ -36,7 +36,7 @@ struct ClientCaptureTests {
     @Test func onlyTheClientsOwnProcessesAreOwned() {
         #expect(ClientApp.owner(ofCommand: #"C:\ProgramData\Smilegate\STOVE\STOVE.exe "#) == .stove)
         #expect(ClientApp.owner(ofCommand: #"C:\ProgramData\Smilegate\STOVE\Etc\cef_x64\StoveCefHelper.exe --type=renderer"#) == .stove)
-        // 게임은 인자에 클라이언트 경로가 있어도 클라이언트가 아니다
+        // 게임은 인자에 클라이언트 경로가 있어도 클라이언트가 아님
         #expect(ClientApp.owner(ofCommand: #"C:\Games\Foo\Foo.exe --launcher=C:\ProgramData\Smilegate\STOVE\STOVE.exe"#) == nil)
         #expect(ClientApp.owner(ofCommand: "/System/Library/CoreServices/WallpaperAgent.app/Contents/MacOS/WallpaperAgent") == nil)
         #expect(ClientApp.owner(ofCommand: "") == nil)
@@ -65,7 +65,7 @@ struct ClientCaptureTests {
         #expect(ClientCapture.minimizedLevel != ClientCapture.windowLevel)
     }
 
-    @Test("안내 창과 뒤를 어둡게 하는 막은 본 창에 딸린 창으로 본다")
+    @Test("안내 창과 뒤를 어둡게 하는 막은 본 창에 딸린 창으로 봄")
     func primaryWindows() {
         // STOVE 게임 설치에서 실제로 뜬 창들 (뒤에서 앞)
         let main = ClientWindowGroups.Window(id: 1, pid: 9, frame: CGRect(x: 50, y: 8, width: 1288, height: 802))
@@ -86,7 +86,7 @@ struct ClientCaptureTests {
 
     @Test func newWindowsAreBroughtInside() {
         let bounds = CGSize(width: 1288, height: 802)
-        // STOVE가 뜨는 자리: 오른쪽 아래로 넘친다
+        // STOVE가 뜨는 자리: 오른쪽 아래로 넘침
         #expect(ClientPlacement.target(frame: CGRect(x: 313, y: 114, width: 1288, height: 802), bounds: bounds) == .zero)
         #expect(ClientPlacement.target(frame: CGRect(x: 900, y: 100, width: 580, height: 660), bounds: bounds) == CGPoint(x: 354, y: 71))
         // 안에 있거나, 더 커서 넘쳐도 이미 맞춘 자리면 그대로

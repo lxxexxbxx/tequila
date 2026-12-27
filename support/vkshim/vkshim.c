@@ -1,8 +1,8 @@
-// Vulkan 드라이버(ICD) 앞에 두는 중계 라이브러리. 드라이버에 없는 VK_EXT_transform_feedback을 있는 것처럼 알린다.
-// Wine의 vkd3d는 이 확장이 없으면 D3D12의 스트림 출력 통계 쿼리 힙을 거부하고, 엘든링은 그러면 DirectX 12 초기화를 포기하다 죽는다.
-// 통계는 occlusion 쿼리로 대신하므로 값은 의미가 없고, 스트림 출력 자체는 아무 일도 하지 않는다.
-// 진짜 드라이버의 경로는 TEQUILA_VK_DRIVER로 받는다.
-// TEQUILA_VK_FPS=1이면 5초마다 프레임 요약을 로그에 적는다 (화면에는 아무것도 띄우지 않는다).
+// Vulkan 드라이버(ICD) 앞에 두는 중계 라이브러리. 드라이버에 없는 VK_EXT_transform_feedback을 있는 것처럼 알림
+// Wine의 vkd3d는 이 확장이 없으면 D3D12의 스트림 출력 통계 쿼리 힙을 거부하고, 엘든링은 그러면 DirectX 12 초기화를 포기하다 죽음
+// 통계는 occlusion 쿼리로 대신하므로 값은 의미가 없고, 스트림 출력 자체는 아무 일도 하지 않음
+// 진짜 드라이버의 경로는 TEQUILA_VK_DRIVER로 받음
+// TEQUILA_VK_FPS=1이면 5초마다 프레임 요약을 로그에 적음 (화면에는 아무것도 띄우지 않음).
 #include <dlfcn.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -91,7 +91,7 @@ static int32_t create_device(void *pd, const DeviceCreateInfo *info, const void 
   for (uint32_t i = 0; i < info->extensionCount; i++)
     if (strcmp(info->extensions[i], TF)) names[mine.extensionCount++] = info->extensions[i];
   mine.extensions = names;
-  // 드라이버가 모르는 구조체는 빼고 부른 뒤 되돌린다
+  // 드라이버가 모르는 구조체는 빼고 부른 뒤 되돌림
   Base **link = (Base **)&mine.pNext, **cut = NULL, *removed = NULL;
   for (; *link; link = &(*link)->pNext)
     if ((*link)->sType == S_TF_FEATURES) { cut = link; removed = *link; *link = removed->pNext; break; }

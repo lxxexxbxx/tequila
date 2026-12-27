@@ -1,13 +1,13 @@
-// Wine 소리가 맥의 소리 출력을 따라가게 한다 (nodock.m과 같은 라이브러리에 들어간다).
+// Wine 소리가 맥의 소리 출력을 따라가게 함 (nodock.m과 같은 라이브러리에 들어감).
 //
-// winecoreaudio.drv는 장치 목록과 기본 장치를 프로세스가 켜질 때 한 번만 읽고, 소리 장치(AUHAL)를 만들 때 그 장치에 묶는다.
-// 그래서 게임을 켠 뒤 연결한 에어팟으로는 소리가 넘어가지 않고, 쓰던 에어팟이 끊기면 소리가 끊긴 채로 남는다.
+// winecoreaudio.drv는 장치 목록과 기본 장치를 프로세스가 켜질 때 한 번만 읽고, 소리 장치(AUHAL)를 만들 때 그 장치에 묶음
+// 그래서 게임을 켠 뒤 연결한 에어팟으로는 소리가 넘어가지 않고, 쓰던 에어팟이 끊기면 소리가 끊긴 채로 남음
 //
 // 여기서는 Wine이 부르는 CoreAudio 함수 몇 개를 dyld interpose로 가로채, "켜질 때의 기본 출력"으로 만든 장치만 기억했다가
-// 맥의 기본 출력이 바뀌면 새 장치로 옮긴다. 게임에서 기본이 아닌 출력을 직접 고른 소리와 마이크(입력)는 건드리지 않는다.
-// 다른 프레임워크의 호출은 그대로 지나가게 부른 쪽이 winecoreaudio인지 본다.
+// 맥의 기본 출력이 바뀌면 새 장치로 옮김. 게임에서 기본이 아닌 출력을 직접 고른 소리와 마이크(입력)는 건드리지 않음
+// 다른 프레임워크의 호출은 그대로 지나가게 부른 쪽이 winecoreaudio인지 봄
 //
-// TEQUILA_AUDIO_LOG가 있으면 옮긴 일을 stderr에 적는다 (시험용).
+// TEQUILA_AUDIO_LOG가 있으면 옮긴 일을 stderr에 적음 (시험용).
 #import <AudioToolbox/AudioToolbox.h>
 #import <CoreAudio/CoreAudio.h>
 #import <Foundation/Foundation.h>
@@ -18,15 +18,15 @@
 
 typedef struct Unit {
     AudioUnit unit;
-    BOOL input;     // 마이크: 따라가지 않는다
+    BOOL input;     // 마이크: 따라가지 않음
     BOOL follows;   // 켜질 때의 기본 출력으로 만든 것
-    BOOL started;   // Wine이 재생을 시작했다. 장치가 사라지면 IsRunning이 꺼지므로 따로 기억한다
+    BOOL started;   // Wine이 재생을 시작했음. 장치가 사라지면 IsRunning이 꺼지므로 따로 기억함
     struct Unit *next;
 } Unit;
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static Unit *units;
-/// Wine이 켜질 때 본 기본 출력의 UID (장치 번호는 다시 연결하면 바뀐다)
+/// Wine이 켜질 때 본 기본 출력의 UID (장치 번호는 다시 연결하면 바뀜)
 static CFStringRef startUID;
 static BOOL listening;
 
@@ -49,7 +49,7 @@ static AudioDeviceID defaultOutput(void) {
     return device;
 }
 
-/// 부른 쪽이 CFRelease한다
+/// 부른 쪽이 CFRelease함
 static CFStringRef copyUID(AudioDeviceID device) {
     AudioObjectPropertyAddress address = global(kAudioDevicePropertyDeviceUID);
     CFStringRef uid = NULL;
@@ -58,7 +58,7 @@ static CFStringRef copyUID(AudioDeviceID device) {
     return AudioObjectGetPropertyData(device, &address, 0, NULL, &size, &uid) == noErr ? uid : NULL;
 }
 
-/// lock을 쥐고 부른다
+/// lock을 쥐고 부름
 static BOOL isStartDevice(AudioDeviceID device) {
     CFStringRef uid = copyUID(device);
     BOOL same = uid && startUID && CFEqual(uid, startUID);
@@ -80,7 +80,7 @@ static Unit *findOrAdd(AudioUnit unit) {
     return found;
 }
 
-/// Wine이 쓰던 버퍼 크기를 새 장치에도 맞춘다 (범위를 벗어나면 가까운 값). 실패해도 소리는 난다
+/// Wine이 쓰던 버퍼 크기를 새 장치에도 맞춤 (범위를 벗어나면 가까운 값). 실패해도 소리는 남
 static void copyBufferSize(AudioDeviceID from, AudioDeviceID to) {
     AudioObjectPropertyAddress address = global(kAudioDevicePropertyBufferFrameSize);
     UInt32 frames = 0, size = sizeof frames;
@@ -101,7 +101,7 @@ static AudioDeviceID currentDevice(AudioUnit unit) {
     return device;
 }
 
-/// 재생 중인 소리 장치를 옮긴다. 형식(Wine이 넣는 쪽)은 남고, 표본율 차이는 AUHAL이 바꿔 준다. lock을 쥐고 부른다
+/// 재생 중인 소리 장치를 옮김. 형식(Wine이 넣는 쪽)은 남고, 표본율 차이는 AUHAL이 바꿔 줌. lock을 쥐고 부름
 static OSStatus move(Unit *u, AudioDeviceID device) {
     AudioDeviceID old = currentDevice(u->unit);
     if (old == device) return noErr;
@@ -122,7 +122,7 @@ static dispatch_queue_t queue(void) {
     return shared;
 }
 
-/// 블루투스는 기본 출력이 된 직후 잠깐 열리지 않을 수 있어 몇 번 다시 해 본다
+/// 블루투스는 기본 출력이 된 직후 잠깐 열리지 않을 수 있어 몇 번 다시 해 봄
 static void follow(int attempts) {
     AudioDeviceID device = defaultOutput();
     if (device == kAudioObjectUnknown) return;
@@ -184,7 +184,7 @@ static OSStatus setProperty(AudioUnit unit, AudioUnitPropertyID property, AudioU
     pthread_mutex_lock(&lock);
     AudioDeviceID wanted = *(const AudioDeviceID *)data, now = defaultOutput();
     Unit *u = findOrAdd(unit);
-    // 끊긴 장치 대신 넘겨준 지금 기본 출력(now)도 같은 것으로 본다
+    // 끊긴 장치 대신 넘겨준 지금 기본 출력(now)도 같은 것으로 봄
     if (u && !u->input && now != kAudioObjectUnknown && (isStartDevice(wanted) || wanted == now)) {
         listen();
         u->follows = YES;

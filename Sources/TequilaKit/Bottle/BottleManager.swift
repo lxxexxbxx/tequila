@@ -26,7 +26,7 @@ public final class BottleManager: Sendable {
 
     // MARK: - 환경
 
-    /// 설정을 합쳐 최종 환경과 런타임을 정한다.
+    /// 설정을 합쳐 최종 환경과 런타임을 정함
     public func resolve(
         _ config: BottleConfig,
         game: GameProfile? = nil,
@@ -38,10 +38,10 @@ public final class BottleManager: Sendable {
     ) throws -> ResolvedBottle {
         let runtime = try runtimes.resolve(config.runtime)
         guard config.renderer.isSupported(by: runtime.flavor) else {
-            throw TequilaError.user("보틀 \(config.name)의 렌더러 \(config.renderer.rawValue)는 런타임 \(runtime.id)에서 쓸 수 없습니다 — D3DMetal은 gptk 런타임에서만 됩니다 (`tequila renderer \(config.name) wined3d`로 바꾸세요)")
+            throw TequilaError.user("보틀 \(config.name)의 렌더러 \(config.renderer.rawValue)는 런타임 \(runtime.id)에서 쓸 수 없습니다. D3DMetal은 gptk 런타임에서만 됩니다 (`tequila renderer \(config.name) wined3d`로 바꾸세요)")
         }
         if config.renderer == .dxvk, let version = config.kosmicKrispVersion, !FileOps.exists(paths.kosmicKrispICD(version)) {
-            throw TequilaError.user("보틀 \(config.name)의 DXVK가 쓰는 KosmicKrisp \(version)이 없습니다 — `tequila renderer \(config.name) dxvk --dxvk-version \(config.dxvkVersion ?? "")`로 다시 받으세요")
+            throw TequilaError.user("보틀 \(config.name)의 DXVK가 쓰는 KosmicKrisp \(version)이 없습니다. `tequila renderer \(config.name) dxvk --dxvk-version \(config.dxvkVersion ?? "")`로 다시 받으세요")
         }
         let prefix = paths.prefixDir(config.name)
         let layers = EnvironmentLayers(
@@ -72,7 +72,7 @@ public final class BottleManager: Sendable {
 
     // MARK: - 생성/초기화
 
-    /// 디렉터리와 bottle.json을 만들고 prefix를 초기화한다. 실패하면 보틀 디렉터리를 휴지통으로 보낸다.
+    /// 디렉터리와 bottle.json을 만들고 prefix를 초기화함. 실패하면 보틀 디렉터리를 휴지통으로 보냄
     @discardableResult
     public func create(
         name: String,
@@ -87,7 +87,7 @@ public final class BottleManager: Sendable {
         guard !FileOps.exists(dir) else {
             throw TequilaError.user("이미 있는 보틀입니다: \(name)")
         }
-        // 런타임이 없으면 디렉터리를 만들기 전에 실패한다.
+        // 런타임이 없으면 디렉터리를 만들기 전에 실패함
         let info = try runtimes.resolve(runtime)
 
         let config = BottleConfig(name: name, runtime: runtime, renderer: renderer, locale: locale)
@@ -104,7 +104,7 @@ public final class BottleManager: Sendable {
         return config
     }
 
-    /// `wine wineboot --init` 후 `wineserver -w`로 끝날 때까지 기다린다.
+    /// `wine wineboot --init` 후 `wineserver -w`로 끝날 때까지 기다림
     public func initializePrefix(_ config: BottleConfig) throws {
         let resolved = try resolve(config)
         try FileManager.default.createDirectory(at: paths.logsDir(config.name), withIntermediateDirectories: true)
@@ -143,8 +143,8 @@ public final class BottleManager: Sendable {
 
     // MARK: - 세이브
 
-    /// prefix를 게임 폴더의 세이브 폴더(~/games/saves/<보틀>)에 연결하고, 저장해 둔 레지스트리 세이브를 가져온다.
-    /// 여러 번 실행해도 안전하다.
+    /// prefix를 게임 폴더의 세이브 폴더(~/games/saves/<보틀>)에 연결하고, 저장해 둔 레지스트리 세이브를 가져옴
+    /// 여러 번 실행해도 안전함
     @discardableResult
     public func attachSaves(_ name: String) throws -> (links: SaveManager.LinkResult, registry: [String]) {
         let config = try store.load(name)
@@ -158,8 +158,8 @@ public final class BottleManager: Sendable {
         return (links, registry)
     }
 
-    /// wineserver가 끝날 때까지 기다린다 (끝날 때 레지스트리를 user.reg에 쓴다).
-    /// timeout 안에 끝나지 않으면 false (기다리던 `wineserver -w`만 끝내고 wineserver는 그대로 둔다).
+    /// wineserver가 끝날 때까지 기다림 (끝날 때 레지스트리를 user.reg에 씀).
+    /// timeout 안에 끝나지 않으면 false (기다리던 `wineserver -w`만 끝내고 wineserver는 그대로 둠).
     @discardableResult
     public func waitForServer(_ config: BottleConfig, timeout: TimeInterval? = nil) throws -> Bool {
         let resolved = try resolve(config)
@@ -172,7 +172,7 @@ public final class BottleManager: Sendable {
             return true
         }
         let done = DispatchSemaphore(value: 0)
-        // 전용 스레드: 공용 큐는 부르는 쪽(Task) 스레드가 모두 기다리는 중이면 새 스레드를 주지 않아 서로 멈춘다
+        // 전용 스레드: 공용 큐는 부르는 쪽(Task) 스레드가 모두 기다리는 중이면 새 스레드를 주지 않아 서로 멈춤
         Thread.detachNewThread {
             _ = handle.wait()
             done.signal()
@@ -184,13 +184,13 @@ public final class BottleManager: Sendable {
 
     // MARK: - 초기화/삭제
 
-    /// prefix/만 휴지통으로 보내고 다시 만든다. 설정은 유지한다.
-    /// 세이브 폴더는 그대로 두고, 다시 만든 prefix에 연결한다.
+    /// prefix/만 휴지통으로 보내고 다시 만듦. 설정은 유지함
+    /// 세이브 폴더는 그대로 두고, 다시 만든 prefix에 연결함
     public func reset(_ name: String, progress: @Sendable (String) -> Void = { _ in }) throws {
         let config = try store.load(name)
         _ = try? killServer(config)
         _ = try? waitForServer(config, timeout: 10)
-        _ = try? SaveManager(paths: paths).exportRegistry(bottle: name) // 버리는 prefix의 레지스트리 세이브를 먼저 챙긴다
+        _ = try? SaveManager(paths: paths).exportRegistry(bottle: name) // 버리는 prefix의 레지스트리 세이브를 먼저 챙김
         let prefix = paths.prefixDir(name)
         if FileOps.exists(prefix) {
             try FileOps.trash(prefix)
@@ -201,22 +201,22 @@ public final class BottleManager: Sendable {
         try attachSaves(name)
     }
 
-    /// 보틀 디렉터리 전체를 휴지통으로 보낸다.
+    /// 보틀 디렉터리 전체를 휴지통으로 보냄
     @discardableResult
     public func delete(_ name: String) throws -> URL? {
         let config = try store.load(name)
         _ = try? killServer(config)
         _ = try? waitForServer(config, timeout: 10)
-        _ = try? SaveManager(paths: paths).exportRegistry(bottle: name) // 세이브 폴더는 지우지 않는다
+        _ = try? SaveManager(paths: paths).exportRegistry(bottle: name) // 세이브 폴더는 지우지 않음
         let trashed = try FileOps.trash(paths.bottleDir(name))
-        // 같은 이름으로 다시 만든 보틀은 새 보틀이다
+        // 같은 이름으로 다시 만든 보틀은 새 보틀임
         try? RecipeStateStore(paths: paths).update { $0.dismissed.removeAll { $0.bottle == name } }
         return trashed
     }
 
     // MARK: - wineserver
 
-    /// 보틀의 wineserver에 -k를 보낸다.
+    /// 보틀의 wineserver에 -k를 보냄
     @discardableResult
     public func killServer(_ config: BottleConfig) throws -> ProcessResult {
         let resolved = try resolve(config)

@@ -9,7 +9,7 @@ public enum DllOverrides {
         return n
     }
 
-    /// 앞 딕셔너리를 뒤 딕셔너리가 덮어쓴다.
+    /// 앞 딕셔너리를 뒤 딕셔너리가 덮어씀
     public static func merge(_ layers: [[String: String]]) -> [String: String] {
         var result: [String: String] = [:]
         for layer in layers {
@@ -22,13 +22,13 @@ public enum DllOverrides {
         return result
     }
 
-    /// `이름=모드`를 `;`로 잇는다. 같은 모드끼리 묶지 않고 이름 순으로 정렬해 결과가 항상 같다.
+    /// `이름=모드`를 `;`로 잇음. 같은 모드끼리 묶지 않고 이름 순으로 정렬해 결과가 항상 같음
     public static func serialize(_ overrides: [String: String]) -> String {
         overrides.keys.sorted().map { "\($0)=\(overrides[$0]!)" }.joined(separator: ";")
     }
 
-    /// `WINEDLLOVERRIDES` 문자열을 이름 → 모드로 나눈다. Wine 형식 그대로 `;`로 항목을, 항목 안에서는 첫 `=`로
-    /// 이름들과 모드를 가르고, 이름은 `,`로 여럿 쓸 수 있다 (`d3d11,dxgi=n,b;mscoree=`). `=`이 없는 항목은 건너뛴다
+    /// `WINEDLLOVERRIDES` 문자열을 이름 → 모드로 나눔. Wine 형식 그대로 `;`로 항목을, 항목 안에서는 첫 `=`로
+    /// 이름들과 모드를 가르고, 이름은 `,`로 여럿 쓸 수 있음 (`d3d11,dxgi=n,b;mscoree=`). `=`이 없는 항목은 건너뜀
     public static func parse(_ text: String) -> [String: String] {
         var result: [String: String] = [:]
         for entry in text.split(separator: ";") {
@@ -42,7 +42,7 @@ public enum DllOverrides {
         return result
     }
 
-    /// CLI 인자 "d3d11=n,b"를 나눈다. 모드는 비어 있어도 된다 (비활성).
+    /// CLI 인자 "d3d11=n,b"를 나눔. 모드는 비어 있어도 됨 (비활성).
     public static func parseAssignment(_ text: String) throws -> (name: String, mode: String) {
         guard let eq = text.firstIndex(of: "=") else {
             throw TequilaError.user("이름=모드 형식이 아닙니다: '\(text)' (예: d3d11=n,b)")
@@ -71,7 +71,7 @@ public struct EnvironmentLayers: Sendable, Equatable {
     /// 4. 렌더러가 요구하는 DLL 오버라이드와 환경변수
     public var rendererDllOverrides: [String: String]
     public var rendererEnv: [String: String]
-    /// 4-1. 실행 파일 폴더에 든 MSVC 런타임 (`AppLocalRuntime`). 보틀·게임 설정이 덮어쓴다
+    /// 4-1. 실행 파일 폴더에 든 MSVC 런타임 (`AppLocalRuntime`). 보틀·게임 설정이 덮어씀
     public var appLocalDllOverrides: [String: String]
     /// 5. 보틀 설정
     public var bottleEnv: [String: String]
@@ -125,7 +125,7 @@ public struct ComposedEnvironment: Sendable, Equatable {
     /// 상속 환경에서 지운 WINE* 변수 이름
     public var removedInherited: [String]
 
-    /// 로그에 남길 변수: WINE*, LANG, LC_*, 렌더러 설정(DXVK_*, VK_*, VKD3D_*, MVK_* 등). 나머지 상속 환경은 남기지 않는다
+    /// 로그에 남길 변수: WINE*, LANG, LC_*, 렌더러 설정(DXVK_*, VK_*, VKD3D_*, MVK_* 등). 나머지 상속 환경은 남기지 않음
     public var loggedVariables: [(key: String, value: String)] {
         variables
             .filter { key, _ in
@@ -136,14 +136,14 @@ public struct ComposedEnvironment: Sendable, Equatable {
     }
 }
 
-/// 설정 값들을 합쳐 실행 환경을 만든다. 파일이나 프로세스에 접근하지 않는 순수 함수.
+/// 설정 값들을 합쳐 실행 환경을 만듦. 파일이나 프로세스에 접근하지 않는 순수 함수.
 ///
-/// 뒤 단계가 앞 단계를 덮어쓴다.
+/// 뒤 단계가 앞 단계를 덮어씀
 /// 1. 상속 환경에서 WINE*로 시작하는 변수를 모두 제거
 /// 2. WINEPREFIX, WINEDEBUG=-all
 /// 3. locale → LANG, LC_ALL
 /// 4~7. 렌더러 → 앱 폴더 MSVC 런타임 → 보틀 → 레시피 → 게임 → --env 순으로 DLL 오버라이드를 합쳐 WINEDLLOVERRIDES 한 줄로.
-///    env에 직접 쓴 WINEDLLOVERRIDES(보틀 env, 게임 env, --env)도 그 단계의 오버라이드로 읽어 합친다 (통째로 바꾸지 않는다)
+///    env에 직접 쓴 WINEDLLOVERRIDES(보틀 env, 게임 env, --env)도 그 단계의 오버라이드로 읽어 합침 (통째로 바꾸지 않음)
 /// 4. 렌더러 env (d3dmetal의 ROSETTA_ADVERTISE_AVX)
 /// 5. 보틀 env
 /// 6. 레시피 env, 게임 env
@@ -169,7 +169,7 @@ public enum EnvironmentBuilder {
             env["LC_ALL"] = locale
         }
 
-        // 4~7 DLL 오버라이드. env의 WINEDLLOVERRIDES는 같은 단계 dllOverrides 뒤에 합친다
+        // 4~7 DLL 오버라이드. env의 WINEDLLOVERRIDES는 같은 단계 dllOverrides 뒤에 합침
         func envOverrides(_ layer: [String: String]) -> [String: String] {
             layer["WINEDLLOVERRIDES"].map(DllOverrides.parse) ?? [:]
         }

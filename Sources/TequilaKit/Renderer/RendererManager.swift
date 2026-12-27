@@ -12,10 +12,10 @@ public struct DXVKComponent: Codable, Equatable, Sendable {
     /// x32/ 안의 DLL 파일 이름 (syswow64로 복사)
     public var x32: [String]
 
-    /// gplasync판 버전 이름의 꼬리 (`3.2-gplasync`)
+    /// gplasync 버전 버전 이름의 꼬리 (`3.2-gplasync`)
     public static let gplasyncSuffix = "-gplasync"
 
-    /// 비동기 셰이더 컴파일판(gplasync)인가. 이 판은 `DXVK_ASYNC=1`을 줘야 비동기로 돈다
+    /// 비동기 셰이더 컴파일 버전(gplasync)인가. 이 버전은 `DXVK_ASYNC=1`을 줘야 비동기로 동작함
     public static func isGPLAsync(_ version: String) -> Bool { version.hasSuffix(gplasyncSuffix) }
 
     public var isGPLAsync: Bool { Self.isGPLAsync(version) }
@@ -35,7 +35,7 @@ public enum RendererEvent: Sendable {
     case installedDXVK(DXVKComponent)
     case foundMoltenVK(URL)
     case selectedKosmicKrisp(tag: String, asset: GitHubAsset)
-    /// DXVK 2.x 이후가 쓸 Vulkan 드라이버. `downloaded`면 방금 받았다
+    /// DXVK 2.x 이후가 쓸 Vulkan 드라이버. `downloaded`면 방금 받았음
     case usingKosmicKrisp(KosmicKrispComponent, downloaded: Bool)
     case backedUp(String)
     case copied(String)
@@ -45,21 +45,21 @@ public enum RendererEvent: Sendable {
     case info(String)
 }
 
-/// 렌더러 전환. DLL 오버라이드만 바꾸는 방식이라 전환이 빠르고 되돌리기 쉽다.
+/// 렌더러 전환. DLL 오버라이드만 바꾸는 방식이라 전환이 빠르고 되돌리기 쉬움
 public final class RendererManager: Sendable {
     public static let owner = "Gcenx"
     public static let repo = "DXVK-macOS"
     /// 버전을 찾을 저장소 순서. 기본(버전 미지정)은 첫 번째(DXVK-macOS 1.10 계열).
-    /// Gcenx가 2.x 이후 맥용 DXVK는 Sikarugir-App/dxvk에 낸다 (`--dxvk-version 3.2`)
+    /// Gcenx가 2.x 이후 맥용 DXVK는 Sikarugir-App/dxvk에 냄 (`--dxvk-version 3.2`)
     public static let sources: [(owner: String, repo: String)] = [(owner, repo), ("Sikarugir-App", "dxvk")]
     static let backupDirName = ".bottle-backup"
 
     /// 버전을 고르지 않았고 받아 둔 DXVK도 없을 때(새 기기) 받을 버전.
-    /// DXVK-macOS 1.10 계열(MoltenVK)은 Unity 2022 게임에서 GPU가 멈춘다(VK_ERROR_DEVICE_LOST, 2026-12-09 White).
-    /// 3.2는 KosmicKrisp 위에서 같은 게임이 돈다. KosmicKrisp는 macOS 26 이상용이라 그보다 낮으면 1.10 계열
+    /// DXVK-macOS 1.10 계열(MoltenVK)은 Unity 2022 게임에서 GPU가 멈춤(VK_ERROR_DEVICE_LOST, 2026-12-09 White).
+    /// 3.2는 KosmicKrisp 위에서 같은 게임이 동작함. KosmicKrisp는 macOS 26 이상용이라 그보다 낮으면 1.10 계열
     public static let kosmicKrispMinimumMacOS = 26
 
-    /// 버전을 고르지 않았을 때 받을 버전. nil이면 받아 둔 최신을 쓴다
+    /// 버전을 고르지 않았을 때 받을 버전. nil이면 받아 둔 최신을 씀
     public static func defaultDXVKVersion(installed: [String], hasVulkanLoader: Bool, macOSVersion: OperatingSystemVersion) -> String? {
         guard installed.isEmpty else { return nil }
         return hasVulkanLoader && macOSVersion.majorVersion >= kosmicKrispMinimumMacOS ? Pinned.dxvk : Pinned.dxvkMoltenVK
@@ -83,13 +83,13 @@ public final class RendererManager: Sendable {
             .compactMap { try? JSONFile.read(DXVKComponent.self, from: $0.appendingPathComponent("component.json")) }
             .sorted {
                 let order = VersionOrder.compare($0.version, $1.version)
-                // 같은 버전이면 기본판을 앞에 (버전을 안 고르면 기본판을 쓴다)
+                // 같은 버전이면 기본 버전을 앞에 (버전을 안 고르면 기본 버전을 씀)
                 return order != 0 ? order > 0 : (!$0.isGPLAsync && $1.isGPLAsync)
             }
     }
 
-    /// 요청한 버전(없으면 설치된 최신, 그것도 없으면 GitHub 최신)을 준비한다.
-    /// `3.2-gplasync`처럼 `-gplasync`를 붙이면 같은 릴리스의 gplasync판을 받아 `3.2-gplasync`로 따로 설치한다
+    /// 요청한 버전(없으면 설치된 최신, 그것도 없으면 GitHub 최신)을 준비함
+    /// `3.2-gplasync`처럼 `-gplasync`를 붙이면 같은 릴리스의 gplasync 버전을 받아 `3.2-gplasync`로 따로 설치함
     public func ensureDXVK(version: String?, events: @escaping @Sendable (RendererEvent) -> Void) throws -> DXVKComponent {
         let wanted = version.map { $0.hasPrefix("v") ? String($0.dropFirst()) : $0 }
         let installed = installedDXVK()
@@ -191,7 +191,7 @@ public final class RendererManager: Sendable {
 
     // MARK: - MoltenVK
 
-    /// 런타임 번들 안의 libMoltenVK.dylib. DXVK는 Vulkan(MoltenVK)이 있어야 동작한다.
+    /// 런타임 번들 안의 libMoltenVK.dylib. DXVK는 Vulkan(MoltenVK)이 있어야 동작함
     public static func moltenVK(in bundle: URL) -> URL? {
         let preferred = bundle.appendingPathComponent("Contents/Resources/wine/lib/libMoltenVK.dylib")
         if FileOps.exists(preferred) { return preferred }
@@ -218,7 +218,7 @@ public final class RendererManager: Sendable {
         prefix.appendingPathComponent("\(Self.backupDirName)/\(name)", isDirectory: true)
     }
 
-    /// 렌더러를 바꾸고 저장한 설정을 돌려준다.
+    /// 렌더러를 바꾸고 저장한 설정을 돌려줌
     @discardableResult
     public func switchRenderer(
         bottle name: String,
@@ -232,7 +232,7 @@ public final class RendererManager: Sendable {
         var config = try store.load(name)
         let prefix = paths.prefixDir(name)
         guard FileOps.isDirectory(windowsDir("system32", prefix: prefix)) else {
-            throw TequilaError.environment("보틀 \(name)의 prefix가 초기화되지 않았습니다 — `tequila reset \(name)`")
+            throw TequilaError.environment("보틀 \(name)의 prefix가 초기화되지 않았습니다. `tequila reset \(name)`")
         }
 
         switch renderer {
@@ -241,7 +241,7 @@ public final class RendererManager: Sendable {
             let runtime = try RuntimeStore(paths: paths).resolve(config.runtime)
             let bundle = RuntimeStore(paths: paths).bundleURL(runtime)
             guard let mvk = Self.moltenVK(in: bundle) else {
-                throw TequilaError.environment("이 런타임(\(runtime.id))은 Vulkan(MoltenVK)을 포함하지 않아 DXVK를 쓸 수 없다")
+                throw TequilaError.environment("이 런타임(\(runtime.id))은 Vulkan(MoltenVK)을 포함하지 않아 DXVK를 쓸 수 없습니다")
             }
             let requested = dxvkVersion ?? (forceCopy ? config.dxvkVersion : nil)
             let component = try ensureDXVK(
@@ -323,8 +323,8 @@ public final class RendererManager: Sendable {
             for file in files {
                 let source = paths.dxvkDir(component.version).appendingPathComponent("\(slot.archDir)/\(file)")
                 let target = targetDir.appendingPathComponent(file)
-                // 원본 백업. 이미 있으면 덮어쓰지 않는다 (처음 원본을 지킨다).
-                // 원본이 없던 파일은 표시만 남긴다 — 안 그러면 다음 전환 때 우리가 넣은 DXVK 파일을 원본으로 백업한다
+                // 원본 백업. 이미 있으면 덮어쓰지 않음 (처음 원본을 지킴).
+                // 원본이 없던 파일은 표시만 남김: 안 그러면 다음 전환 때 우리가 넣은 DXVK 파일을 원본으로 백업함
                 let saved = backup.appendingPathComponent(file)
                 let absent = Self.absentMarker(saved)
                 if !FileOps.exists(saved) && !FileOps.exists(absent) {
@@ -349,7 +349,7 @@ public final class RendererManager: Sendable {
                 try replace(windowsDir(slot.windowsDir, prefix: prefix).appendingPathComponent(file), with: backup.appendingPathComponent(file))
                 events(.restored("\(slot.windowsDir)/\(file)"))
             }
-            // 원본이 없던 파일: 우리가 넣은 DXVK 복사본을 빼서 원래대로 없게 한다 (components에 원본이 있는 복사본)
+            // 원본이 없던 파일: 우리가 넣은 DXVK 복사본을 빼서 원래대로 없게 함 (components에 원본이 있는 복사본)
             let markers = ((try? FileManager.default.contentsOfDirectory(atPath: backup.path)) ?? []).filter { $0.hasSuffix(Self.absentSuffix) }
             for marker in markers {
                 let file = String(marker.dropLast(Self.absentSuffix.count))
@@ -367,7 +367,7 @@ public final class RendererManager: Sendable {
         saved.deletingLastPathComponent().appendingPathComponent(saved.lastPathComponent + absentSuffix)
     }
 
-    /// target을 source의 복사본으로 바꾼다 (원자적 교체).
+    /// target을 source의 복사본으로 바꿈 (원자적 교체).
     func replace(_ target: URL, with source: URL) throws {
         let fm = FileManager.default
         let temp = target.deletingLastPathComponent().appendingPathComponent(".\(target.lastPathComponent).tequila-tmp")

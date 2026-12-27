@@ -24,7 +24,7 @@ struct RecipeNeedsTests {
 
     @Test func otherKosmicKrispIsOnlyMentioned() throws {
         let check = try Self.check(["kosmicKrisp": "20250101"], home: MesaTests.makeHome())
-        #expect(check.isReady && check.remarks == ["확인한 판은 KosmicKrisp 20250101, 지금은 20261128_1입니다"])
+        #expect(check.isReady && check.remarks == ["확인한 버전은 KosmicKrisp 20250101, 지금은 20261128_1입니다"])
     }
 
     @Test func dxvk() throws {
@@ -33,7 +33,7 @@ struct RecipeNeedsTests {
         #expect(try Self.check(needs, home: home, ready).isReady)
         let missing = try Self.check(needs, home: home).missing
         #expect(missing.map(\.kind) == [.dxvk] && missing[0].restartsBottle && missing[0].downloadSize == 28_395_572)
-        // MoltenVK 위의 옛 DXVK나, 드라이버 파일이 사라진 보틀은 갖춰진 것이 아니다
+        // MoltenVK 위의 옛 DXVK나, 드라이버 파일이 사라진 보틀은 갖춰진 것이 아님
         #expect(try Self.check(needs, home: home) { $0.renderer = .dxvk; $0.dxvkVersion = "1.10.3" }.missing.map(\.kind) == [.dxvk])
         #expect(try Self.check(needs, home: home) { ready(&$0); $0.kosmicKrispVersion = "20250101" }.missing.map(\.kind) == [.dxvk])
     }
@@ -44,11 +44,11 @@ struct RecipeNeedsTests {
         let check = try Self.check(needs, home: home, other)
         #expect(check.isReady && check.differentDXVK == .init(current: "3.2", verified: "3.2-gplasync"))
         #expect(try Self.check(needs, home: home, accepted: "3.2", other).differentDXVK == nil)
-        // 그 뒤에 판이 또 바뀌면 다시 묻는다
+        // 그 뒤에 버전이 또 바뀌면 다시 물음
         #expect(try Self.check(needs, home: home, accepted: "3.1", other).differentDXVK != nil)
     }
 
-    /// 지운 게임은 이름을 대지 않는다
+    /// 지운 게임은 이름을 대지 않음
     @Test func impactNamesOnlyInstalledGames() throws {
         let home = try MesaTests.makeHome()
         var bottle = BottleConfig(name: "imp")
@@ -118,7 +118,7 @@ struct RecipePreparerTests {
         ["kosmicKrisp": "20261128_1", "mesa": "26.3.1", "webView2": true, "locale": "ko_KR.UTF-8", "dllOverrides": ["msvcp140": "n,b", "concrt140": "n,b"]]
     }
 
-    /// 돌고 있는 프로세스와 WebView2 설치를 흉내 낸다. processes: 명령 → 그 프로세스가 연 보틀
+    /// 돌고 있는 프로세스와 WebView2 설치를 흉내 냄. processes: 명령 → 그 프로세스가 연 보틀
     static func runner(_ home: TempHome, processes: [(command: String, bottle: String?)] = [], webView2Works: Bool = true) -> FakeProcessRunner {
         let fake = FakeProcessRunner()
         let paths = home.paths
@@ -156,7 +156,7 @@ struct RecipePreparerTests {
         #expect(after.locale == "ko_KR.UTF-8" && after.mesaVersion == "26.3.1")
         #expect(after.dllOverrides == ["concrt140": "b", "other": "n", "msvcp140": "n,b"])
         #expect(RecipeNeeds(paths: home.paths, macOSMajor: 27).check(recipe, bottle: after, accepted: nil).isReady)
-        // 보틀을 끈 다음에 설치 프로그램을 돌린다
+        // 보틀을 끈 다음에 설치 프로그램을 돌림
         let stop = try #require(fake.requests.firstIndex { $0.arguments == ["-k"] })
         let install = try #require(fake.requests.firstIndex { $0.arguments.contains("/silent") })
         #expect(stop < install)
@@ -181,7 +181,7 @@ struct RecipePreparerTests {
         #expect(fake.requests.isEmpty)
     }
 
-    /// Steam의 플레이로 켜서 앱이 모르는 게임이 돌고 있어도 보틀을 끄지 않는다
+    /// Steam의 플레이로 켜서 앱이 모르는 게임이 돌고 있어도 보틀을 끄지 않음
     @Test func gameStartedBySteamBlocks() throws {
         let home = try Self.makeHome()
         let fake = Self.runner(home, processes: [(RecipeHome.ronExe + " -x", "jp")])
@@ -193,7 +193,7 @@ struct RecipePreparerTests {
         #expect(try BottleStore(paths: home.paths).load("jp").mesaVersion == nil)
     }
 
-    /// steamcmd로 받은 게임은 ~/games/steam 아래에 있다. Steam 자신으로 보고 끄면 안 된다
+    /// steamcmd로 받은 게임은 ~/games/steam 아래에 있음. Steam 자신으로 보고 끄면 안 됨
     @Test(arguments: [#"Z:\Users\me\games\steam\Ready or Not\ReadyOrNot.exe"#, #"D:\Steam\Game\Game.exe"#])
     func gamesInAFolderNamedSteamCount(exe: String) throws {
         let home = try Self.makeHome(), fake = Self.runner(home, processes: [(exe + " -x", "jp")])
@@ -217,7 +217,7 @@ struct RecipePreparerTests {
             ("/usr/bin/vim Game.exe", "jp"),
         ])
         #expect(try BottleActivity(paths: home.paths, runner: fake).games(in: "jp") == [])
-        // 어느 보틀인지 모르는 게임은 이 보틀의 것일 수 있다
+        // 어느 보틀인지 모르는 게임은 이 보틀의 것일 수 있음
         let unknown = Self.runner(home, processes: [(#"D:\My Game\Game.exe"#, nil)])
         #expect(try BottleActivity(paths: home.paths, runner: unknown).games(in: "jp") == ["Game.exe"])
     }
@@ -237,7 +237,7 @@ struct RecipePreparerTests {
         #expect(shutdown < kill)
     }
 
-    /// 준비가 끝난 뒤 다시 켜 줄 수 있게, 켜져 있던 클라이언트를 알려 준다
+    /// 준비가 끝난 뒤 다시 켜 줄 수 있게, 켜져 있던 클라이언트를 알려 줌
     @Test func stopReportsRunningClients() throws {
         let home = try Self.makeHome()
         let fake = Self.runner(home, processes: [

@@ -18,7 +18,7 @@ struct FirstRunTests {
         return cli
     }
 
-    @Test("링크를 만들고 ~/.zprofile에 PATH를 한 번만 넣는다")
+    @Test("링크를 만들고 ~/.zprofile에 PATH를 한 번만 넣음")
     func installsLinkAndPathOnce() throws {
         let home = try Self.tempHome()
         defer { try? FileManager.default.removeItem(at: home) }
@@ -33,12 +33,12 @@ struct FirstRunTests {
         let profile = try String(contentsOf: installer.zprofile, encoding: .utf8)
         #expect(profile == "export FOO=1\n\(CLIInstaller.pathLine)\n")
 
-        // 다시 눌러도 줄이 늘지 않는다
+        // 다시 눌러도 줄이 늘지 않음
         #expect(try installer.install(embedded: cli) == false)
         #expect(try String(contentsOf: installer.zprofile, encoding: .utf8) == profile)
     }
 
-    @Test("이미 .zshrc가 PATH를 넣으면 .zprofile은 건드리지 않고, 주석은 무시한다")
+    @Test("이미 .zshrc가 PATH를 넣으면 .zprofile은 건드리지 않고, 주석은 무시함")
     func respectsExistingPath() throws {
         let home = try Self.tempHome()
         defer { try? FileManager.default.removeItem(at: home) }

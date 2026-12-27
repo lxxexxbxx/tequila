@@ -9,9 +9,9 @@ public struct RecipeNeed: Equatable, Sendable, Identifiable {
     public var title: String
     /// 받을 크기. 받을 것이 없거나(설정) 모르면(WebView2) nil
     public var downloadSize: Int64?
-    /// 받아 둔 파일이 있다
+    /// 받아 둔 파일이 있음
     public var downloaded: Bool
-    /// 보틀의 프로그램을 껐다 켜야 적용된다
+    /// 보틀의 프로그램을 껐다 켜야 적용됨
     public var restartsBottle: Bool
 
     public var id: String { kind.rawValue }
@@ -39,7 +39,7 @@ public struct RecipeCheck: Equatable, Sendable {
     public var unsupportedMacOS: Int?
     /// 없으면 켤 수 없는 것
     public var missing: [RecipeNeed] = []
-    /// 켤 수는 있지만 확인한 판과 다르다. 한 번 묻는다
+    /// 켤 수는 있지만 확인한 버전과 다름. 한 번 물음
     public var differentDXVK: DifferentDXVK?
     /// 막지도 묻지도 않고 알리기만 하는 차이
     public var remarks: [String] = []
@@ -50,7 +50,7 @@ public struct RecipeCheck: Equatable, Sendable {
     public var restartsBottle: Bool { missing.contains { $0.restartsBottle } }
 }
 
-/// 레시피의 `needs`와 지금 보틀을 견준다. 파일만 읽는다
+/// 레시피의 `needs`와 지금 보틀을 견줌. 파일만 읽음
 public struct RecipeNeeds: Sendable {
     let paths: Paths
     let macOSMajor: Int
@@ -60,15 +60,15 @@ public struct RecipeNeeds: Sendable {
         self.macOSMajor = macOSMajor
     }
 
-    /// 이 게임을 켜기 전에 볼 것. 레시피를 안 쓰면 nil, 써야 할 레시피가 없으면 던진다.
-    /// 상태 파일이 깨졌으면 막지 않는다 (GameLaunch가 레시피 없이 켜며 경고한다)
+    /// 이 게임을 켜기 전에 볼 것. 레시피를 안 쓰면 nil, 써야 할 레시피가 없으면 던짐
+    /// 상태 파일이 깨졌으면 막지 않음 (GameLaunch가 레시피 없이 켜며 경고함)
     public func check(_ game: GameProfile) throws -> (recipe: Recipe, check: RecipeCheck)? {
         guard let state = try? RecipeStateStore(paths: paths).load(), let entry = state.games[game.id], entry.enabled else { return nil }
         guard let recipe = RecipeStore(paths: paths).recipe(entry.recipe) else { throw RecipeLayer.missing(entry.recipe) }
         return (recipe, check(recipe, bottle: try BottleStore(paths: paths).load(game.bottle), accepted: state.accepted[game.id]))
     }
 
-    /// accepted: 사용자가 그대로 쓰기로 한 DXVK 판
+    /// accepted: 사용자가 그대로 쓰기로 한 DXVK 버전
     public func check(_ recipe: Recipe, bottle: BottleConfig, accepted: String?) -> RecipeCheck {
         let needs = recipe.needs
         var result = RecipeCheck()
@@ -78,7 +78,7 @@ public struct RecipeNeeds: Sendable {
             result.missing.append(need(.kosmicKrisp, "그래픽 드라이버 KosmicKrisp \(version)", file: "kosmickrisp-\(version)-x86_64.zip", installed: nil, restarts: false))
         }
         if let version = needs.kosmicKrisp, let mine = RecipeLayer.kosmicKrispVersion(for: recipe, bottle: bottle, paths: paths), mine != version {
-            result.remarks.append("확인한 판은 KosmicKrisp \(version), 지금은 \(mine)입니다")
+            result.remarks.append("확인한 버전은 KosmicKrisp \(version), 지금은 \(mine)입니다")
         }
         if let locale = needs.locale {
             if bottle.locale?.isEmpty ?? true {
@@ -106,7 +106,7 @@ public struct RecipeNeeds: Sendable {
             if bottle.mesaVersion == nil {
                 result.missing.append(need(.mesa, "Mesa \(version)", file: "mesa3d-\(version)-release-msvc.7z", installed: paths.mesaDir(version)))
             } else if let mine = bottle.mesaVersion, mine != version {
-                result.remarks.append("확인한 판은 Mesa \(version), 지금은 \(mine)입니다")
+                result.remarks.append("확인한 버전은 Mesa \(version), 지금은 \(mine)입니다")
             }
         }
         if needs.webView2, WebView2Installer.installedVersion(prefix: paths.prefixDir(bottle.name)) == nil {

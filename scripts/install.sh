@@ -1,6 +1,6 @@
 #!/bin/zsh
 # 새 맥 세팅: tequila 빌드 → ~/.local/bin에 설치 → GUI 앱(~/Applications/Tequila.app) → tequila init 실행.
-# 여러 번 실행해도 안전하다 (이미 된 단계는 건너뛴다).
+# 여러 번 실행해도 안전함 (이미 된 단계는 건너뜀).
 #
 #   ./scripts/install.sh                 # ~/games/tequila-setup.json이 있으면 그대로 재현
 #   ./scripts/install.sh --config x.json # 다른 설정 파일로 재현
@@ -15,7 +15,7 @@ step() { print -P "%B==> $1%b"; }
 fail() { print -P "%F{red}오류:%f $1" >&2; exit 2; }
 
 step "개발 도구 확인"
-# /usr/bin/swift는 개발 도구가 없어도 있는 껍데기라 command -v로는 알 수 없다. 실행하면 설치 창만 뜬다
+# /usr/bin/swift는 개발 도구가 없어도 있는 껍데기라 command -v로는 알 수 없음. 실행하면 설치 창만 뜸
 if ! /usr/bin/xcode-select -p >/dev/null 2>&1; then
   fail "swift가 없습니다. 먼저 실행하세요: xcode-select --install (설치 후 이 스크립트를 다시 실행)"
 fi
@@ -58,7 +58,7 @@ step "GUI 앱: ~/Applications/Tequila.app"
 TEQUILA_SKIP_CLI=1 "$REPO/scripts/build-app.sh"
 
 step "레시피 (확인된 게임 설정)"
-# 앱을 한 번도 열지 않아도 CLI가 읽을 수 있게 넣는다. 앱은 켜질 때마다 스스로 맞춘다
+# 앱을 한 번도 열지 않아도 CLI가 읽을 수 있게 넣음. 앱은 켜질 때마다 스스로 맞춤
 RECIPES="${TEQUILA_HOME:-$HOME/Library/Application Support/tequila}/recipes"
 mkdir -p "$RECIPES"
 rsync -a --delete --include='*.json' --exclude='*' "$REPO/support/recipes/" "$RECIPES/"

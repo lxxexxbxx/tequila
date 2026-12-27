@@ -79,7 +79,7 @@ struct SaveManagerTests {
         try Data("prefix-save".utf8).write(to: profile.appendingPathComponent("AppData/LocalLow/SampleDev/Game/save.dat"))
         try fm.createDirectory(at: profile.appendingPathComponent("AppData/Roaming/Microsoft"), withIntermediateDirectories: true)
         try fm.createDirectory(at: profile.appendingPathComponent("Saved Games"), withIntermediateDirectories: true)
-        // Wine on macOS는 Documents를 맥의 문서 폴더로 링크한다
+        // Wine on macOS는 Documents를 맥의 문서 폴더로 링크함
         let macDocs = home.url.appendingPathComponent("user/Documents")
         try fm.createDirectory(at: macDocs, withIntermediateDirectories: true)
         try fm.createSymbolicLink(at: profile.appendingPathComponent("Documents"), withDestinationURL: macDocs)
@@ -89,7 +89,7 @@ struct SaveManagerTests {
     static func manager(_ home: TempHome, trashed: Collector = Collector()) -> SaveManager {
         let bin = home.url
         return SaveManager(paths: home.paths, userName: "me", trash: { url in
-            // 휴지통 대신 임시 디렉터리 안으로 치운다
+            // 휴지통 대신 임시 디렉터리 안으로 치움
             trashed.add(url.lastPathComponent)
             try FileManager.default.moveItem(at: url, to: bin.appendingPathComponent("trash-\(UUID().uuidString)"))
         })
@@ -105,13 +105,13 @@ struct SaveManagerTests {
         #expect(result.moved == ["AppData"])
         #expect(result.conflicts.isEmpty)
         #expect(try String(contentsOf: saves.appendingPathComponent("AppData/LocalLow/SampleDev/Game/save.dat"), encoding: .utf8) == "prefix-save")
-        // prefix 쪽 경로로도 그대로 보인다
+        // prefix 쪽 경로로도 그대로 보임
         #expect(try String(contentsOf: profile.appendingPathComponent("AppData/LocalLow/SampleDev/Game/save.dat"), encoding: .utf8) == "prefix-save")
         #expect(Self.manager(home).linkStatus(bottle: "jp").allSatisfy { $0.linked })
-        // 맥 문서 폴더는 그대로 있다
+        // 맥 문서 폴더는 그대로 있음
         #expect(FileOps.isDirectory(home.url.appendingPathComponent("user/Documents")))
 
-        // 두 번째는 아무것도 하지 않는다
+        // 두 번째는 아무것도 하지 않음
         #expect(try Self.manager(home).ensureLinks(bottle: "jp") == SaveManager.LinkResult())
     }
 
@@ -127,7 +127,7 @@ struct SaveManagerTests {
         #expect(result.conflicts == ["AppData/LocalLow/SampleDev/Game/save.dat"])
         #expect(trashed.items == ["AppData"])
         #expect(try String(contentsOf: profile.appendingPathComponent("AppData/LocalLow/SampleDev/Game/save.dat"), encoding: .utf8) == "carried-save")
-        // 겹치지 않는 Wine 기본 폴더는 옮겨졌다
+        // 겹치지 않는 Wine 기본 폴더는 옮겨졌음
         #expect(FileOps.isDirectory(home.paths.savesDir("jp").appendingPathComponent("AppData/Roaming/Microsoft")))
     }
 
@@ -151,7 +151,7 @@ struct SaveManagerTests {
         #expect(file.contains("\"Language_h3872303031\"=dword:00000001"))
         #expect(!file.contains("Hiragino"))
 
-        // 같은 내용이면 가져올 것이 없고 wineserver도 기다리지 않는다
+        // 같은 내용이면 가져올 것이 없고 wineserver도 기다리지 않음
         var waited = 0
         let none = try saves.importRegistry(bottle: "jp") { waited += 1 }
         #expect(none.isEmpty)
@@ -169,7 +169,7 @@ struct SaveManagerTests {
         #expect(reg.contains("Hiragino Sans W3"))  // 다른 키는 그대로
         #expect(FileOps.exists(userReg.deletingLastPathComponent().appendingPathComponent("user.reg.tequila-bak")))
 
-        // 내보내기는 파일의 더 새로운 키를 덮어쓰지 않는다
+        // 내보내기는 파일의 더 새로운 키를 덮어쓰지 않음
         try WineRegistryFileTests.userReg.write(to: userReg, atomically: true, encoding: .utf8)
         #expect(try saves.exportRegistry(bottle: "jp").changed == 0)
         #expect(try String(contentsOf: saves.registryFile("jp"), encoding: .utf8).contains("dword:00000002"))

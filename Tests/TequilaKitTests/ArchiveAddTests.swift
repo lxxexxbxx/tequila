@@ -31,7 +31,7 @@ struct ArchiveAddTests {
     @Test func suggestedTitleUsesSingleTopFolder() throws {
         let home = try TempHome()
         let dest = home.url.appendingPathComponent("RJ01", isDirectory: true)
-        // NFD로 저장된 이름도 NFC로 돌려준다
+        // NFD로 저장된 이름도 NFC로 돌려줌
         let decomposed = "ガール".decomposedStringWithCanonicalMapping
         try FileManager.default.createDirectory(at: dest.appendingPathComponent(decomposed), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: dest.appendingPathComponent("__MACOSX"), withIntermediateDirectories: true)
@@ -73,7 +73,7 @@ struct ArchiveAddTests {
         }
         #expect(!FileOps.exists(dest))
 
-        // 원래 있던 빈 폴더는 남긴다
+        // 원래 있던 빈 폴더는 남김
         try FileManager.default.createDirectory(at: dest, withIntermediateDirectories: true)
         #expect(throws: TequilaError.self) { try ArchiveExtractor(runner: runner).extract(archive: archive, destination: dest, encoding: "cp949") }
         #expect(FileOps.isDirectory(dest))

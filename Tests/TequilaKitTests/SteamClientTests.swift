@@ -79,13 +79,13 @@ struct SteamClientTests {
         try FileManager.default.createDirectory(at: games.appendingPathComponent("steamapps"), withIntermediateDirectories: true)
         let exe = games.appendingPathComponent("ReadyOrNot.exe").path
         let game = GameProfile(id: "ron", bottle: "steam", exe: exe)
-        // 매니페스트가 없으면 Steam 게임으로 보지 않는다
+        // 매니페스트가 없으면 Steam 게임으로 보지 않음
         #expect(!SteamClient.needsClient(game, paths: f.home.paths))
         FileManager.default.createFile(atPath: games.appendingPathComponent("steamapps/appmanifest_1144200.acf").path, contents: Data())
         #expect(SteamClient.needsClient(game, paths: f.home.paths))
-        // 하위 폴더의 exe도 위로 올라가며 찾는다
+        // 하위 폴더의 exe도 위로 올라가며 찾음
         #expect(SteamClient.needsClient(GameProfile(id: "x", bottle: "steam", exe: exeDir.appendingPathComponent("a.exe").path), paths: f.home.paths))
-        // 보틀에 Steam이 없거나, NW.js로 돌리거나, Steam 자체면 아니다
+        // 보틀에 Steam이 없거나, NW.js로 돌리거나, Steam 자체면 아님
         #expect(!SteamClient.needsClient(GameProfile(id: "ron", bottle: "jp", exe: exe), paths: f.home.paths))
         #expect(!SteamClient.needsClient(GameProfile(id: "ron", bottle: "steam", exe: exe, launcher: .nwjs), paths: f.home.paths))
         #expect(!SteamClient.needsClient(GameProfile(id: "steam", bottle: "steam", exe: SteamClient.windowsExe), paths: f.home.paths))
@@ -106,7 +106,7 @@ struct SteamClientTests {
 
     @Test func prepareStartsSteamAndWaitsForThisSession() throws {
         let f = try Fixture()
-        // 지난 세션은 Success였다 — 새로 켠 Steam이 이것으로 준비됐다고 보면 안 된다
+        // 지난 세션은 Success였음, 새로 켠 Steam이 이것으로 준비됐다고 보면 안 됨
         try f.writeLog(["\(Self.stamp(Date().addingTimeInterval(-3600))) Client version: 1", "[x] [ A ] SetLoginState: Success - OK"])
         var started: [GameProfile] = []
         var seen: [SteamClient.Status] = []
@@ -132,9 +132,9 @@ struct SteamClientTests {
         let f = try Fixture()
         f.running = true
         try f.writeLog(["\(Self.stamp()) Client version: 1", "\(Self.stamp()) [ X ] SetLoginState: Success - OK"])
-        #expect(try f.client.prepare(among: [], start: { _ in Issue.record("켜면 안 된다") }))
+        #expect(try f.client.prepare(among: [], start: { _ in Issue.record("켜면 안 됨") }))
         let none = SteamClient(bottle: "jp", paths: f.home.paths, runner: f.runner)
-        #expect(try none.prepare(among: [], start: { _ in Issue.record("켜면 안 된다") }))
+        #expect(try none.prepare(among: [], start: { _ in Issue.record("켜면 안 됨") }))
     }
 
     @Test func prepareGivesUpAfterTimeoutOrCancel() throws {
@@ -151,7 +151,7 @@ struct SteamClientTests {
 
     @Test func prepareFailsWhenSteamNeverAppears() throws {
         let f = try Fixture()
-        // 켰는데 프로세스가 끝내 안 보이면(유예 시간 뒤) 포기한다
+        // 켰는데 프로세스가 끝내 안 보이면(유예 시간 뒤) 포기함
         #expect(throws: TequilaError.self) {
             try f.client.prepare(among: [], timeout: 0.1, pollInterval: 0.01, start: { _ in })
         }

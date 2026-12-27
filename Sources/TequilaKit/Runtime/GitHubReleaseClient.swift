@@ -4,7 +4,7 @@ public struct GitHubAsset: Codable, Equatable, Sendable {
     public var name: String
     public var size: Int64
     public var browserDownloadURL: String
-    /// "sha256:<hex>" 형식. 오래된 asset에는 없다.
+    /// "sha256:<hex>" 형식. 오래된 asset에는 없음
     public var digest: String?
 
     enum CodingKeys: String, CodingKey {
@@ -65,7 +65,7 @@ public struct GitHubRelease: Codable, Equatable, Sendable {
     }
 }
 
-/// GitHub REST API 클라이언트. 인증 없이 호출하고, GITHUB_TOKEN이 있으면 붙인다.
+/// GitHub REST API 클라이언트. 인증 없이 호출하고, GITHUB_TOKEN이 있으면 붙임
 public final class GitHubReleaseClient: Sendable {
     let token: String?
     let apiBase: URL
@@ -98,7 +98,7 @@ public final class GitHubReleaseClient: Sendable {
         case 200:
             break
         case 403, 429:
-            let hint = token == nil ? " — 환경변수 GITHUB_TOKEN을 설정하면 한도가 늘어납니다" : ""
+            let hint = token == nil ? ". 환경변수 GITHUB_TOKEN을 설정하면 한도가 늘어납니다" : ""
             throw TequilaError.environment("GitHub API 요청 한도 초과 (HTTP \(response.statusCode))\(hint)")
         default:
             throw TequilaError.environment("GitHub API 오류: HTTP \(response.statusCode) (\(components.url!.absoluteString))")
@@ -110,7 +110,7 @@ public final class GitHubReleaseClient: Sendable {
         }
     }
 
-    /// 조건에 맞는 릴리스를 찾을 때까지 페이지를 넘긴다.
+    /// 조건에 맞는 릴리스를 찾을 때까지 페이지를 넘김
     public func findRelease(owner: String, repo: String, maxPages: Int = 5, where predicate: (GitHubRelease) -> Bool) throws -> (match: GitHubRelease?, seen: [GitHubRelease]) {
         var seen: [GitHubRelease] = []
         for page in 1...maxPages {
@@ -140,7 +140,7 @@ public final class GitHubReleaseClient: Sendable {
     }
 }
 
-/// URL에서 파일을 받는다. `.part`로 받은 뒤 끝나면 이름을 바꾼다.
+/// URL에서 파일을 받음. `.part`로 받은 뒤 끝나면 이름을 바꿈
 public enum Downloader {
     public static func download(
         from url: URL,

@@ -19,11 +19,11 @@ struct SteamViewerTests {
         #expect(SteamViewer.launchArguments(for: plain) == plain.args)
         let on = SteamViewer.setEnabled(true, on: plain)
         #expect(SteamViewer.launchArguments(for: on) == on.args + ["-cef-disable-occlusion"])
-        // 이미 넣었으면 두 번 넣지 않는다
+        // 이미 넣었으면 두 번 넣지 않음
         let already = GameProfile(id: "steam", bottle: "steam", exe: SteamClient.windowsExe,
                                   args: ["-cef-enable-debugging", "-CEF-Disable-Occlusion"])
         #expect(SteamViewer.launchArguments(for: already) == already.args)
-        // Steam이 아닌 게임은 건드리지 않는다
+        // Steam이 아닌 게임은 건드리지 않음
         let game = GameProfile(id: "g", bottle: "steam", exe: #"C:\Games\Game.exe"#, args: ["-cef-enable-debugging"])
         #expect(SteamViewer.launchArguments(for: game) == game.args)
     }
@@ -36,7 +36,7 @@ struct SteamViewerTests {
         #expect(!SteamViewer.isEnabled(profile, steamDirectory: steamDir))
         #expect(try SteamViewer.removeFlagFile(in: steamDir) == false)
 
-        // 인자가 없어도 플래그 파일이 있으면 Steam은 포트를 연다
+        // 인자가 없어도 플래그 파일이 있으면 Steam의 포트가 열림
         try Data().write(to: SteamViewer.flagFile(in: steamDir))
         #expect(SteamViewer.isEnabled(profile, steamDirectory: steamDir))
         #expect(try SteamViewer.removeFlagFile(in: steamDir))
@@ -75,7 +75,7 @@ struct SteamViewerTests {
         let pages = try JSONDecoder().decode([SteamViewer.Page].self, from: Data(json.utf8))
         #expect(SteamViewer.looksLikeSteam(pages))
         // 메인 Steam 창이 먼저, 공용 컨텍스트·서비스 워커·웹소켓 없는 대상·숨은 팝업(메뉴, Supernav, data:)·
-        // 게임 안 오버레이(pid가 게임)·주소 없는 페이지는 뺀다
+        // 게임 안 오버레이(pid가 게임)·주소 없는 페이지는 뺌
         #expect(SteamViewer.viewable(pages).map(\.id) == ["C", "B", "I"])
         #expect(!SteamViewer.isGameOverlay(url: "about:blank?createflags=274&minwidth=1010&pid=0&browser=-1"))
         #expect(pages[1].socketURL?.absoluteString == "ws://127.0.0.1:8080/devtools/page/B")
@@ -84,7 +84,7 @@ struct SteamViewerTests {
 
     @Test func silentIsDefaultAndCanBeToggled() {
         let client = SteamClient(bottle: "steam", paths: Paths(home: URL(fileURLWithPath: "/tmp/x")), runner: FakeProcessRunner())
-        // 등록된 프로필이 없으면 창 없이 켠다
+        // 등록된 프로필이 없으면 창 없이 켬
         #expect(SteamClient.isSilent(client.launchProfile(among: [])))
         let registered = GameProfile(id: "steam", bottle: "steam", exe: SteamClient.windowsExe, args: ["-no-cef-sandbox"])
         #expect(!SteamClient.isSilent(registered))
@@ -119,7 +119,7 @@ struct SteamViewerTests {
             seen.append(status)
             switch status {
             case .loggingIn("WaitingForCredentials"):
-                f.running = false // 창 보기를 켜려고 Steam을 껐다
+                f.running = false // 창 보기를 켜려고 Steam을 껐음
             case .notRunning:
                 f.running = true // 다시 켜서 로그인
                 try? f.writeLog(["\(SteamClientTests.stamp()) Client version: 1", "\(SteamClientTests.stamp()) [ X ] SetLoginState: Success - OK"])
@@ -151,7 +151,7 @@ struct SteamViewerTests {
                 seen.append(status)
                 polls += 1
                 if polls == 1 {
-                    // 켜는 데 시간이 걸린다: 첫 확인에서는 아직 꺼져 있다
+                    // 켜는 데 시간이 걸림: 첫 확인에서는 아직 꺼져 있음
                     DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
                         f.running = true
                         try? f.writeLog(["\(SteamClientTests.stamp()) Client version: 1", "\(SteamClientTests.stamp()) [ X ] SetLoginState: Success - OK"])
@@ -165,8 +165,8 @@ struct SteamViewerTests {
     }
 }
 
-/// 실제 CDP 서버로 확인 (기본 건너뜀): TEQUILA_CDP_PAGE에 페이지 웹소켓 주소를 주면 돈다.
-/// 예: 임시 프로필의 헤드리스 Chrome에 글 칸 하나를 띄우고 그 페이지 주소를 넘긴다
+/// 실제 CDP 서버로 확인 (기본 건너뜀): TEQUILA_CDP_PAGE에 페이지 웹소켓 주소를 주면 동작함
+/// 예: 임시 프로필의 헤드리스 Chrome에 글 칸 하나를 띄우고 그 페이지 주소를 넘김
 @Suite("CDP 연결 (실제 서버)")
 struct CDPSessionLiveTests {
     static let page = ProcessInfo.processInfo.environment["TEQUILA_CDP_PAGE"].flatMap(URL.init(string:))

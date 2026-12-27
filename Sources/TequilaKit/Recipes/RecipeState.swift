@@ -1,12 +1,12 @@
 import Foundation
 
-/// recipe-state.json — 게임마다 어떤 레시피를 쓰는지. games.json과 따로 둔다: 레시피를 모르는 옛 버전이
-/// games.json을 다시 쓰면 모르는 항목이 사라진다. 레시피의 값은 여기에도 쓰지 않는다 (켤 때 합친다)
+/// recipe-state.json: 게임마다 어떤 레시피를 쓰는지. games.json과 따로 둠: 레시피를 모르는 옛 버전이
+/// games.json을 다시 쓰면 모르는 항목이 사라짐. 레시피의 값은 여기에도 쓰지 않음 (켤 때 합침)
 public struct RecipeState: Codable, Equatable, Sendable {
     public struct Entry: Codable, Equatable, Sendable {
         public var recipe: String
         public var enabled: Bool
-        /// 끈 뒤에도 이 방법으로 켠다
+        /// 끈 뒤에도 이 방법으로 켬
         public var launch: LaunchMethod
 
         public init(recipe: String, enabled: Bool, launch: LaunchMethod) {
@@ -16,7 +16,7 @@ public struct RecipeState: Codable, Equatable, Sendable {
         }
     }
 
-    /// 사용자가 등록을 해제한 게임. 자동으로 다시 넣지 않는다
+    /// 사용자가 등록을 해제한 게임. 자동으로 다시 넣지 않음
     public struct Dismissal: Codable, Hashable, Sendable {
         public var recipe: String
         public var bottle: String
@@ -30,7 +30,7 @@ public struct RecipeState: Codable, Equatable, Sendable {
     /// 게임 id → 레시피
     public var games: [String: Entry] = [:]
     public var dismissed: [Dismissal] = []
-    /// 게임 id → 확인한 판과 다르지만 그대로 쓰기로 한 DXVK 판
+    /// 게임 id → 확인한 버전과 다르지만 그대로 쓰기로 한 DXVK 버전
     public var accepted: [String: String] = [:]
 
     public init() {}
@@ -57,7 +57,7 @@ public struct RecipeStateStore: Sendable {
         return try JSONFile.read(RecipeState.self, from: paths.recipeStateFile)
     }
 
-    /// 읽을 수 없는 파일은 덮어쓰지 않고 던진다. 바뀐 것이 없으면 쓰지 않는다
+    /// 읽을 수 없는 파일은 덮어쓰지 않고 던짐. 바뀐 것이 없으면 쓰지 않음
     public func update(_ change: (inout RecipeState) -> Void) throws {
         let old = try load()
         var new = old

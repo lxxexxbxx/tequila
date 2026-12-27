@@ -7,7 +7,7 @@ let package = Package(
     products: [
         .executable(name: "tequila", targets: ["tequila"]),
         .library(name: "TequilaKit", targets: ["TequilaKit"]),
-        // GUI. 실행 파일 이름이 tequila와 대소문자만 다르면 같은 파일이 되므로 TequilaApp으로 둔다
+        // GUI. 실행 파일 이름이 tequila와 대소문자만 다르면 같은 파일이 되므로 TequilaApp으로 둠
         .executable(name: "TequilaApp", targets: ["TequilaApp"]),
     ],
     dependencies: [

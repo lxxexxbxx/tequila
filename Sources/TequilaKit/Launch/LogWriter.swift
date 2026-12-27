@@ -39,7 +39,7 @@ public enum LogWriter {
         return f.string(from: date)
     }
 
-    /// 파일 이름에 못 쓰는 문자를 _로 바꾼다.
+    /// 파일 이름에 못 쓰는 문자를 _로 바꿈
     static func sanitize(_ name: String) -> String {
         let cleaned = name.map { ch -> Character in
             ch == "/" || ch == ":" || ch == "\\" || ch.isNewline ? "_" : ch
@@ -67,7 +67,7 @@ public enum LogWriter {
         return safe && !arg.isEmpty ? arg : "'" + arg.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 
-    /// 새 로그 파일을 만들고 머리말을 쓴다. 같은 이름이 있으면 번호를 붙인다.
+    /// 새 로그 파일을 만들고 머리말을 씀. 같은 이름이 있으면 번호를 붙임
     public static func create(in directory: URL, exeName: String, header: Header) throws -> URL {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         var url = directory.appendingPathComponent(fileName(date: header.start, exeName: exeName))
@@ -125,7 +125,7 @@ public enum LogWriter {
         handle.write(Data(text.utf8))
     }
 
-    /// 최근 keep개만 남기고 오래된 로그를 지운다. 이 도구가 만든 이름의 파일에만 적용한다.
+    /// 최근 keep개만 남기고 오래된 로그를 지움. 이 도구가 만든 이름의 파일에만 적용함
     @discardableResult
     public static func prune(_ directory: URL, keep: Int = keepCount) -> [URL] {
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: directory.path) else { return [] }
@@ -138,7 +138,7 @@ public enum LogWriter {
 }
 
 extension LogWriter {
-    /// 게임 실행 로그 (새것부터). Wine 게임은 exe 이름, NW.js 게임은 게임 id로 남는다
+    /// 게임 실행 로그 (새것부터). Wine 게임은 exe 이름, NW.js 게임은 게임 id로 남음
     public static func logs(for game: GameProfile, paths: Paths) -> [URL] {
         let name: String
         switch game.launcher {

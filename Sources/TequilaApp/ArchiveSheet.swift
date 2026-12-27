@@ -3,14 +3,14 @@ import SwiftUI
 import TequilaKit
 import UniformTypeIdentifiers
 
-/// 압축 파일을 게임 폴더(~/games)에 풀고 실행 파일을 골라 등록한다
+/// 압축 파일을 게임 폴더(~/games)에 풀고 실행 파일을 골라 등록함
 struct ArchiveSheet: View {
     @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
     let onAdded: (GameProfile) -> Void
 
     static let encodings: [(id: String, label: String)] = [
-        ("cp932", "일본어 (Shift-JIS) — DLsite 등"),
+        ("cp932", "일본어 (Shift-JIS): DLsite 등"),
         ("cp949", "한국어 (CP949)"),
         ("utf-8", "UTF-8"),
     ]

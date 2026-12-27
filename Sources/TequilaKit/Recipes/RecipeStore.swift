@@ -1,6 +1,6 @@
 import Foundation
 
-/// 데이터 폴더의 recipes/. 앱이 켜질 때 번들의 것과 똑같이 맞추고, 앱과 CLI는 이 폴더만 읽는다
+/// 데이터 폴더의 recipes/. 앱이 켜질 때 번들의 것과 똑같이 맞추고, 앱과 CLI는 이 폴더만 읽음
 public struct RecipeStore: Sendable {
     public struct Problem: Equatable, Sendable {
         public var file: String
@@ -37,12 +37,12 @@ public struct RecipeStore: Sendable {
         load().recipes.first { $0.id == id }
     }
 
-    /// 번들의 레시피와 데이터 폴더를 똑같이 맞춘다 (번들에서 빠진 것은 지운다). 바꾼 것이 있으면 true
+    /// 번들의 레시피와 데이터 폴더를 똑같이 맞춤 (번들에서 빠진 것은 지움). 바꾼 것이 있으면 true
     @discardableResult
     public static func install(from bundled: URL, paths: Paths) throws -> Bool {
         let fm = FileManager.default
         let names = try fm.contentsOfDirectory(atPath: bundled.path).filter { $0.hasSuffix(".json") }
-        // 빈 번들은 빌드가 잘못된 것이다. 쓰던 레시피를 지우지 않는다
+        // 빈 번들은 빌드가 잘못된 것임. 쓰던 레시피를 지우지 않음
         guard !names.isEmpty else { throw TequilaError.environment("앱 안에 레시피가 없습니다: \(bundled.path)") }
         try fm.createDirectory(at: paths.recipesDir, withIntermediateDirectories: true)
         var changed = false

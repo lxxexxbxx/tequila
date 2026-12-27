@@ -14,7 +14,7 @@ struct RecipeSheetView: View {
     }
 }
 
-/// 빠진 것이 있거나 DXVK 판이 확인한 것과 다를 때 켜기 전에 묻는다
+/// 빠진 것이 있거나 DXVK 버전이 확인한 것과 다를 때 켜기 전에 물음
 private struct PrepareSheet: View {
     @Environment(Library.self) private var library
     let request: PrepareRequest
@@ -27,7 +27,7 @@ private struct PrepareSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(request.game.displayTitle).font(.title3.bold())
             if let dxvk = request.check.differentDXVK, request.check.missing.isEmpty {
-                Text("확인한 판은 DXVK \(dxvk.verified), 지금은 \(dxvk.current)입니다.")
+                Text("확인한 버전은 DXVK \(dxvk.verified), 지금은 \(dxvk.current)입니다.")
             } else {
                 Text("이 게임을 켜려면 다음이 필요합니다.")
                 VStack(alignment: .leading, spacing: 4) {
@@ -119,7 +119,7 @@ private struct InstallClientSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("\(client.name) 설치").font(.title3.bold())
             if let question = library.fileQuestion {
-                Text("확인한 설치 파일과 다릅니다. \(client.name)가 새 판을 냈을 수 있습니다.")
+                Text("확인한 설치 파일과 다릅니다. \(client.name)가 새 버전을 냈을 수 있습니다.")
                 Text(question.text).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
                 HStack {
                     Spacer()
@@ -208,7 +208,7 @@ struct DesktopNotices: View {
 
 // MARK: - 상세 화면
 
-/// 게임 상세 화면의 레시피 칸. 레시피가 없는 게임에는 보이지 않는다
+/// 게임 상세 화면의 레시피 칸. 레시피가 없는 게임에는 보이지 않음
 struct RecipeSection: View {
     @Environment(Library.self) private var library
     let game: GameProfile
@@ -275,7 +275,7 @@ struct RecipeSection: View {
             }
             if let different = verifiedDXVK {
                 HStack {
-                    Text("확인한 판은 DXVK \(different.verified), 지금은 \(different.current)입니다").foregroundStyle(.secondary)
+                    Text("확인한 버전은 DXVK \(different.verified), 지금은 \(different.current)입니다").foregroundStyle(.secondary)
                     Spacer()
                     Button("바꾸기…") { library.askToSwitchDXVK(game.id) }.disabled(library.isBusy(game.bottle))
                 }
@@ -284,7 +284,7 @@ struct RecipeSection: View {
         }
     }
 
-    /// "이대로 켜기"를 고른 뒤에도 여기서는 바꿀 수 있다
+    /// "이대로 켜기"를 고른 뒤에도 여기서는 바꿀 수 있음
     private var verifiedDXVK: RecipeCheck.DifferentDXVK? {
         guard let entry = library.recipeState.games[game.id], let recipe = library.recipe(entry.recipe), let bottle = library.bottle(game.bottle) else { return nil }
         return RecipeNeeds(paths: library.paths).check(recipe, bottle: bottle, accepted: nil).differentDXVK

@@ -4,8 +4,8 @@ import ImageIO
 
 // MARK: - PE 리소스에서 아이콘 꺼내기
 
-/// Windows 실행 파일(PE32, PE32+)의 .rsrc에서 아이콘 그룹을 찾아 .ico 파일로 다시 묶는다.
-/// 외부 도구 없이 바이트를 직접 읽는다. 깨진 파일이면 nil (범위를 모두 확인하고 죽지 않는다).
+/// Windows 실행 파일(PE32, PE32+)의 .rsrc에서 아이콘 그룹을 찾아 .ico 파일로 다시 묶음
+/// 외부 도구 없이 바이트를 직접 읽음. 깨진 파일이면 nil (범위를 모두 확인하고 죽지 않음).
 public enum PEIconExtractor {
     static let rtIcon: UInt32 = 3
     static let rtGroupIcon: UInt32 = 14
@@ -29,7 +29,7 @@ public enum PEIconExtractor {
         }
         guard !icons.isEmpty else { return nil }
 
-        // RT_GROUP_ICON: 디렉터리 순서대로 보고, 실제 이미지가 하나라도 있는 첫 그룹을 쓴다
+        // RT_GROUP_ICON: 디렉터리 순서대로 보고, 실제 이미지가 하나라도 있는 첫 그룹을 씀
         for entry in rsrc.entries(at: rsrc.rootOffset) where entry.id == rtGroupIcon {
             guard let names = entry.subdirectory else { continue }
             for name in rsrc.entries(at: names) {
@@ -60,7 +60,7 @@ public enum PEIconExtractor {
         out.appendLE(UInt16(frames.count))
         var offset = 6 + 16 * frames.count
         for frame in frames {
-            // 그룹에 적힌 크기 대신 실제 바이트 수를 쓴다
+            // 그룹에 적힌 크기 대신 실제 바이트 수를 씀
             out.append(frame.header.prefix(8))
             out.appendLE(UInt32(frame.image.count))
             out.appendLE(UInt32(offset))
@@ -80,7 +80,7 @@ public enum PEIconExtractor {
                 let span = max(s.virtualSize, s.rawSize)
                 guard rva >= s.virtualAddress, UInt64(rva) < UInt64(s.virtualAddress) + UInt64(span) else { continue }
                 let delta = Int(rva - s.virtualAddress)
-                // 파일에 실제로 있는 부분(raw)을 넘으면 안 된다
+                // 파일에 실제로 있는 부분(raw)을 넘으면 안 됨
                 guard delta + length <= Int(s.rawSize) else { return nil }
                 return Int(s.rawPointer) + delta
             }
@@ -162,7 +162,7 @@ public enum PEIconExtractor {
             return result
         }
 
-        /// 이름 항목 아래 첫 번째 언어의 데이터 (언어 단계가 없는 파일도 받아 준다)
+        /// 이름 항목 아래 첫 번째 언어의 데이터 (언어 단계가 없는 파일도 받아 줌)
         func firstData(of entry: Entry) -> Data? {
             if let data = entry.dataEntry { return payload(dataEntry: data) }
             guard let languages = entry.subdirectory else { return nil }
@@ -181,7 +181,7 @@ public enum PEIconExtractor {
     }
 }
 
-/// Data를 범위 확인하며 리틀 엔디언으로 읽는다. 범위를 벗어나면 nil
+/// Data를 범위 확인하며 리틀 엔디언으로 읽음. 범위를 벗어나면 nil
 struct ByteReader {
     let data: Data
 
@@ -226,7 +226,7 @@ extension Data {
 
 // MARK: - 이미지 변환
 
-/// ImageIO로 .ico·PNG 등을 읽어 PNG로 바꾼다
+/// ImageIO로 .ico·PNG 등을 읽어 PNG로 바꿈
 public enum GameIconImage {
     /// 캐시에 둘 아이콘의 최대 한 변 (픽셀)
     public static let maxPixelSize = 256
@@ -252,7 +252,7 @@ public enum GameIconImage {
         return best
     }
 
-    /// 한 변이 maxPixelSize를 넘으면 비율을 지켜 줄인다 (키우지는 않는다)
+    /// 한 변이 maxPixelSize를 넘으면 비율을 지켜 줄임 (키우지는 않음)
     static func scaled(_ image: CGImage, maxPixelSize: Int) -> CGImage {
         let longest = max(image.width, image.height)
         guard maxPixelSize > 0, longest > maxPixelSize else { return image }
@@ -292,7 +292,7 @@ public enum GameIconSource: Equatable, Sendable {
         }
     }
 
-    /// 게임 프로필에서 아이콘 원본을 찾는다. 파일이 없으면 nil
+    /// 게임 프로필에서 아이콘 원본을 찾음. 파일이 없으면 nil
     public static func resolve(for game: GameProfile, paths: Paths) -> GameIconSource? {
         guard let exe = executableURL(for: game, paths: paths) else { return nil }
         if let dir = nwjsDirectory(exe: exe, launcher: game.launcher), let icon = nwjsIcon(appDir: dir) {
@@ -302,14 +302,14 @@ public enum GameIconSource: Equatable, Sendable {
         return .executable(exe)
     }
 
-    /// profile.exe → macOS 경로. ~/... 는 홈으로, C:\... 는 보틀 prefix 안으로 바꾼다
+    /// profile.exe → macOS 경로. ~/... 는 홈으로, C:\... 는 보틀 prefix 안으로 바꿈
     public static func executableURL(for game: GameProfile, paths: Paths) -> URL? {
         let raw = game.exe.trimmingCharacters(in: .whitespaces)
         if ExecutableTarget.isWindowsPath(raw) {
             let drive = String(raw.prefix(1)).lowercased()
             let rest = raw.dropFirst(2).split(whereSeparator: { $0 == "\\" || $0 == "/" }).map(String.init)
             let prefix = paths.prefixDir(game.bottle)
-            // C:는 drive_c, 그 밖의 드라이브는 dosdevices/<문자>: 링크를 따른다
+            // C:는 drive_c, 그 밖의 드라이브는 dosdevices/<문자>: 링크를 따름
             var url = drive == "c"
                 ? prefix.appendingPathComponent("drive_c", isDirectory: true)
                 : prefix.appendingPathComponent("dosdevices/\(drive):", isDirectory: true)
@@ -343,7 +343,7 @@ public enum GameIconSource: Equatable, Sendable {
         let root = appDir.standardizedFileURL.path
         for relative in candidates {
             let url = appDir.appendingPathComponent(relative.replacingOccurrences(of: "\\", with: "/")).standardizedFileURL
-            // ../ 로 게임 폴더 밖을 가리키면 쓰지 않는다
+            // ../ 로 게임 폴더 밖을 가리키면 쓰지 않음
             guard url.path.hasPrefix(root + "/") else { continue }
             if FileOps.exists(url), !FileOps.isDirectory(url) { return url }
         }
@@ -353,10 +353,10 @@ public enum GameIconSource: Equatable, Sendable {
 
 // MARK: - 캐시
 
-/// 게임 아이콘 PNG를 cache/icons/<게임 id>.png에 만들어 두고 돌려준다.
-/// 원본(exe·이미지)이 바뀌었거나(수정 시각이 더 새로움) 다른 파일을 가리키면 다시 만든다.
-/// 아이콘이 없는 게임도 표시 파일(<id>.source)로 기억해 매번 exe를 읽지 않는다.
-/// 파일 시스템만 쓰므로 백그라운드 작업에서 불러도 된다 (메인 스레드에서는 부르지 말 것: 큰 exe를 읽는다).
+/// 게임 아이콘 PNG를 cache/icons/<게임 id>.png에 만들어 두고 돌려줌
+/// 원본(exe·이미지)이 바뀌었거나(수정 시각이 더 새로움) 다른 파일을 가리키면 다시 만듦
+/// 아이콘이 없는 게임도 표시 파일(<id>.source)로 기억해 매번 exe를 읽지 않음
+/// 파일 시스템만 쓰므로 백그라운드 작업에서 불러도 됨 (메인 스레드에서는 부르지 말 것: 큰 exe를 읽음).
 public struct GameIconStore: Sendable {
     public let paths: Paths
 
@@ -366,10 +366,10 @@ public struct GameIconStore: Sendable {
 
     public var directory: URL { paths.cacheDir.appendingPathComponent("icons", isDirectory: true) }
 
-    /// 캐시된 PNG 위치 (있는지는 보장하지 않는다)
+    /// 캐시된 PNG 위치 (있는지는 보장하지 않음)
     public func cacheFile(for id: String) -> URL { directory.appendingPathComponent("\(Self.safeName(id)).png") }
 
-    /// 어떤 원본으로 만들었는지 적어 두는 표시 파일. 이 파일의 수정 시각이 캐시 시각이다
+    /// 어떤 원본으로 만들었는지 적어 두는 표시 파일. 이 파일의 수정 시각이 캐시 시각임
     func stampFile(for id: String) -> URL { directory.appendingPathComponent("\(Self.safeName(id)).source") }
 
     /// 게임 아이콘 PNG 파일. 원본이 없거나 아이콘을 꺼내지 못하면 nil
@@ -394,7 +394,7 @@ public struct GameIconStore: Sendable {
             }
             try Data(key.utf8).write(to: stamp, options: .atomic)
         } catch {
-            // 캐시를 못 써도 아이콘은 보여 준다: 쓰기 실패면 다음에 다시 만든다
+            // 캐시를 못 써도 아이콘은 보여 줌: 쓰기 실패면 다음에 다시 만듦
             return nil
         }
         return data == nil ? nil : png
@@ -429,7 +429,7 @@ public struct GameIconStore: Sendable {
         (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
     }
 
-    /// 파일 이름에 쓸 수 없는 문자를 바꾼다
+    /// 파일 이름에 쓸 수 없는 문자를 바꿈
     static func safeName(_ id: String) -> String {
         let cleaned = String(id.map { $0 == "/" || $0 == ":" || $0 == "\\" ? "_" : $0 })
         return cleaned.isEmpty || cleaned.hasPrefix(".") ? "_" + cleaned : cleaned

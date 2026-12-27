@@ -7,7 +7,7 @@ extension WineTool: ExpressibleByArgument {}
 
 /// run / play / tool이 공유하는 실행 흐름.
 enum LaunchFlow {
-    /// 준비 → 시작 → (기다림) → 로그 마무리. 종료 코드를 돌려준다.
+    /// 준비 → 시작 → (기다림) → 로그 마무리. 종료 코드를 돌려줌
     static func execute(ctx: AppContext, options: LaunchOptions, quietLogPath: Bool = false) throws -> Int32 {
         let launcher = WineLauncher(paths: ctx.paths, runner: ctx.runner)
         let prepared = try launcher.prepare(options)
@@ -32,8 +32,8 @@ enum LaunchFlow {
         return code
     }
 
-    /// 게임이 레지스트리에 쓴 세이브를 세이브 폴더로 내보낸다.
-    /// wineserver가 끝나면서 user.reg를 쓰므로 잠깐(최대 10초) 기다린다.
+    /// 게임이 레지스트리에 쓴 세이브를 세이브 폴더로 내보냄
+    /// wineserver가 끝나면서 user.reg를 쓰므로 잠깐(최대 10초) 기다림
     static func saveRegistry(ctx: AppContext, bottle: String) {
         let bottles = BottleManager(paths: ctx.paths, runner: ctx.runner)
         guard let config = try? bottles.store.load(bottle) else { return }
@@ -105,9 +105,9 @@ struct RunCommand: ParsableCommand {
         commandName: "run",
         abstract: "exe 실행. 작업 디렉터리는 exe가 있는 디렉터리",
         discussion: """
-        <exe>는 macOS 경로 또는 C:\\ 로 시작하는 Windows 경로. .msi는 msiexec /i, .bat는 cmd /c로 실행한다.
-        게임에 넘길 인자는 -- 뒤에 적는다: tequila run jp Game.exe -- -fullscreen
-        종료 코드는 Wine 프로세스의 종료 코드를 그대로 돌려준다.
+        <exe>는 macOS 경로 또는 C:\\ 로 시작하는 Windows 경로. .msi는 msiexec /i, .bat는 cmd /c로 실행함
+        게임에 넘길 인자는 -- 뒤에 적음: tequila run jp Game.exe -- -fullscreen
+        종료 코드는 Wine 프로세스의 종료 코드를 그대로 돌려줌
         """
     )
 
@@ -181,7 +181,7 @@ struct ToolCommand: ParsableCommand {
 struct KillCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "kill",
-        abstract: "보틀(또는 --all이면 전체)의 wineserver에 -k를 보내 Wine 프로세스를 모두 끝낸다"
+        abstract: "보틀(또는 --all이면 전체)의 wineserver에 -k를 보내 Wine 프로세스를 모두 끝냄"
     )
 
     @Argument(help: "보틀 이름")
@@ -241,7 +241,7 @@ struct ShellCommand: ParsableCommand {
             currentDirectory: ctx.paths.prefixDir(name).appendingPathComponent("drive_c").path,
             output: .inherit
         ))
-        // 셸이 Ctrl+C를 직접 처리하도록 부모는 무시한다.
+        // 셸이 Ctrl+C를 직접 처리하도록 부모는 무시함
         signal(SIGINT, SIG_IGN)
         let code = handle.wait()
         signal(SIGINT, SIG_DFL)

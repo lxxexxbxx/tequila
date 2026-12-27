@@ -1,10 +1,10 @@
 import SwiftUI
 import TequilaKit
 
-/// 환경변수 목록 편집 (보틀·게임 공용). 같은 이름으로 다시 추가하면 값을 바꾼다
+/// 환경변수 목록 편집 (보틀·게임 공용). 같은 이름으로 다시 추가하면 값을 바꿈
 struct EnvEditor: View {
     let env: [String: String]
-    /// 레시피가 주는 값 (흐리게 보여 주고, 같은 이름을 직접 정하면 그 값이 이긴다)
+    /// 레시피가 주는 값 (흐리게 보여 주고, 같은 이름을 직접 정하면 그 값이 이김)
     var recipe: [String: String] = [:]
     let onChange: ([String: String]) -> Void
     @State private var input = ""
@@ -63,7 +63,7 @@ struct EnvEditor: View {
     }
 }
 
-/// 레시피에서 온 값 한 줄. 고칠 수 없다
+/// 레시피에서 온 값 한 줄. 고칠 수 없음
 private struct RecipeRow: View {
     let name: String
     let value: String
@@ -81,7 +81,7 @@ private struct RecipeRow: View {
     }
 }
 
-/// DLL 오버라이드 편집. renderer는 렌더러가 넣는 값 (흐리게 보여 주고, 같은 이름을 직접 정하면 그 값이 이긴다)
+/// DLL 오버라이드 편집. renderer는 렌더러가 넣는 값 (흐리게 보여 주고, 같은 이름을 직접 정하면 그 값이 이김)
 struct DllEditor: View {
     let overrides: [String: String]
     var renderer: [String: String] = [:]
@@ -94,11 +94,11 @@ struct DllEditor: View {
     @State private var error: String?
 
     static let modes: [(value: String, label: String)] = [
-        ("n,b", "n,b — 게임 폴더 것 먼저"),
-        ("n", "n — 게임 폴더 것만"),
-        ("b", "b — Wine 것만"),
-        ("b,n", "b,n — Wine 것 먼저"),
-        ("", "끔 — 불러오지 않음"),
+        ("n,b", "n,b: 게임 폴더 것 먼저"),
+        ("n", "n: 게임 폴더 것만"),
+        ("b", "b: Wine 것만"),
+        ("b,n", "b,n: Wine 것 먼저"),
+        ("", "끔: 불러오지 않음"),
     ]
 
     var body: some View {
@@ -157,7 +157,7 @@ struct DllEditor: View {
     }
 }
 
-/// 실행 인자 한 줄. 입력을 마칠 때 나눠 저장한다 (공백이 든 인자는 따옴표로)
+/// 실행 인자 한 줄. 입력을 마칠 때 나눠 저장함 (공백이 든 인자는 따옴표로)
 struct ArgumentsField: View {
     let args: [String]
     let onChange: ([String]) -> Void

@@ -1,9 +1,9 @@
 import Foundation
 
-/// 맥용 NW.js 설치와 위치. https://nwjs.io 공식 빌드(normal)를 받아 SHASUMS256.txt로 확인한다.
+/// 맥용 NW.js 설치와 위치. https://nwjs.io 공식 빌드(normal)를 받아 SHASUMS256.txt로 확인함
 ///
-/// RPG Maker MV/MZ 게임은 윈도우판에 32비트 NW.js(0.29 등)가 들어 있어 Wine(WoW64)에서 시작하자마자 죽는다.
-/// 게임 본체는 HTML5라서 맥용 NW.js로 게임 폴더를 바로 열면 Wine 없이 돌아간다.
+/// RPG Maker MV/MZ 게임은 윈도우 버전에 32비트 NW.js(0.29 등)가 들어 있어 Wine(WoW64)에서 시작하자마자 죽음
+/// 게임 본체는 HTML5라서 맥용 NW.js로 게임 폴더를 바로 열면 Wine 없이 돌아감
 public struct NWJSManager: Sendable {
     public static let versionsURL = URL(string: "https://nwjs.io/versions.json")!
     static func baseURL(_ version: String) -> URL { URL(string: "https://dl.nwjs.io/v\(version)/")! }
@@ -60,7 +60,7 @@ public struct NWJSManager: Sendable {
         return stable.hasPrefix("v") ? String(stable.dropFirst()) : stable
     }
 
-    /// 받아서 확인하고 components/nwjs/<버전>/nwjs.app에 둔다. 이미 있으면 그대로. 설치한 버전을 돌려준다.
+    /// 받아서 확인하고 components/nwjs/<버전>/nwjs.app에 둠. 이미 있으면 그대로. 설치한 버전을 돌려줌
     @discardableResult
     public func install(version: String?, log: @Sendable (String) -> Void = { _ in }) throws -> String {
         let v = try version.map { $0.hasPrefix("v") ? String($0.dropFirst()) : $0 } ?? latestStable()
@@ -84,7 +84,7 @@ public struct NWJSManager: Sendable {
 
         let tmp = try paths.makeTemporaryDirectory(prefix: "nwjs")
         defer { FileOps.removeTemporary(tmp) }
-        // 앱 번들의 심볼릭 링크와 권한을 그대로 풀도록 ditto를 쓴다
+        // 앱 번들의 심볼릭 링크와 권한을 그대로 풀도록 ditto를 씀
         let result = try runner.run(ProcessRequest(executable: "/usr/bin/ditto", arguments: ["-x", "-k", archive.path, tmp.path]))
         guard result.succeeded else {
             throw TequilaError.environment("NW.js 압축 해제 실패: \(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))")
@@ -149,7 +149,7 @@ public enum NWJSApp {
     }
 
     /// NW.js에 넘길 폴더. package.json의 name이 비어 있으면 새 NW.js가 거부하므로
-    /// workDir/app에 name을 채운 package.json과 게임 파일 링크로 래퍼를 만든다 (게임 폴더는 건드리지 않는다).
+    /// workDir/app에 name을 채운 package.json과 게임 파일 링크로 래퍼를 만듦 (게임 폴더는 건드리지 않음).
     public static func runDirectory(appDir: URL, id: String, workDir: URL) throws -> URL {
         let manifestURL = appDir.appendingPathComponent("package.json")
         let data = try Data(contentsOf: manifestURL)
@@ -162,7 +162,7 @@ public enum NWJSApp {
             FileOps.removeTemporary(wrapper)
             return appDir
         }
-        // RPG Maker는 세이브를 index.html 옆 save/에 쓴다. 래퍼에 실제 폴더가 생기지 않게 게임 폴더에 먼저 만들어 링크한다
+        // RPG Maker는 세이브를 index.html 옆 save/에 씀. 래퍼에 실제 폴더가 생기지 않게 게임 폴더에 먼저 만들어 링크함
         let main = manifest["main"] as? String ?? "index.html"
         if !main.contains("://"), (main as NSString).deletingLastPathComponent.isEmpty {
             try FileManager.default.createDirectory(at: appDir.appendingPathComponent("save", isDirectory: true), withIntermediateDirectories: true)

@@ -1,6 +1,6 @@
 import Foundation
 
-/// 설정 파일 읽기/쓰기. 사람이 열어 보고 고칠 수 있게 정렬된 들여쓰기 JSON으로 쓴다.
+/// 설정 파일 읽기/쓰기. 사람이 열어 보고 고칠 수 있게 정렬된 들여쓰기 JSON으로 씀
 public enum JSONFile {
     public static func makeEncoder() -> JSONEncoder {
         let encoder = JSONEncoder()

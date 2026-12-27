@@ -115,7 +115,7 @@ struct LenientPathTests {
         #expect(LenientPath.resolve(home.url, "saves/Sampler's bad day/a.txt")?.lastPathComponent == "a.txt")
         #expect(LenientPath.resolve(home.url, "예시 게임/b.txt") != nil)
         #expect(LenientPath.resolve(home.url, "x/foo_bar") != nil)
-        // 후보가 둘이면 고르지 않는다
+        // 후보가 둘이면 고르지 않음
         #expect(LenientPath.resolve(home.url, "y/FOO BAR") == nil)
         #expect(LenientPath.resolve(home.url, "saves/없음") == nil)
     }
@@ -197,7 +197,7 @@ struct WindowsImporterTests {
         let profile = try GameStore(paths: home.paths).get("sampler-s-bad-day")
         #expect(profile.bottle == "jp" && profile.title == "Sampler's bad day")
 
-        // 두 번째: 이미 있는 파일은 건너뛰고 게임도 다시 등록하지 않는다
+        // 두 번째: 이미 있는 파일은 건너뛰고 게임도 다시 등록하지 않음
         let again = try importer.run(package: package, options: .init(bottle: "jp"))
         #expect(again.games[0].alreadyRegistered)
         #expect(again.games[0].copiedFiles == 0 && again.games[0].saveFiles == 0)
@@ -212,7 +212,7 @@ struct WindowsImporterTests {
         // games/만 빼고 옮긴 전송 폴더
         try FileManager.default.removeItem(at: package.appendingPathComponent("games"))
 
-        // 게임 폴더가 아직 없으면: 세이브·레지스트리만 넣고 등록은 안 한다
+        // 게임 폴더가 아직 없으면: 세이브·레지스트리만 넣고 등록은 안 함
         let first = try WindowsImporter(paths: home.paths, runner: FakeProcessRunner()).run(package: package, options: .init(bottle: "jp"))
         #expect(first.games[0].gameID == nil)
         #expect(first.games[0].saveFiles == 1)
@@ -220,7 +220,7 @@ struct WindowsImporterTests {
         #expect(first.games[0].warnings.count == 1)
         #expect(first.games[0].warnings[0].contains("세이브는 넣었습니다"))
 
-        // 맥에서 다시 받아 ~/games/Sampler에 풀어 둔 뒤 다시 import하면 등록된다
+        // 맥에서 다시 받아 ~/games/Sampler에 풀어 둔 뒤 다시 import하면 등록됨
         try makeTree(home.paths.gamesDir.appendingPathComponent("Sampler"), ["Sampler.exe": "", "Sampler_Data/": ""])
         let second = try WindowsImporter(paths: home.paths, runner: FakeProcessRunner()).run(package: package, options: .init(bottle: "jp"))
         #expect(second.games[0].gameID == "sampler-s-bad-day")
@@ -283,7 +283,7 @@ struct WindowsImporterTests {
         ]), to: package.appendingPathComponent("manifest.json"))
         let mac = home.paths.gamesDir.appendingPathComponent("RJ01000002")
         try makeTree(mac, ["Game_KR/Game_KR/Game.exe": "", "Game_KR/Game_KR/www/index.html": ""])
-        // www만 있는 다른 MV 게임은 후보가 아니다
+        // www만 있는 다른 MV 게임은 후보가 아님
         try makeTree(home.paths.gamesDir.appendingPathComponent("RJ0000/Other"), ["Game.exe": "", "www/index.html": ""])
 
         let game = try WindowsImporter(paths: home.paths, runner: FakeProcessRunner()).run(package: package, options: .init(bottle: "jp")).games[0]

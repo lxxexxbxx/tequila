@@ -137,7 +137,7 @@ struct GameCommand: ParsableCommand {
 struct PlayCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "play",
-        abstract: "게임 프로필대로 실행하고 마지막 실행 시각 갱신. Wine 종료 코드를 그대로 돌려준다"
+        abstract: "게임 프로필대로 실행하고 마지막 실행 시각 갱신. Wine 종료 코드를 그대로 돌려줌"
     )
 
     @Argument(help: "게임 id")
@@ -155,10 +155,10 @@ struct PlayCommand: ParsableCommand {
     @Flag(name: .shortAndLong, help: "Wine 출력을 터미널에도 표시")
     var verbose = false
 
-    @Flag(name: .customLong("no-steam-wait"), help: "Steam 게임이어도 Steam 클라이언트 로그인을 기다리지 않는다")
+    @Flag(name: .customLong("no-steam-wait"), help: "Steam 게임이어도 Steam 클라이언트 로그인을 기다리지 않음")
     var noSteamWait = false
 
-    @Flag(name: .customLong("no-recipe"), help: "이번 한 번만 레시피의 값과 준비 확인 없이 켠다 (켜는 방법은 그대로)")
+    @Flag(name: .customLong("no-recipe"), help: "이번 한 번만 레시피의 값과 준비 확인 없이 켬 (켜는 방법은 그대로)")
     var noRecipe = false
 
     func run() throws {
@@ -173,7 +173,7 @@ struct PlayCommand: ParsableCommand {
                 throw TequilaError.user("빠진 것이 있어 켜지 않았습니다: \(check.missing.map(\.title).joined(separator: ", "))\n준비하려면: tequila recipe prepare \(id)")
             }
             if let dxvk = check.differentDXVK {
-                Console.print(Console.paint("확인한 판은 DXVK \(dxvk.verified), 지금은 \(dxvk.current)입니다 (바꾸려면 tequila recipe prepare \(id))", .dim))
+                Console.print(Console.paint("확인한 버전은 DXVK \(dxvk.verified), 지금은 \(dxvk.current)입니다 (바꾸려면 tequila recipe prepare \(id))", .dim))
             }
         }
         let target = try LaunchTarget.resolve(
@@ -215,7 +215,7 @@ struct PlayCommand: ParsableCommand {
 }
 
 enum LauncherCommand {
-    /// NW.js가 아직 없으면 설치 방법을 알린다
+    /// NW.js가 아직 없으면 설치 방법을 알림
     static func explainNWJS(_ ctx: AppContext) {
         Console.print(Console.paint("  맥용 NW.js로 실행합니다 (Wine 없이). 세이브는 게임 폴더 안 그대로", .dim))
         if NWJSManager(paths: ctx.paths, runner: ctx.runner).installedVersions().isEmpty {

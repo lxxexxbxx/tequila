@@ -3,7 +3,7 @@ import SwiftUI
 import TequilaKit
 
 /// 처음 실행 안내: Rosetta 2 → Wine 런타임 → 보틀 → (선택) 명령줄 도구.
-/// 런타임이나 보틀이 없으면 창을 열 때 뜨고, 메뉴 "처음 설정…"으로 다시 열 수 있다
+/// 런타임이나 보틀이 없으면 창을 열 때 뜨고, 메뉴 "처음 설정…"으로 다시 열 수 있음
 struct FirstRunSheet: View {
     @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
@@ -92,7 +92,7 @@ struct FirstRunSheet: View {
         Section {
             StepRow(done: state?.runtime, title: "Wine 런타임",
                     detail: library.runtimes.isEmpty
-                        ? "wine-staging \(Pinned.wineStaging)을 받습니다 (수백 MB, 이 tequila로 확인한 판)"
+                        ? "wine-staging \(Pinned.wineStaging)을 받습니다 (수백 MB, 이 tequila로 확인한 버전)"
                         : "설치됨: \(library.runtimes.map(\.id).joined(separator: ", "))")
             if let task = library.busy[Library.runtimeTask] {
                 BusySection(bottle: Library.runtimeTask, task: task)

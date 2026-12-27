@@ -5,7 +5,7 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
     case wined3d
     /// DXVK-macOS (DX10/11)
     case dxvk
-    /// 애플 D3DMetal (DX11/12 → Metal). gptk 런타임에서만 쓸 수 있다
+    /// 애플 D3DMetal (DX11/12 → Metal). gptk 런타임에서만 쓸 수 있음
     case d3dmetal
 
     /// 이 런타임에서 쓸 수 있는 렌더러인지. d3dmetal은 gptk 런타임, 나머지는 어디서나
@@ -19,10 +19,10 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// bottle.json — 보틀 설정. WINEPREFIX(prefix/)와 분리해 둔다.
+/// bottle.json: 보틀 설정. WINEPREFIX(prefix/)와 분리해 둠
 public struct BottleConfig: Codable, Equatable, Sendable {
     public var name: String
-    /// 런타임 id. nil이면 settings.json의 기본 런타임.
+    /// 런타임 id. nil이면 settings.json의 기본 런타임
     public var runtime: String?
     public var renderer: Renderer
     /// LANG, LC_ALL에 넣을 값. nil이면 상속값 유지.
@@ -88,7 +88,7 @@ public struct BottleConfig: Codable, Equatable, Sendable {
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(name, forKey: .name)
-        try c.encode(runtime, forKey: .runtime) // null을 명시적으로 쓴다
+        try c.encode(runtime, forKey: .runtime) // null을 명시적으로 씀
         try c.encode(renderer, forKey: .renderer)
         try c.encode(locale, forKey: .locale)
         try c.encode(env, forKey: .env)

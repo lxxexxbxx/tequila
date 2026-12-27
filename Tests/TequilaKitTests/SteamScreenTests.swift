@@ -26,7 +26,7 @@ struct SteamScreenTests {
     @Test func viewPointMapsToPagePixels() throws {
         let bounds = CGRect(x: 0, y: 0, width: 500, height: 500)
         let page = CGSize(width: 1000, height: 500)
-        // 화면은 y 125…375에 그려진다. 왼쪽 위 모서리
+        // 화면은 y 125…375에 그려짐. 왼쪽 위 모서리
         let topLeftFlipped = try #require(SteamScreen.pagePoint(CGPoint(x: 0, y: 125), viewBounds: bounds, page: page, flipped: true))
         #expect(topLeftFlipped == CGPoint(x: 0, y: 0))
         // AppKit 좌표(아래가 0)에서 y 375가 화면 맨 위
@@ -50,7 +50,7 @@ struct SteamScreenTests {
         #expect(SteamScreen.specialKey(macKeyCode: 51)?.key == "Backspace")
         #expect(SteamScreen.specialKey(macKeyCode: 123)?.windowsCode == 37)
         #expect(SteamScreen.specialKey(macKeyCode: 111)?.key == "F12")
-        // 글자 키는 글자로 보낸다
+        // 글자 키는 글자로 보냄
         #expect(SteamScreen.specialKey(macKeyCode: 0) == nil)
 
         #expect(SteamScreen.shortcutKey(macKeyCode: 8) == SteamScreen.Key(key: "c", code: "KeyC", windowsCode: 67))
@@ -92,7 +92,7 @@ struct SteamChildPageTests {
         #expect(SteamScreen.parent(of: CGRect(x: 420, y: 300, width: 300, height: 200), among: [main, login]) == "login")
     }
 
-    @Test func 밖에_있거나_같은_크기면_부모가_없다() {
+    @Test func 밖에_있거나_같은_크기면_부모가_없음() {
         #expect(SteamScreen.parent(of: CGRect(x: 1300, y: 100, width: 400, height: 300), among: [main]) == nil)
         #expect(SteamScreen.parent(of: main.rect, among: [main]) == nil)
         #expect(SteamScreen.parent(of: .zero, among: [main]) == nil)
@@ -140,7 +140,7 @@ struct SteamInstallerTests {
         let steamExe = home.paths.prefixDir("jp").appendingPathComponent("drive_c/Program Files (x86)/Steam/steam.exe")
         let runner = FakeProcessRunner()
         runner.responder = { request in
-            // 설치 프로그램이 steam.exe를 만든다
+            // 설치 프로그램이 steam.exe를 만듦
             if request.arguments.first == setup.path {
                 try? FileManager.default.createDirectory(at: steamExe.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try? Data("MZ".utf8).write(to: steamExe)
@@ -153,7 +153,7 @@ struct SteamInstallerTests {
         #expect(runner.requests[0].arguments == [setup.path, "/S"])
         #expect(runner.requests[0].environment?["WINEPREFIX"] == home.paths.prefixDir("jp").path)
 
-        // 이미 있으면 다시 설치하지 않는다
+        // 이미 있으면 다시 설치하지 않음
         #expect(try installer.install(bottle: "jp") == false)
         #expect(runner.requests.count == 1)
     }
@@ -192,7 +192,7 @@ struct SteamNoDockTests {
         let home = try TempHome()
         let steam = GameProfile(id: "steam", bottle: "steam", exe: SteamClient.windowsExe,
                                 args: SteamClient.defaultArguments + [SteamViewer.argument])
-        // 라이브러리가 아직 없으면 넣지 않는다
+        // 라이브러리가 아직 없으면 넣지 않음
         #expect(SteamNoDock.environment(for: steam, paths: home.paths).isEmpty)
 
         let bundled = home.url.appendingPathComponent("bundle.dylib")

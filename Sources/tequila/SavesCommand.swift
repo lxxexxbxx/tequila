@@ -7,12 +7,12 @@ struct SavesCommand: ParsableCommand {
         commandName: "saves",
         abstract: "세이브 폴더(~/games/saves/<보틀>) 연결 확인과 레지스트리 세이브 동기화",
         discussion: """
-        보틀의 AppData, Saved Games, Documents는 게임 폴더의 saves/<보틀>/ 아래에 있다.
-        게임이 레지스트리(HKCU\\Software\\<회사>)에 저장한 값은 saves/<보틀>/wine-user.reg에 함께 보관한다.
-        윈도우에서 가져온 세이브는 이 폴더의 같은 위치에 넣으면 된다.
+        보틀의 AppData, Saved Games, Documents는 게임 폴더의 saves/<보틀>/ 아래에 있음
+        게임이 레지스트리(HKCU\\Software\\<회사>)에 저장한 값은 saves/<보틀>/wine-user.reg에 함께 보관함
+        윈도우에서 가져온 세이브는 이 폴더의 같은 위치에 넣으면 됨
         예: C:\\Users\\<이름>\\AppData\\LocalLow\\<회사>\\<게임> → ~/games/saves/<보틀>/AppData/LocalLow/<회사>/<게임>
 
-        이 명령은 링크를 바로잡고, wine-user.reg의 더 새로운 키를 보틀로 가져온 뒤, 보틀의 키를 다시 내보낸다.
+        이 명령은 링크를 바로잡고, wine-user.reg의 더 새로운 키를 보틀로 가져온 뒤, 보틀의 키를 다시 내보냄
         """
     )
 
@@ -31,7 +31,7 @@ struct SavesCommand: ParsableCommand {
         let dir = saves.savesDir(name)
 
         guard saves.profileDir(name) != nil else {
-            throw TequilaError.environment("보틀 \(name)에 prefix가 없습니다 — `tequila reset \(name)`")
+            throw TequilaError.environment("보틀 \(name)에 prefix가 없습니다. `tequila reset \(name)`")
         }
         let attached = try manager.attachSaves(name)
         let exported = try saves.exportRegistry(bottle: name)
@@ -41,7 +41,7 @@ struct SavesCommand: ParsableCommand {
             let mark = linked ? Console.paint("연결됨", .green) : Console.paint("연결 안 됨", .red)
             let items = ((try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent(folder).path)) ?? [])
                 .filter { !$0.hasPrefix(".") }.sorted()
-            Console.print("  \(folder): \(mark)\(items.isEmpty ? "" : " — " + items.prefix(8).joined(separator: ", ") + (items.count > 8 ? " 외 \(items.count - 8)개" : ""))")
+            Console.print("  \(folder): \(mark)\(items.isEmpty ? "" : ": " + items.prefix(8).joined(separator: ", ") + (items.count > 8 ? " 외 \(items.count - 8)개" : ""))")
         }
         if !attached.links.moved.isEmpty {
             Console.print("  prefix에 있던 \(attached.links.moved.joined(separator: ", ")) 내용을 세이브 폴더로 옮겼습니다")

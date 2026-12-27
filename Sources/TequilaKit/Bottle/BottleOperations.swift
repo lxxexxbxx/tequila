@@ -10,14 +10,14 @@ public struct BottleOperations: Sendable {
         self.runner = runner
     }
 
-    /// 보틀을 만들고 prefix를 초기화한 뒤, 요청하면 DXVK·D3DMetal로 바꾸고 일본어 폰트 치환을 등록한다
+    /// 보틀을 만들고 prefix를 초기화한 뒤, 요청하면 DXVK·D3DMetal로 바꾸고 일본어 폰트 치환을 등록함
     @discardableResult
     public func create(
         name: String, runtime: String?, locale: String?, renderer requested: Renderer?, japaneseFonts: Bool = false,
         log: @escaping @Sendable (String) -> Void = { _ in },
         rendererEvents: @escaping @Sendable (RendererEvent) -> Void = { _ in }
     ) throws -> BottleConfig {
-        // 렌더러를 안 정했으면 런타임에 맞춰 (gptk면 d3dmetal). 런타임과 맞지 않으면 만들기 전에 거부한다
+        // 렌더러를 안 정했으면 런타임에 맞춰 (gptk면 d3dmetal). 런타임과 맞지 않으면 만들기 전에 거부함
         let flavor = try RuntimeStore(paths: paths).resolve(runtime).flavor
         let renderer = requested ?? Renderer.preferred(for: flavor)
         guard renderer.isSupported(by: flavor) else {
@@ -38,7 +38,7 @@ public struct BottleOperations: Sendable {
         return config
     }
 
-    /// prefix만 휴지통으로 보내고 다시 만든다. DXVK·Mesa였으면 DLL을 다시 복사하고, 일본어 폰트 치환이 있었으면 다시 등록한다
+    /// prefix만 휴지통으로 보내고 다시 만듦. DXVK·Mesa였으면 DLL을 다시 복사하고, 일본어 폰트 치환이 있었으면 다시 등록함
     public func reset(
         name: String,
         log: @escaping @Sendable (String) -> Void = { _ in },
@@ -68,7 +68,7 @@ public struct BottleOperations: Sendable {
 }
 
 extension RendererEvent {
-    /// 사람이 읽을 한 줄. 다운로드 진행(downloading)은 nil — `fraction`을 쓴다
+    /// 사람이 읽을 한 줄. 다운로드 진행(downloading)은 nil: `fraction`을 씀
     public var message: String? {
         switch self {
         case .usingInstalledDXVK(let c): return "DXVK \(c.version) 사용 (이미 받음)"

@@ -16,7 +16,7 @@ public enum WineFlavor: String, Codable, CaseIterable, Sendable {
     public var hasD3DMetal: Bool { self == .gptk }
 }
 
-/// runtime.json — 설치된 런타임 하나의 정보. 경로는 런타임 디렉터리 기준 상대 경로.
+/// runtime.json: 설치된 런타임 하나의 정보. 경로는 런타임 디렉터리 기준 상대 경로.
 public struct RuntimeInfo: Codable, Equatable, Sendable {
     public var id: String
     /// 런타임 종류. "gcenx-winehq" 또는 "gcenx-gptk"

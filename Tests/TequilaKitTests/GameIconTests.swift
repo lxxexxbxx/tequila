@@ -40,7 +40,7 @@ enum SyntheticPE {
         let image: Data
     }
 
-    /// .rsrc에 RT_ICON들과 RT_GROUP_ICON 하나가 든 최소 PE. 파일은 마지막 리소스 바이트에서 끝난다
+    /// .rsrc에 RT_ICON들과 RT_GROUP_ICON 하나가 든 최소 PE. 파일은 마지막 리소스 바이트에서 끝남
     static func make(icons: [Icon], pe32Plus: Bool = true, groupIDs: [UInt16]? = nil) -> Data {
         let rsrcRVA: UInt32 = 0x1000
         let rsrcFileOffset = 0x200
@@ -156,7 +156,7 @@ struct GameIconTests {
         #expect(size == (48, 48))
     }
 
-    /// DIB 프레임도 읽고, 여러 프레임 중 가장 큰 것을 고른다
+    /// DIB 프레임도 읽고, 여러 프레임 중 가장 큰 것을 고름
     @Test func picksLargestFrameIncludingDIB() throws {
         let pe = SyntheticPE.make(icons: [
             .init(id: 1, width: 16, image: SyntheticPE.dib(size: 16)),
@@ -191,11 +191,11 @@ struct GameIconTests {
         for length in stride(from: 0, to: pe.count, by: 3) {
             #expect(PEIconExtractor.icoData(fromPE: pe.prefix(length)) == nil, "길이 \(length)")
         }
-        // 0이 아닌 시작 인덱스의 Data 조각도 제대로 읽는다
+        // 0이 아닌 시작 인덱스의 Data 조각도 제대로 읽음
         #expect(PEIconExtractor.icoData(fromPE: (Data([1, 2, 3]) + pe).dropFirst(3)) != nil)
     }
 
-    /// 무작위로 바이트를 망가뜨려도 죽지 않는다
+    /// 무작위로 바이트를 망가뜨려도 죽지 않음
     @Test func corruptedInputDoesNotCrash() {
         let pe = SyntheticPE.make(icons: [
             .init(id: 1, width: 16, image: SyntheticPE.dib(size: 16)),
@@ -262,7 +262,7 @@ struct GameIconTests {
         let relative = GameProfile(id: "r", bottle: "main", exe: "game.exe")
         #expect(GameIconSource.executableURL(for: relative, paths: home.paths) == nil)
 
-        // prefix 안 exe에서 아이콘을 꺼낸다
+        // prefix 안 exe에서 아이콘을 꺼냄
         let exe = home.paths.prefixDir("main").appendingPathComponent("drive_c/Program Files/Game/game.exe")
         try FileManager.default.createDirectory(at: exe.deletingLastPathComponent(), withIntermediateDirectories: true)
         try SyntheticPE.make(icons: [.init(id: 1, width: 32, image: SyntheticPE.png(size: 32))]).write(to: exe)
@@ -282,23 +282,23 @@ struct GameIconTests {
         let first = try #require(store.iconPNG(for: game))
         #expect(imageSize(try Data(contentsOf: first)) ?? (0, 0) == (16, 16))
 
-        // exe 내용만 바꾸고 시각은 예전 그대로면 캐시를 쓴다
+        // exe 내용만 바꾸고 시각은 예전 그대로면 캐시를 씀
         try SyntheticPE.make(icons: [.init(id: 1, width: 64, image: SyntheticPE.png(size: 64))]).write(to: exe)
         try FileManager.default.setAttributes([.modificationDate: past], ofItemAtPath: exe.path)
         #expect(imageSize(try Data(contentsOf: try #require(store.iconPNG(for: game)))) ?? (0, 0) == (16, 16))
 
-        // exe가 캐시보다 새로우면 다시 만든다
+        // exe가 캐시보다 새로우면 다시 만듦
         try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 60)], ofItemAtPath: exe.path)
         #expect(imageSize(try Data(contentsOf: try #require(store.iconPNG(for: game)))) ?? (0, 0) == (64, 64))
 
-        // 아이콘 없는 exe로 바뀌면 nil, PNG도 지운다
+        // 아이콘 없는 exe로 바뀌면 nil, PNG도 지움
         try Data("MZ not really".utf8).write(to: exe)
         try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 120)], ofItemAtPath: exe.path)
         #expect(store.iconPNG(for: game) == nil)
         #expect(!FileOps.exists(store.cacheFile(for: "game")))
         #expect(store.iconPNG(for: game) == nil)
 
-        // 다른 exe를 가리키면 시각과 상관없이 다시 만든다
+        // 다른 exe를 가리키면 시각과 상관없이 다시 만듦
         let other = home.paths.gamesDir.appendingPathComponent("Game/other.exe")
         try SyntheticPE.make(icons: [.init(id: 1, width: 24, image: SyntheticPE.png(size: 24))]).write(to: other)
         try FileManager.default.setAttributes([.modificationDate: past], ofItemAtPath: other.path)

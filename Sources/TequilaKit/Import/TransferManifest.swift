@@ -11,13 +11,13 @@ import Foundation
 ///   gamesaves/g01-1/...                   게임 폴더 안 세이브 (www/save 등)
 ///   registry/g01-1.reg                    reg export 결과 (UTF-16)
 /// ```
-/// 예전 스크립트는 `saves/<이름>/<profilePath>`, `registry/<이름>-<n>.reg`처럼 이름을 썼다. 어느 쪽이든 manifest의 경로를 따른다.
+/// 예전 스크립트는 `saves/<이름>/<profilePath>`, `registry/<이름>-<n>.reg`처럼 이름을 썼음. 어느 쪽이든 manifest의 경로를 따름
 public struct TransferManifest: Codable, Equatable, Sendable {
     public static let format = "tequila-transfer"
     public static let fileName = "manifest.json"
 
     public struct Save: Codable, Equatable, Sendable {
-        /// 윈도우 사용자 폴더 기준 경로 (AppData/LocalLow/SampleDev/Game). 맥의 ~/games/saves/<보틀>/ 아래 같은 경로로 간다
+        /// 윈도우 사용자 폴더 기준 경로 (AppData/LocalLow/SampleDev/Game). 맥의 ~/games/saves/<보틀>/ 아래 같은 경로로 감
         public var profilePath: String
         /// 전송 폴더 안 위치
         public var package: String
@@ -44,7 +44,7 @@ public struct TransferManifest: Codable, Equatable, Sendable {
         }
     }
 
-    /// 게임 폴더 안에 있는 세이브 (RPG Maker www/save 등). 게임 파일 없이 옮길 때를 위해 따로 담는다
+    /// 게임 폴더 안에 있는 세이브 (RPG Maker www/save 등). 게임 파일 없이 옮길 때를 위해 따로 담음
     public struct GameSave: Codable, Equatable, Sendable {
         /// 게임 폴더 기준 경로 (www/save, Save01.rvdata2 등)
         public var path: String
@@ -136,11 +136,11 @@ public struct TransferManifest: Codable, Equatable, Sendable {
         extraSaves = try c.decodeIfPresent([Save].self, forKey: .extraSaves) ?? []
     }
 
-    /// 전송 폴더의 manifest.json을 읽고 경로를 검사한다.
+    /// 전송 폴더의 manifest.json을 읽고 경로를 검사함
     public static func load(from package: URL) throws -> TransferManifest {
         let url = package.appendingPathComponent(fileName)
         guard FileOps.exists(url) else {
-            throw TequilaError.user("전송 폴더가 아닙니다 (manifest.json 없음): \(package.path) — 윈도우에서 scripts/windows/tequila-export.ps1로 만드세요")
+            throw TequilaError.user("전송 폴더가 아닙니다 (manifest.json 없음): \(package.path), 윈도우에서 scripts/windows/tequila-export.ps1로 만드세요")
         }
         var data = try Data(contentsOf: url)
         if data.starts(with: [0xEF, 0xBB, 0xBF]) { data = data.dropFirst(3) }
@@ -156,7 +156,7 @@ public struct TransferManifest: Codable, Equatable, Sendable {
         return manifest
     }
 
-    /// 전송 폴더 밖이나 세이브 폴더 밖으로 쓰는 경로를 막는다.
+    /// 전송 폴더 밖이나 세이브 폴더 밖으로 쓰는 경로를 막음
     public func validate() throws {
         for game in games {
             try Self.checkRelative(game.name, what: "게임 이름", singleComponent: true)

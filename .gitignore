@@ -6,7 +6,7 @@
 xcuserdata/
 DerivedData/
 
-# 게임 파일, 런타임 바이너리, 압축 파일은 커밋하지 않는다
+# 게임 파일, 런타임 바이너리, 압축 파일은 커밋하지 않음
 *.app/
 *.exe
 *.dll
@@ -20,7 +20,7 @@ DerivedData/
 /bottles/
 /games/
 
-# 테스트 픽스처는 커밋한다
+# 테스트 픽스처는 커밋함
 !Tests/Fixtures/*.zip
 
 # 배포용 zip (scripts/package.sh)

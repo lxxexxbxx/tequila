@@ -1,10 +1,10 @@
 import Darwin
 import Foundation
 
-/// posix_spawn으로 실제 프로세스를 띄운다.
+/// posix_spawn으로 실제 프로세스를 띄움
 ///
-/// 출력 캡처에 파이프 대신 임시 파일을 쓴다. wine이 띄운 wineserver가 파이프를 물려받아
-/// 계속 열어 두면 EOF가 오지 않아 멈추는 문제를 피하기 위해서다.
+/// 출력 캡처에 파이프 대신 임시 파일을 씀. wine이 띄운 wineserver가 파이프를 물려받아
+/// 계속 열어 두면 EOF가 오지 않아 멈추는 문제를 피하기 위함
 public final class LiveProcessRunner: ProcessRunner, @unchecked Sendable {
     private let scratchDirectory: URL
 
@@ -81,7 +81,7 @@ public final class LiveProcessRunner: ProcessRunner, @unchecked Sendable {
             }
         }
 
-        // 부모가 SIGINT를 무시하도록 바꿔 놔도 자식은 기본 동작을 갖게 한다.
+        // 부모가 SIGINT를 무시하도록 바꿔 놔도 자식은 기본 동작을 갖게 함
         var defaults = sigset_t()
         sigemptyset(&defaults)
         for sig in [SIGINT, SIGTERM, SIGQUIT, SIGHUP, SIGPIPE] { sigaddset(&defaults, sig) }
@@ -97,7 +97,7 @@ public final class LiveProcessRunner: ProcessRunner, @unchecked Sendable {
         let argv = [request.executable] + request.arguments
         let envp = env.map { "\($0.key)=\($0.value)" }.sorted()
 
-        // tee: 자식이 쓰기 시작하기 전의 파일 크기부터 따라 읽는다.
+        // tee: 자식이 쓰기 시작하기 전의 파일 크기부터 따라 읽음
         var tailStart: UInt64 = 0
         if tee, let stdoutPath {
             tailStart = (try? FileManager.default.attributesOfItem(atPath: stdoutPath)[.size] as? UInt64) ?? 0
@@ -126,7 +126,7 @@ public final class LiveProcessRunner: ProcessRunner, @unchecked Sendable {
     }
 }
 
-/// C 문자열 배열(NULL 종료)을 만들어 넘겨준다.
+/// C 문자열 배열(NULL 종료)을 만들어 넘겨줌
 private func withCStringArray<R>(_ strings: [String], _ body: (UnsafePointer<UnsafeMutablePointer<CChar>?>) -> R) -> R {
     var pointers: [UnsafeMutablePointer<CChar>?] = strings.map { strdup($0) }
     pointers.append(nil)
@@ -134,7 +134,7 @@ private func withCStringArray<R>(_ strings: [String], _ body: (UnsafePointer<Uns
     return pointers.withUnsafeBufferPointer { body($0.baseAddress!) }
 }
 
-/// waitpid 상태값 해석 (C 매크로 WIFEXITED 등은 Swift로 들어오지 않는다).
+/// waitpid 상태값 해석 (C 매크로 WIFEXITED 등은 Swift로 들어오지 않음).
 func decodeWaitStatus(_ status: Int32) -> Int32 {
     let low = status & 0x7f
     if low == 0 {
@@ -185,7 +185,7 @@ final class SpawnedProcess: ProcessHandle, @unchecked Sendable {
     }
 }
 
-/// 파일에 덧붙는 내용을 터미널(stdout)로 흘려보낸다. tee 출력에 쓴다.
+/// 파일에 덧붙는 내용을 터미널(stdout)로 흘려보냄. tee 출력에 씀
 final class FileTail: @unchecked Sendable {
     private let path: String
     private var offset: UInt64

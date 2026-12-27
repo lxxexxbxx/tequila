@@ -3,7 +3,7 @@ import Foundation
 /// 보틀 안 윈도우용 Steam 클라이언트의 상태.
 ///
 /// SteamAPI를 쓰는 게임(Ready or Not 등)은 Steam이 로그인을 끝낸 뒤(`SetLoginState: Success`)에 켜야
-/// `connect to global user failed` 없이 붙는다. 그 전에 켜면 게임이 곧바로 끝난다.
+/// `connect to global user failed` 없이 붙음. 그 전에 켜면 게임이 곧바로 끝남
 public struct SteamClient: Sendable {
     public let bottle: String
     let paths: Paths
@@ -16,7 +16,7 @@ public struct SteamClient: Sendable {
     }
 
     public static let windowsExe = #"C:\Program Files (x86)\Steam\steam.exe"#
-    /// 창 없이 켠다: 로그인이 저장돼 있으면 메인 창을 띄우지 않고 트레이로만 켠다. 로그인이 필요하면 로그인 창은 뜬다
+    /// 창 없이 켬: 로그인이 저장돼 있으면 메인 창을 띄우지 않고 트레이로만 켬. 로그인이 필요하면 로그인 창은 뜸
     public static let silentArgument = "-silent"
     /// 등록된 Steam 프로필이 없을 때 쓰는 인자 (Wine에서 CEF가 GPU·샌드박스 없이 돌게, 창 없이)
     public static let defaultArguments = ["-cef-disable-gpu", "-cef-disable-gpu-compositing", "-no-cef-sandbox", silentArgument]
@@ -33,10 +33,10 @@ public struct SteamClient: Sendable {
     public var isInstalled: Bool { FileOps.exists(exe) }
 
     public enum Status: Equatable, Sendable {
-        /// 이 보틀에 Steam이 없다
+        /// 이 보틀에 Steam이 없음
         case notInstalled
         case notRunning
-        /// 켜져 있지만 로그인이 끝나지 않았다. 값은 Steam의 로그인 상태 이름 (아직 모르면 nil)
+        /// 켜져 있지만 로그인이 끝나지 않았음. 값은 Steam의 로그인 상태 이름 (아직 모르면 nil)
         case loggingIn(String?)
         case ready
 
@@ -57,7 +57,7 @@ public struct SteamClient: Sendable {
         }
     }
 
-    /// 지금 상태. `since`를 주면 그 뒤에 시작한 Steam 세션의 로그만 본다 (막 켠 Steam이 지난 세션의 Success로 보이지 않게)
+    /// 지금 상태. `since`를 주면 그 뒤에 시작한 Steam 세션의 로그만 봄 (막 켠 Steam이 지난 세션의 Success로 보이지 않게)
     public func status(since: Date? = nil) -> Status {
         guard isInstalled else { return .notInstalled }
         guard isRunning() else { return .notRunning }
@@ -68,7 +68,7 @@ public struct SteamClient: Sendable {
         }
     }
 
-    /// 이 보틀의 steam.exe를 실행 파일로 올린(txt) 프로세스가 있으면 켜져 있다. 보틀마다 경로가 달라 다른 보틀의 Steam과 섞이지 않는다
+    /// 이 보틀의 steam.exe를 실행 파일로 올린(txt) 프로세스가 있으면 켜져 있음. 보틀마다 경로가 달라 다른 보틀의 Steam과 섞이지 않음
     public func isRunning() -> Bool {
         guard let result = try? runner.run(ProcessRequest(
             executable: "/usr/sbin/lsof", arguments: ["-Fpf", "--", exe.path], output: .capture
@@ -78,7 +78,7 @@ public struct SteamClient: Sendable {
 
     /// 마지막 Steam 세션(`Client version:` 줄부터)에서 마지막으로 바뀐 로그인 상태
     static func loginState(in text: String, since: Date? = nil) -> String? {
-        // Steam 로그는 \r\n — Swift에서는 "\r\n"이 한 글자라 "\n"으로 나누면 안 나뉜다
+        // Steam 로그는 \r\n: Swift에서는 "\r\n"이 한 글자라 "\n"으로 나누면 안 나뉨
         let lines = text.split(whereSeparator: \.isNewline).map(String.init)
         guard let start = lines.lastIndex(where: { $0.contains("] Client version:") }) else { return nil }
         if let since, let started = timestamp(lines[start]), started < since.addingTimeInterval(-2) { return nil }
@@ -90,7 +90,7 @@ public struct SteamClient: Sendable {
         return nil
     }
 
-    /// `[2026-12-07 23:16:31] ...` 줄의 시각 (Steam은 로컬 시각으로 쓴다)
+    /// `[2026-12-07 23:16:31] ...` 줄의 시각 (Steam은 로컬 시각으로 씀)
     static func timestamp(_ line: String) -> Date? {
         guard line.hasPrefix("["), line.count > 20 else { return nil }
         let text = String(line.dropFirst().prefix(19))
@@ -103,9 +103,9 @@ public struct SteamClient: Sendable {
 
     var bootstrapLog: URL { directory.appendingPathComponent("logs/bootstrap_log.txt") }
 
-    /// Steam이 스스로 업데이트하는 단계. 처음 설치한 Steam은 본체(수백 MB)를 받는 동안 CEF 창을 띄우지 않는다
+    /// Steam이 스스로 업데이트하는 단계. 처음 설치한 Steam은 본체(수백 MB)를 받는 동안 CEF 창을 띄우지 않음
     public struct Update: Equatable, Sendable {
-        /// Steam이 쓴 그대로의 단계 (Steam 언어로). 진행률 괄호는 뺀다
+        /// Steam이 쓴 그대로의 단계 (Steam 언어로). 진행률 괄호는 뺌
         public let message: String
         public let fraction: Double?
     }
@@ -139,7 +139,7 @@ public struct SteamClient: Sendable {
         return Update(message: message, fraction: fraction)
     }
 
-    /// 큰 로그도 끝 64KB만 읽는다
+    /// 큰 로그도 끝 64KB만 읽음
     static func tail(of url: URL, bytes: UInt64 = 65_536) -> String? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
@@ -149,9 +149,9 @@ public struct SteamClient: Sendable {
         return String(decoding: data, as: UTF8.self)
     }
 
-    /// 로그인이 끝날 때까지 기다린다. 끝나면 `.ready`, 시간이 지나거나 취소되거나 Steam이 꺼지면 그때의 상태.
-    /// `startedAt`은 방금 Steam을 켰을 때: 그 뒤 세션만 보고, 프로세스가 뜨기 전 `startupGrace` 동안은 꺼져 있어도 기다린다.
-    /// 켜져 있던 Steam이 꺼져도 `startupGrace` 동안은 기다린다 (Steam 창 보기를 켜려고 Steam을 다시 켤 때).
+    /// 로그인이 끝날 때까지 기다림. 끝나면 `.ready`, 시간이 지나거나 취소되거나 Steam이 꺼지면 그때의 상태.
+    /// `startedAt`은 방금 Steam을 켰을 때: 그 뒤 세션만 보고, 프로세스가 뜨기 전 `startupGrace` 동안은 꺼져 있어도 기다림
+    /// 켜져 있던 Steam이 꺼져도 `startupGrace` 동안은 기다림 (Steam 창 보기를 켜려고 Steam을 다시 켤 때).
     /// `reported`는 이미 알린 상태 (같은 상태를 두 번 알리지 않게)
     public func waitUntilReady(
         timeout: TimeInterval = 300, pollInterval: TimeInterval = 2, startedAt: Date? = nil, startupGrace: TimeInterval = 60,
@@ -174,8 +174,8 @@ public struct SteamClient: Sendable {
         }
     }
 
-    /// 게임을 켜기 전에: Steam이 꺼져 있으면 `start`로 켜고, 로그인이 끝날 때까지 기다린다.
-    /// 준비되면(또는 보틀에 Steam이 없으면) 그냥 돌아오고, 못 기다리면 이유를 담은 오류를 던진다. 취소되면 `false`
+    /// 게임을 켜기 전에: Steam이 꺼져 있으면 `start`로 켜고, 로그인이 끝날 때까지 기다림
+    /// 준비되면(또는 보틀에 Steam이 없으면) 그냥 돌아오고, 못 기다리면 이유를 담은 오류를 던짐. 취소되면 `false`
     @discardableResult
     public func prepare(
         among games: [GameProfile], timeout: TimeInterval = 300, pollInterval: TimeInterval = 2, cancel: SteamCancel? = nil,
@@ -206,7 +206,7 @@ public struct SteamClient: Sendable {
         }
     }
 
-    /// Steam에 정상 종료를 요청할 때 실행할 프로필 (`steam.exe -shutdown`). 켜진 Steam이 받아 스스로 끝난다
+    /// Steam에 정상 종료를 요청할 때 실행할 프로필 (`steam.exe -shutdown`). 켜진 Steam이 받아 스스로 끝남
     public func shutdownProfile(among games: [GameProfile]) -> GameProfile {
         var profile = launchProfile(among: games)
         profile.id = "\(profile.id)-shutdown"
@@ -214,13 +214,13 @@ public struct SteamClient: Sendable {
         return profile
     }
 
-    /// 켜져 있는 Steam의 메인 창을 열 때 실행할 프로필 (`steam.exe steam://open/main`). 켜진 Steam이 받아 창을 연다
+    /// 켜져 있는 Steam의 메인 창을 열 때 실행할 프로필 (`steam.exe steam://open/main`). 켜진 Steam이 받아서 창이 열림
     public func openMainProfile(among games: [GameProfile]) -> GameProfile {
         openURLProfile("steam://open/main", among: games)
     }
 
     /// 켜져 있는 Steam에 `steam://` 주소를 넘기는 실행 (`steam://open/games`, `steam://rungameid/<appid>` 등).
-    /// Steam이 꺼져 있으면 그 주소로 Steam이 켜진다
+    /// Steam이 꺼져 있으면 그 주소로 Steam이 켜짐
     public func openURLProfile(_ url: String, among games: [GameProfile]) -> GameProfile {
         var profile = launchProfile(among: games)
         let suffix = url.replacingOccurrences(of: "steam://", with: "").split(whereSeparator: { !$0.isLetter && !$0.isNumber }).joined(separator: "-")
@@ -229,7 +229,7 @@ public struct SteamClient: Sendable {
         return profile
     }
 
-    /// Steam 프로세스가 사라질 때까지 기다린다. 사라졌으면 true
+    /// Steam 프로세스가 사라질 때까지 기다림. 사라졌으면 true
     public func waitUntilStopped(timeout: TimeInterval = 60, pollInterval: TimeInterval = 1) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while isRunning() {
@@ -250,7 +250,7 @@ public struct SteamClient: Sendable {
     }
 
     /// Steam 클라이언트가 켜져 있어야 하는 게임인가: Wine으로 실행하고, 보틀에 Steam이 있고,
-    /// 게임 폴더(또는 위 폴더)에 `steamapps/appmanifest_*.acf`가 있거나 exe 옆에 `steam_appid.txt`가 있다
+    /// 게임 폴더(또는 위 폴더)에 `steamapps/appmanifest_*.acf`가 있거나 exe 옆에 `steam_appid.txt`가 있음
     public static func needsClient(_ game: GameProfile, paths: Paths) -> Bool {
         guard game.launcher == .wine, !isSteamExe(game.exe) else { return false }
         let steamExe = paths.prefixDir(game.bottle).appendingPathComponent("drive_c/Program Files (x86)/Steam/steam.exe")

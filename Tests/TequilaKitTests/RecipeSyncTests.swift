@@ -132,7 +132,7 @@ struct RecipeSyncTests {
     @Test func registeredGameKeepsItsLaunchMethod() throws {
         let home = try RecipeHome.make()
         try RecipeHome.installRoN(home)
-        // 대소문자가 다르고 맥 경로로 등록돼 있어도 같은 게임이다
+        // 대소문자가 다르고 맥 경로로 등록돼 있어도 같은 게임임
         let mac = RecipeHome.steam(home).path + "/steamapps/common/ready or not/readyornot.exe"
         try GameStore(paths: home.paths).add(GameProfile(id: "ron", bottle: "jp", exe: mac))
         let result = try run(home)
@@ -193,7 +193,7 @@ struct RecipeSyncTests {
         #expect(try Data(contentsOf: home.paths.recipeStateFile) == state)
     }
 
-    /// 앱은 30초마다 뒤에서 이것만 보고, 할 일이 있을 때만 파일을 고친다
+    /// 앱은 30초마다 뒤에서 이것만 보고, 할 일이 있을 때만 파일을 고침
     @Test func hasWorkOnlyLooks() throws {
         let home = try RecipeHome.make()
         let sync = RecipeSync(paths: home.paths, macOSMajor: 27)
@@ -293,12 +293,12 @@ struct RecipeSyncTests {
         try GameStore(paths: home.paths).add(GameProfile(id: "elden", bottle: "jp", exe: RecipeHome.eldenExe))
         try RecipeStateStore(paths: home.paths).update { $0.games["elden"] = .init(recipe: "eldenring", enabled: true, launch: .exe) }
         _ = try BottleManager(paths: home.paths, runner: FakeProcessRunner()).delete("jp")
-        // 앱은 보틀을 지운 다음 게임 등록을 해제한다
+        // 앱은 보틀을 지운 다음 게임 등록을 해제함
         try GameStore(paths: home.paths).remove(["elden"])
         #expect(try RecipeHome.state(home).dismissed == [.init(recipe: "eldenring", bottle: "other")])
     }
 
-    /// 레시피를 모르는 옛 버전이 games.json을 다시 써도 켜짐·꺼짐이 남는다
+    /// 레시피를 모르는 옛 버전이 games.json을 다시 써도 켜짐·꺼짐이 남음
     @Test func oldBuildRewritingGamesKeepsState() throws {
         let home = try RecipeHome.make()
         try RecipeHome.installElden(home)
@@ -334,8 +334,8 @@ struct RecipeSyncTests {
         #expect(!String(decoding: try JSONFile.makeEncoder().encode(setup), as: UTF8.self).contains("recipe"))
     }
 
-    /// 남의 홈 폴더 경로가 든 옛 설정 파일을 적용해도 그 경로가 레시피를 덮지 않는다
-    /// 남의 맥의 다른 드라이버 판 경로도 여기에는 없는 파일이다. 레시피를 덮으면 드라이버를 못 찾는다
+    /// 남의 홈 폴더 경로가 든 옛 설정 파일을 적용해도 그 경로가 레시피를 덮지 않음
+    /// 남의 맥의 다른 드라이버 버전 경로도 여기에는 없는 파일임. 레시피를 덮으면 드라이버를 못 찾음
     @Test func foreignPathOfAnotherDriverVersion() throws {
         let home = try RecipeHome.make()
         try RecipeHome.installElden(home)
@@ -348,7 +348,7 @@ struct RecipeSyncTests {
         #expect(try RecipeHome.games(home).first?.env == [:])
     }
 
-    /// 이 맥에 있는 다른 판을 직접 고른 것은 사용자의 값이다
+    /// 이 맥에 있는 다른 버전을 직접 고른 것은 사용자의 값임
     @Test func installedDriverVersionChosenByHandStays() throws {
         let home = try RecipeHome.make()
         try RecipeHome.installElden(home)

@@ -2,9 +2,9 @@ import Foundation
 
 /// components/mesa/<버전>/component.json, x64/·x86/에 opengl32.dll·libgallium_wgl.dll
 ///
-/// Wine이 macOS에서 주는 OpenGL은 낡은 2.1 컨텍스트라 GLSL 330을 못 쓴다. OpenGL 3.3 이상이 필요한 게임
+/// Wine이 macOS에서 주는 OpenGL은 낡은 2.1 컨텍스트라 GLSL 330을 못 씀. OpenGL 3.3 이상이 필요한 게임
 /// (카오스 제로 나이트메어: “version '330' is not supported” 뒤 종료)은 윈도우용 Mesa(pal1000/mesa-dist-win)의
-/// opengl32를 native로 쓰고 zink(OpenGL → Vulkan)로 돌리면 KosmicKrisp 위에서 OpenGL 4.5가 된다
+/// opengl32를 native로 쓰고 zink(OpenGL → Vulkan)로 돌리면 KosmicKrisp 위에서 OpenGL 4.5가 됨
 public struct MesaComponent: Codable, Equatable, Sendable {
     /// 릴리스 태그 (예: 26.3.1)
     public var version: String
@@ -17,7 +17,7 @@ public struct MesaComponent: Codable, Equatable, Sendable {
     public static let slots: [(archDir: String, windowsDir: String)] = [("x64", "system32"), ("x86", "syswow64")]
 
     public static let dllOverrides = ["opengl32": "n,b"]
-    /// zink로 돌리고, 게임이 요구하는 GL·GLSL 버전을 알린다 (zink가 스스로 알리는 버전은 KosmicKrisp에서 낮게 잡힌다)
+    /// zink로 돌리고, 게임이 요구하는 GL·GLSL 버전을 알림 (zink가 스스로 알리는 버전은 KosmicKrisp에서 낮게 잡힘)
     public static let environment = [
         "GALLIUM_DRIVER": "zink",
         "MESA_GL_VERSION_OVERRIDE": "4.5COMPAT",
@@ -29,7 +29,7 @@ public struct MesaComponent: Codable, Equatable, Sendable {
 }
 
 /// Mesa 받기·보틀에 켜고 끄기. 켜면 보틀 prefix의 system32·syswow64에 opengl32를 넣고(원본은 백업),
-/// 끄면 원본으로 되돌린다. 오버라이드·환경변수는 `RendererOverrides`가 `mesaVersion`을 보고 넣는다
+/// 끄면 원본으로 되돌림. 오버라이드·환경변수는 `RendererOverrides`가 `mesaVersion`을 보고 넣음
 public final class MesaManager: Sendable {
     public static let owner = "pal1000"
     public static let repo = "mesa-dist-win"
@@ -60,7 +60,7 @@ public final class MesaManager: Sendable {
         }
     }
 
-    /// 설치된 최신을 쓰고, 없으면 검증한 판(`Pinned.mesa`), 그것이 GitHub에 없으면 최신 릴리스를 받는다 (같은 크기의 파일이 캐시에 있으면 다시 받지 않는다)
+    /// 설치된 최신을 쓰고, 없으면 검증한 버전(`Pinned.mesa`), 그것이 GitHub에 없으면 최신 릴리스를 받음 (같은 크기의 파일이 캐시에 있으면 다시 받지 않음)
     public func ensure(events: @escaping @Sendable (RendererEvent) -> Void) throws -> MesaComponent {
         if let newest = installed().first {
             events(.info("Mesa \(newest.version) 사용 (이미 받음)"))
@@ -69,7 +69,7 @@ public final class MesaManager: Sendable {
         let seen = try github.releases(owner: Self.owner, repo: Self.repo)
         guard let (release, asset) = Self.pick(seen) else {
             let known = seen.prefix(5).map(\.tagName).joined(separator: ", ")
-            throw TequilaError.environment("\(Self.owner)/\(Self.repo)에서 msvc판 Mesa 릴리스를 찾지 못했습니다. 최근 릴리스: \(known)")
+            throw TequilaError.environment("\(Self.owner)/\(Self.repo)에서 msvc용 Mesa 릴리스를 찾지 못했습니다. 최근 릴리스: \(known)")
         }
         events(.info("Mesa \(release.tagName): \(asset.name) (\(FileOps.formatBytes(asset.size)))"))
         try FileManager.default.createDirectory(at: paths.downloadsDir, withIntermediateDirectories: true)
@@ -94,7 +94,7 @@ public final class MesaManager: Sendable {
         return component
     }
 
-    /// 7z에서 필요한 DLL만 풀어 components/mesa/<버전>으로 옮긴다 (macOS tar(bsdtar)가 7z를 읽는다)
+    /// 7z에서 필요한 DLL만 풀어 components/mesa/<버전>으로 옮김 (macOS tar(bsdtar)가 7z를 읽음)
     func install(archive: URL, version: String, assetURL: String, sha256: String) throws -> MesaComponent {
         let work = try paths.makeTemporaryDirectory(prefix: "mesa")
         defer { FileOps.removeTemporary(work) }
@@ -116,9 +116,9 @@ public final class MesaManager: Sendable {
         return component
     }
 
-    /// msvc판 7z가 있는 정식 릴리스 중 버전이 가장 높은 것. 게시일로 고르지 않는다:
-    /// 이전 계열의 수정판(26.2.8)이 새 계열(26.3.1)보다 늦게 나온다
-    /// 검증한 판이 있으면 그것, 없으면 최신
+    /// msvc 버전 7z가 있는 정식 릴리스 중 버전이 가장 높은 것. 게시일로 고르지 않음:
+    /// 이전 계열의 수정 버전(26.2.8)이 새 계열(26.3.1)보다 늦게 나옴
+    /// 검증한 버전이 있으면 그것, 없으면 최신
     static func pick(_ releases: [GitHubRelease]) -> (GitHubRelease, GitHubAsset)? {
         latest(releases.filter { $0.tagName == Pinned.mesa }) ?? latest(releases)
     }
@@ -140,14 +140,14 @@ public final class MesaManager: Sendable {
         prefix.appendingPathComponent("\(Self.backupDirName)/\(name)", isDirectory: true)
     }
 
-    /// 보틀의 OpenGL을 Mesa(zink)로. zink가 쓸 KosmicKrisp가 없으면 함께 받는다. 저장한 설정을 돌려준다
+    /// 보틀의 OpenGL을 Mesa(zink)로. zink가 쓸 KosmicKrisp가 없으면 함께 받음. 저장한 설정을 돌려줌
     @discardableResult
     public func enable(bottle name: String, events: @escaping @Sendable (RendererEvent) -> Void = { _ in }) throws -> BottleConfig {
         let store = BottleStore(paths: paths)
         var config = try store.load(name)
         let prefix = paths.prefixDir(name)
         guard FileOps.isDirectory(windowsDir("system32", prefix: prefix)) else {
-            throw TequilaError.environment("보틀 \(name)의 prefix가 초기화되지 않았습니다 — `tequila reset \(name)`")
+            throw TequilaError.environment("보틀 \(name)의 prefix가 초기화되지 않았습니다. `tequila reset \(name)`")
         }
         let component = try ensure(events: events)
         if config.kosmicKrispVersion == nil && KosmicKrispManager.newestInstalled(paths: paths) == nil {
@@ -159,7 +159,7 @@ public final class MesaManager: Sendable {
         return config
     }
 
-    /// Mesa를 빼고 Wine의 OpenGL로 되돌린다
+    /// Mesa를 빼고 Wine의 OpenGL로 되돌림
     @discardableResult
     public func disable(bottle name: String, events: @escaping @Sendable (RendererEvent) -> Void = { _ in }) throws -> BottleConfig {
         let store = BottleStore(paths: paths)
@@ -174,13 +174,13 @@ public final class MesaManager: Sendable {
         let fm = FileManager.default
         for slot in MesaComponent.slots {
             let targetDir = windowsDir(slot.windowsDir, prefix: prefix)
-            // 32비트 디렉터리가 없는 prefix(64비트 전용)는 건너뛴다
+            // 32비트 디렉터리가 없는 prefix(64비트 전용)는 건너뜀
             guard FileOps.isDirectory(targetDir) else { continue }
             let backup = backupDir(slot.windowsDir, prefix: prefix)
             for file in MesaComponent.files {
                 let source = paths.mesaDir(component.version).appendingPathComponent("\(slot.archDir)/\(file)")
                 let target = targetDir.appendingPathComponent(file)
-                // 처음 원본만 백업한다. 원본이 없던 파일은 표시만 남긴다 (DXVK와 같은 방식)
+                // 처음 원본만 백업함. 원본이 없던 파일은 표시만 남김 (DXVK와 같은 방식)
                 let saved = backup.appendingPathComponent(file)
                 let absent = backup.appendingPathComponent(file + ".absent")
                 if !FileOps.exists(saved) && !FileOps.exists(absent) {
@@ -220,7 +220,7 @@ public final class MesaManager: Sendable {
         }
     }
 
-    /// target을 source의 복사본으로 바꾼다 (원자적 교체)
+    /// target을 source의 복사본으로 바꿈 (원자적 교체)
     static func replace(_ target: URL, with source: URL) throws {
         let fm = FileManager.default
         let temp = target.deletingLastPathComponent().appendingPathComponent(".\(target.lastPathComponent).tequila-tmp")

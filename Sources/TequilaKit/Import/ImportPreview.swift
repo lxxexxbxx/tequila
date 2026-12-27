@@ -1,6 +1,6 @@
 import Foundation
 
-/// 가져오기 전에 보여 줄 것 (GUI). 아무것도 바꾸지 않는다
+/// 가져오기 전에 보여 줄 것 (GUI). 아무것도 바꾸지 않음
 public struct ImportPreview: Sendable {
     public struct Game: Sendable, Identifiable {
         public var name: String
@@ -9,7 +9,7 @@ public struct ImportPreview: Sendable {
         /// 이 기기의 게임 폴더 (없으면 만들 위치)
         public var destination: URL
         public var destinationExists: Bool
-        /// 전송 폴더에 게임 파일이 있다
+        /// 전송 폴더에 게임 파일이 있음
         public var hasSource: Bool
         /// 이미 등록된 게임 id
         public var registeredID: String?
@@ -18,7 +18,7 @@ public struct ImportPreview: Sendable {
         public var saves: Int
         public var gameSaves: Int
         public var registry: Int
-        /// 보틀에 이미 있는 레지스트리 키 (update가 아니면 건너뛴다)
+        /// 보틀에 이미 있는 레지스트리 키 (update가 아니면 건너뜀)
         public var existingRegistry: Int
         /// 전송 폴더에서 찾지 못한 세이브·레지스트리 파일
         public var missing: Int

@@ -22,7 +22,7 @@ struct LaunchTargetTests {
         #expect(try !Self.target(home, GameProfile(id: "x", bottle: "jp", exe: #"C:\Games\x.exe"#), launch: nil).waitsForSteam)
     }
 
-    /// 레시피를 꺼도 켜는 방법은 게임 설정이라 남는다
+    /// 레시피를 꺼도 켜는 방법은 게임 설정이라 남음
     @Test(arguments: [true, false]) func steamGameIsHandedToSteam(enabled: Bool) throws {
         let home = try RecipeHome.make()
         let target = try Self.target(home, Self.ron, launch: .steam(1144200), enabled: enabled)

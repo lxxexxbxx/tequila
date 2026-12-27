@@ -2,14 +2,14 @@ import AppKit
 import SwiftUI
 import TequilaKit
 
-/// Windows 화면: 바탕화면·작업 표시줄·시작 메뉴가 있는 창 하나에 Steam 창들과 게임을 모아 보여 준다.
+/// Windows 화면: 바탕화면·작업 표시줄·시작 메뉴가 있는 창 하나에 Steam 창들과 게임을 모아 보여 줌
 ///
-/// Wine에서 검게 나오는 Steam 창은 CEF 원격 디버깅으로 실시간 화면을 받아 이 안에 창으로 그린다 (`SteamDesktop`).
-/// 게임 화면은 Wine이 직접 그리므로 따로 맥 창으로 뜬다. Steam 연결(`steam`)은 창의 뿌리(MainView)가 붙잡고 돌린다.
-/// 게임·보틀 관리는 이 안에 뜨는 Tequila 창(`ManagerWindowFrame`)이다.
-/// STOVE 같은 다른 클라이언트는 숨긴 맥 창을 캡처해 Wine 창 자리 그대로 그린다 (`ClientDesktop`)
+/// Wine에서 검게 나오는 Steam 창은 CEF 원격 디버깅으로 실시간 화면을 받아 이 안에 창으로 그림 (`SteamDesktop`).
+/// 게임 화면은 Wine이 직접 그리므로 따로 맥 창으로 뜸. Steam 연결(`steam`)은 창의 뿌리(MainView)가 붙잡고 돌림
+/// 게임·보틀 관리는 이 안에 뜨는 Tequila 창(`ManagerWindowFrame`)임
+/// STOVE 같은 다른 클라이언트는 숨긴 맥 창을 캡처해 Wine 창 자리 그대로 그림 (`ClientDesktop`)
 struct WindowsDesktopView: View {
-    /// 겹쳐 그리는 창 무리. 누른 무리가 맨 앞으로 온다
+    /// 겹쳐 그리는 창 무리. 누른 무리가 맨 앞으로 옴
     enum Layer { case steam, clients, manager }
 
     static let taskbarHeight: CGFloat = 48
@@ -25,7 +25,7 @@ struct WindowsDesktopView: View {
     /// Tequila 창이 맨 앞인가
     private var managerFront: Bool { layers.last == .manager }
 
-    /// 보이는 창이 있는 무리 중 맨 앞 (숨은 Steam 창이나 닫힌 Tequila 창은 세지 않는다)
+    /// 보이는 창이 있는 무리 중 맨 앞 (숨은 Steam 창이나 닫힌 Tequila 창은 세지 않음)
     private var frontLayer: Layer? {
         layers.last { layer in
             switch layer {
@@ -81,7 +81,7 @@ struct WindowsDesktopView: View {
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
-                // 바탕화면보다 큰 창이 있으면 ZStack이 그만큼 커진다: 크기를 묶고 잘라야 작업 표시줄 뒤로 비치지 않는다
+                // 바탕화면보다 큰 창이 있으면 ZStack이 그만큼 커짐: 크기를 묶고 잘라야 작업 표시줄 뒤로 비치지 않음
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
                 .clipped()
                 .contentShape(Rectangle())
@@ -110,7 +110,7 @@ struct WindowsDesktopView: View {
         }
     }
 
-    /// Steam 아이콘·시작 메뉴의 Steam: 창이 있으면 앞으로, 없으면 메인 창을 열거나 Steam을 켠다
+    /// Steam 아이콘·시작 메뉴의 Steam: 창이 있으면 앞으로, 없으면 메인 창을 열거나 Steam을 켬
     private func openSteam() {
         startMenu = false
         guard let bottle = steam.bottle else { return }
@@ -133,7 +133,7 @@ struct WindowsDesktopView: View {
         }
     }
 
-    /// 클라이언트 아이콘: 창이 있으면 앞으로, 없으면 켠다 (이미 켜져 있으면 클라이언트가 스스로 창을 다시 띄운다)
+    /// 클라이언트 아이콘: 창이 있으면 앞으로, 없으면 켬 (이미 켜져 있으면 클라이언트가 스스로 창을 다시 띄움)
     private func openClient(_ client: ClientApp, bottle: String) {
         startMenu = false
         if let window = clients.primaries.last(where: { $0.client == client }) {
@@ -244,7 +244,7 @@ private struct Wallpaper: View {
     }
 }
 
-/// 바탕화면 아이콘: Steam, Tequila, 등록된 게임. 두 번 누르면 연다
+/// 바탕화면 아이콘: Steam, Tequila, 등록된 게임. 두 번 누르면 열기
 private struct DesktopIcons: View {
     @Environment(Library.self) private var library
     let steam: SteamDesktop
@@ -351,7 +351,7 @@ private struct SteamWindowFrame: View {
     var body: some View {
         let size = screenSize
         VStack(spacing: 0) {
-            // 제목 막대의 Spacer가 바탕화면 너비만큼 늘지 않게 화면 너비로 묶는다
+            // 제목 막대의 Spacer가 바탕화면 너비만큼 늘지 않게 화면 너비로 묶음
             titleBar.frame(width: size.width)
             ZStack(alignment: .bottom) {
                 SteamScreenView(window: window) { desktop.focus(window) }
@@ -376,7 +376,7 @@ private struct SteamWindowFrame: View {
         .shadow(color: .black.opacity(focused ? 0.55 : 0.3), radius: focused ? 28 : 12, y: 8)
         .offset(x: origin.x, y: origin.y)
         .onChange(of: window.pageSize) { _, page in
-            // 첫 화면을 받으면 그 크기로 고정한다 (이후 Steam 창 크기가 바뀌면 비율만 맞춘다)
+            // 첫 화면을 받으면 그 크기로 고정함 (이후 Steam 창 크기가 바뀌면 비율만 맞춤)
             guard page != .zero else { return }
             if window.size == .zero {
                 window.size = screenSize
@@ -391,7 +391,7 @@ private struct SteamWindowFrame: View {
         ([window] + desktop.children(of: window)).map(\.markedText).first { !$0.isEmpty }
     }
 
-    /// 메인 창 안에 겹쳐 놓인 페이지(상점·커뮤니티 등)를 Steam에서와 같은 자리에 그린다. 입력도 그 페이지로 바로 간다
+    /// 메인 창 안에 겹쳐 놓인 페이지(상점·커뮤니티 등)를 Steam에서와 같은 자리에 그림. 입력도 그 페이지로 바로 감
     @ViewBuilder private func childPages(in size: CGSize) -> some View {
         if let parentRect = window.screenRect, window.pageSize.width > 0 {
             let fitted = SteamScreen.fittedRect(content: window.pageSize, in: CGRect(origin: .zero, size: size))
@@ -534,7 +534,7 @@ private struct ManagerWindowFrame: View {
         .offset(x: place.x, y: place.y)
     }
 
-    /// 그릴 자리: 창 전체가 바탕화면 안에 들도록 (바탕화면이 작아지면 따라 들어온다)
+    /// 그릴 자리: 창 전체가 바탕화면 안에 들도록 (바탕화면이 작아지면 따라 들어옴)
     private var place: CGPoint {
         if maximized { return .zero }
         let content = contentSize
@@ -544,9 +544,9 @@ private struct ManagerWindowFrame: View {
 
     private var title: String {
         switch library.managerSelection {
-        case .game(let id): return "Tequila — \(library.game(id)?.displayTitle ?? id)"
-        case .bottle(let name): return "Tequila — 보틀 \(name)"
-        case .download(let appid): return "Tequila — \(library.downloads[appid]?.name ?? "Steam 받기")"
+        case .game(let id): return "Tequila: \(library.game(id)?.displayTitle ?? id)"
+        case .bottle(let name): return "Tequila: 보틀 \(name)"
+        case .download(let appid): return "Tequila: \(library.downloads[appid]?.name ?? "Steam 받기")"
         case nil: return "Tequila"
         }
     }
@@ -589,7 +589,7 @@ private struct ManagerWindowFrame: View {
                     guard !maximized else { return }
                     if dragStart == nil { dragStart = place; activate() }
                     guard let start = dragStart else { return }
-                    // 그릴 때 바탕화면 안으로 맞춘다 (place)
+                    // 그릴 때 바탕화면 안으로 맞춤 (place)
                     origin = CGPoint(x: start.x + value.translation.width, y: start.y + value.translation.height)
                 }
                 .onEnded { _ in dragStart = nil }
@@ -677,7 +677,7 @@ private struct Taskbar: View {
                     }
                 }
                 ForEach(runningGames, id: \.id) { game in
-                    TaskbarButton(active: true, help: "\(game.displayTitle) (실행 중 — 맥 창으로 떠 있습니다)") {} label: {
+                    TaskbarButton(active: true, help: "\(game.displayTitle) (실행 중: 맥 창으로 떠 있습니다)") {} label: {
                         GameIconView(game: game, size: 24)
                     }
                     .contextMenu {

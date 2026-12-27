@@ -4,9 +4,9 @@ import TequilaKit
 /// 준비를 물을 때 보일 것과, 끝난 뒤 이어서 할 일
 struct PrepareRequest {
     enum Next {
-        /// 게임을 켠다
+        /// 게임을 켬
         case play
-        /// Steam이나 클라이언트를 연다
+        /// Steam이나 클라이언트 열기
         case open(@MainActor () -> Void)
         case nothing
     }
@@ -36,13 +36,13 @@ struct DesktopNotice: Identifiable {
     let id = UUID()
     var title: String
     var text: String
-    /// 준비할 것이 있는 게임. 버튼이 보이고 저절로 사라지지 않는다
+    /// 준비할 것이 있는 게임. 버튼이 보이고 저절로 사라지지 않음
     var prepare: String?
-    /// 받는 페이지. 버튼이 보이고 저절로 사라지지 않는다
+    /// 받는 페이지. 버튼이 보이고 저절로 사라지지 않음
     var link: URL?
 }
 
-/// 설치 파일이 확인한 것과 다를 때의 질문. 설치하는 스레드가 답을 기다린다
+/// 설치 파일이 확인한 것과 다를 때의 질문. 설치하는 스레드가 답을 기다림
 final class FileQuestion: Identifiable, @unchecked Sendable {
     let text: String
     private let answered = DispatchSemaphore(value: 0)
@@ -61,7 +61,7 @@ final class FileQuestion: Identifiable, @unchecked Sendable {
     }
 }
 
-/// 백그라운드 작업이 껐던 프로그램을 작업이 끝난 뒤 넘겨받는다
+/// 백그라운드 작업이 껐던 프로그램을 작업이 끝난 뒤 넘겨받음
 private final class StoppedBox: @unchecked Sendable {
     var value = BottleActivity.Stopped()
 }
@@ -69,12 +69,12 @@ private final class StoppedBox: @unchecked Sendable {
 extension Library {
     // MARK: 찾기
 
-    /// 바탕화면과 시작 메뉴에 보일 게임: Steam 자신과, Steam·STOVE에서 지운 게임은 뺀다 (설정은 남아 있다)
+    /// 바탕화면과 시작 메뉴에 보일 게임: Steam 자신과, Steam·STOVE에서 지운 게임은 뺌 (설정은 남아 있음)
     var desktopGames: [GameProfile] {
         games.filter { !SteamClient.isSteamExe($0.exe) && !uninstalledGames.contains($0.id) }
     }
 
-    /// 새로 받은 게임을 찾아 등록한다. 파일은 뒤에서 보고, 고칠 것이 있을 때만 앞에서 고친다
+    /// 새로 받은 게임을 찾아 등록함. 파일은 뒤에서 보고, 고칠 것이 있을 때만 앞에서 고침
     func scanRecipes() async {
         guard !scanningRecipes else { return }
         scanningRecipes = true
@@ -93,7 +93,7 @@ extension Library {
         }.value
         if uninstalledGames != found.gone { uninstalledGames = found.gone }
         if recipeOffers != found.offers { recipeOffers = found.offers }
-        // 같은 문제를 30초마다 알리지 않는다
+        // 같은 문제를 30초마다 알리지 않음
         if let failure = found.failure, failure != recipeFailure { errorMessage = "설치된 게임을 확인하지 못했습니다: \(failure)" }
         recipeFailure = found.failure
         guard found.work else { return }
@@ -156,10 +156,10 @@ extension Library {
         return false
     }
 
-    /// Steam이나 클라이언트를 열기 전에, 그 보틀의 게임에 빠진 것이 있으면 먼저 묻는다:
-    /// 그 안의 버튼으로 켜면 Tequila를 거치지 않는다. "나중에"는 앱을 다시 켤 때까지 기억한다
+    /// Steam이나 클라이언트를 열기 전에, 그 보틀의 게임에 빠진 것이 있으면 먼저 물음:
+    /// 그 안의 버튼으로 켜면 Tequila를 거치지 않음 "나중에"는 앱을 다시 켤 때까지 기억함
     func checkingRecipes(in bottle: String, then open: @escaping @MainActor () -> Void) {
-        // 준비나 설치 도중에 프로그램이 켜지면 그 일이 끝나지 않거나 도로 꺼진다
+        // 준비나 설치 도중에 프로그램이 켜지면 그 일이 끝나지 않거나 도로 꺼짐
         guard !isBusy(bottle) else { return report(busyError(bottle)) }
         let needs = RecipeNeeds(paths: paths)
         for game in games(in: bottle) where !postponedGames.contains(game.id) && !uninstalledGames.contains(game.id) {
@@ -186,7 +186,7 @@ extension Library {
         }
     }
 
-    /// 상세 화면의 "바꾸기": 전에 "이대로 켜기"를 골랐어도 다시 묻는다
+    /// 상세 화면의 "바꾸기": 전에 "이대로 켜기"를 골랐어도 다시 물음
     func askToSwitchDXVK(_ id: String) {
         guard let game = game(id), let bottle = bottle(game.bottle), let entry = recipeState.games[id], let recipe = recipe(entry.recipe) else { return }
         let needs = RecipeNeeds(paths: paths)
@@ -222,7 +222,7 @@ extension Library {
                 }
             }
         }, completion: { ok in
-            // 실패하면 창에 이유와 "다시 시도"가 남는다
+            // 실패하면 창에 이유와 "다시 시도"가 남음
             guard ok else { return }
             self.preparing = nil
             self.notices.removeAll { $0.prepare == game.id }
@@ -232,7 +232,7 @@ extension Library {
         })
     }
 
-    /// "나중에": 아무것도 바꾸지 않는다. 게임은 켜지 않고, Steam이나 클라이언트는 그대로 연다
+    /// "나중에": 아무것도 바꾸지 않음. 게임은 켜지 않고, Steam이나 클라이언트는 그대로 열기
     func postpone(_ request: PrepareRequest) {
         closeSheet(of: request.game.id)
         preparing = nil
@@ -243,7 +243,7 @@ extension Library {
         }
     }
 
-    /// "이대로 켜기": 지금 DXVK 판을 기억하고 다시 묻지 않는다
+    /// "이대로 켜기": 지금 DXVK 버전을 기억하고 다시 묻지 않음
     func acceptDXVK(_ request: PrepareRequest) {
         guard let current = request.check.differentDXVK?.current else { return }
         do {
@@ -268,7 +268,7 @@ extension Library {
         }
     }
 
-    /// 준비하느라 끈 Steam과 클라이언트를 다시 켠다. 이어서 할 일이 스스로 켜는 것은 뺀다
+    /// 준비하느라 끈 Steam과 클라이언트를 다시 켬. 이어서 할 일이 스스로 켜는 것은 뺌
     private func reopen(_ stopped: BottleActivity.Stopped, after request: PrepareRequest) {
         var opened: GameProfile?
         var waitsForSteam = false
@@ -306,7 +306,7 @@ extension Library {
     var installableClients: [ClientApp] {
         ClientApp.known.filter { client in
             guard let installer = clientInstaller(client) else { return false }
-            // 설치가 WebView2 앞에서 멈췄으면 이어서 할 수 있게 남겨 둔다
+            // 설치가 WebView2 앞에서 멈췄으면 이어서 할 수 있게 남겨 둠
             if client.isInstalled(in: installer.bottle, paths: paths) { return !installer.isFinished }
             return !bottles.contains { client.isInstalled(in: $0.name, paths: paths) }
         }
@@ -341,7 +341,7 @@ extension Library {
                     DispatchQueue.main.async {
                         MainActor.assumeIsolated {
                             self.fileQuestion = question
-                            // 창을 숨겼어도 답을 받아야 이어 간다
+                            // 창을 숨겼어도 답을 받아야 이어 감
                             self.recipeSheet = .installClient(client)
                         }
                     }

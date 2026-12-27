@@ -1,8 +1,8 @@
 import Foundation
 
-/// 이 도구가 던지는 오류. 종류에 따라 CLI 종료 코드가 정해진다.
+/// 이 도구가 던지는 오류. 종류에 따라 CLI 종료 코드가 정해짐
 /// - user: 사용자 입력 오류 (종료 코드 1)
-/// - environment: 환경/외부 오류 — 네트워크, 런타임 없음 등 (종료 코드 2)
+/// - environment: 환경/외부 오류, 네트워크, 런타임 없음 등 (종료 코드 2)
 public struct TequilaError: Error, CustomStringConvertible, LocalizedError, Sendable, Equatable {
     public enum Kind: Sendable, Equatable {
         case user

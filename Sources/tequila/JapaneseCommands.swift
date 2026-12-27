@@ -5,7 +5,7 @@ import Foundation
 struct FontsCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "fonts",
-        abstract: "일본어 폰트 치환 (실험). MS Gothic/Mincho 등을 macOS 기본 일본어 폰트(Hiragino)로 바꾼다"
+        abstract: "일본어 폰트 치환 (실험). MS Gothic/Mincho 등을 macOS 기본 일본어 폰트(Hiragino)로 바꿈"
     )
 
     @Argument(help: "보틀 이름")
@@ -47,7 +47,7 @@ struct FontsCommand: ParsableCommand {
 struct ExtractCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "extract",
-        abstract: "압축 해제. DLsite zip의 Shift-JIS(CP932) 파일명을 올바르게 푼다"
+        abstract: "압축 해제. DLsite zip의 Shift-JIS(CP932) 파일명을 올바르게 풀기"
     )
 
     @Argument(help: "압축 파일")

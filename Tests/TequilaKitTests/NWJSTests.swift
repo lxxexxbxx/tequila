@@ -23,7 +23,7 @@ struct NWJSTests {
         #expect(try NWJSApp.runDirectory(appDir: dir, id: "named", workDir: home.url.appendingPathComponent("work")) == dir)
     }
 
-    /// name이 비면 새 NW.js가 거부한다 → 래퍼에 name을 채우고 게임 파일은 링크
+    /// name이 비면 새 NW.js가 거부함 → 래퍼에 name을 채우고 게임 파일은 링크
     @Test func emptyNameGetsWrapperAndSavesStayInGameFolder() throws {
         let home = try TempHome()
         let mv = home.url.appendingPathComponent("MV")
@@ -35,12 +35,12 @@ struct NWJSTests {
         #expect(manifest?["name"] as? String == "rj01000001")
         #expect(manifest?["js-flags"] as? String == "--expose-gc")
         #expect(try FileManager.default.destinationOfSymbolicLink(atPath: run.appendingPathComponent("www").path) == mv.appendingPathComponent("www").path)
-        // 세이브를 래퍼 쪽 경로로 써도 실제 게임 폴더에 들어간다
+        // 세이브를 래퍼 쪽 경로로 써도 실제 게임 폴더에 들어감
         try Data("new".utf8).write(to: run.appendingPathComponent("www/save/file2.rpgsave"))
         #expect(FileOps.exists(mv.appendingPathComponent("www/save/file2.rpgsave")))
-        // MV는 www 안에 저장하므로 게임 폴더 최상위에 save/를 만들지 않는다
+        // MV는 www 안에 저장하므로 게임 폴더 최상위에 save/를 만들지 않음
         #expect(!FileOps.exists(mv.appendingPathComponent("save")))
-        // 다시 만들어도 된다
+        // 다시 만들어도 됨
         _ = try NWJSApp.runDirectory(appDir: mv, id: "rj01000001", workDir: work)
         #expect(FileOps.exists(mv.appendingPathComponent("www/save/file1.rpgsave")))
     }

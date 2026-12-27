@@ -66,7 +66,7 @@ struct MesaTests {
         #expect(try String(contentsOf: system32.appendingPathComponent("opengl32.dll"), encoding: .utf8) == "mesa-x64-opengl32.dll")
         #expect(FileOps.exists(home.paths.prefixDir("jp").appendingPathComponent("drive_c/windows/syswow64/libgallium_wgl.dll")))
 
-        // wined3d 보틀이어도 zink가 쓸 KosmicKrisp를 Vulkan 드라이버로 넣는다
+        // wined3d 보틀이어도 zink가 쓸 KosmicKrisp를 Vulkan 드라이버로 넣음
         let resolved = try BottleManager(paths: home.paths, runner: FakeProcessRunner()).resolve(config, inherited: [:])
         let env = resolved.environment.variables
         #expect(env["GALLIUM_DRIVER"] == "zink")
@@ -75,7 +75,7 @@ struct MesaTests {
         #expect(env["WINEDLLOVERRIDES"]?.contains("opengl32=n,b") == true)
         #expect(resolved.environment.loggedVariables.contains { $0.key == "GALLIUM_DRIVER" })
 
-        // 끄면 원본으로, 원래 없던 파일은 뺀다
+        // 끄면 원본으로, 원래 없던 파일은 뺌
         let off = try manager.disable(bottle: "jp")
         #expect(off.mesaVersion == nil)
         #expect(try String(contentsOf: system32.appendingPathComponent("opengl32.dll"), encoding: .utf8) == "wine-opengl32")
@@ -104,7 +104,7 @@ struct MesaTests {
                 try Data("\(arch)-\(file)".utf8).write(to: src.appendingPathComponent("\(arch)/\(file)"))
             }
         }
-        // bsdtar는 형식을 내용으로 판단한다 (실제 배포본은 7z)
+        // bsdtar는 형식을 내용으로 판단함 (실제 배포본은 7z)
         let archive = home.url.appendingPathComponent("mesa3d-26.3.1-release-msvc.7z")
         let tar = Process()
         tar.executableURL = URL(fileURLWithPath: "/usr/bin/tar")
@@ -126,7 +126,7 @@ struct MesaTests {
                           assets: assets.map { GitHubAsset(name: $0, size: 1, browserDownloadURL: "https://x/\($0)") })
         }
         let picked = MesaManager.latest([
-            // 이전 계열 수정판이 더 늦게 나와도 버전이 높은 쪽을 고른다
+            // 이전 계열 수정 버전이 더 늦게 나와도 버전이 높은 쪽을 고름
             release("26.2.8", "2026-11-29", assets: ["mesa3d-26.2.8-release-msvc.7z"]),
             release("26.3.1", "2026-11-23", assets: ["mesa3d-26.3.1-release-msvc.7z", "mesa3d-26.3.1-release-mingw.7z"]),
             release("26.3.2", "2026-12-01", assets: ["mesa3d-26.3.2-release-mingw.7z"]),

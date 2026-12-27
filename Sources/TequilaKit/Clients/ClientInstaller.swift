@@ -1,27 +1,27 @@
 import Foundation
 
-/// 클라이언트를 설치하는 데 필요한 것. `ClientApp.known`에 함께 적는다
+/// 클라이언트를 설치하는 데 필요한 것. `ClientApp.known`에 함께 적음
 public struct ClientSetup: Sendable, Hashable {
     /// 늘 최신 설치 파일을 주는 주소
     public var url: URL
     public var fileName: String
-    /// 실제로 설치해 본 파일. 주소의 파일이 새 판으로 바뀌면 다를 수 있어, 다르면 돌리기 전에 묻는다
+    /// 실제로 설치해 본 파일. 주소의 파일이 새 버전으로 바뀌면 다를 수 있어, 다르면 돌리기 전에 물음
     public var size: Int64
     public var sha256: String
     /// 설치할 보틀과 그 설정
     public var bottle: String
     public var locale: String?
     public var dllOverrides: [String: String]
-    /// 설치가 끝났는지 볼 프로세스 (설치 파일이 먼저 끝나고 도우미가 남을 수 있다)
+    /// 설치가 끝났는지 볼 프로세스 (설치 파일이 먼저 끝나고 도우미가 남을 수 있음)
     public var processNames: [String]
 }
 
-/// 새 맥에서 클라이언트(STOVE)를 쓸 수 있게 만든다: 보틀 → DLL 설정 → 설치 파일 → WebView2.
-/// 끝난 단계는 건너뛰므로 실패한 뒤 다시 부르면 이어 간다. 설치 프로그램이 띄우는 창은 사용자가 누른다
+/// 새 맥에서 클라이언트(STOVE)를 쓸 수 있게 만듦: 보틀 → DLL 설정 → 설치 파일 → WebView2.
+/// 끝난 단계는 건너뛰므로 실패한 뒤 다시 부르면 이어 감. 설치 프로그램이 띄우는 창은 사용자가 누름
 public struct ClientInstaller: Sendable {
     public struct Download: Equatable, Sendable {
         public var name: String
-        /// 모르면 nil (WebView2는 설치 프로그램이 스스로 받는다)
+        /// 모르면 nil (WebView2는 설치 프로그램이 스스로 받음)
         public var size: Int64?
         public var downloaded: Bool
 
@@ -54,12 +54,12 @@ public struct ClientInstaller: Sendable {
     }
 
     public var bottle: String { setup.bottle }
-    /// 확인한 구성이 KosmicKrisp를 쓴다
+    /// 확인한 구성이 KosmicKrisp를 씀
     public var minimumMacOS: Int? { macOSMajor < RendererManager.kosmicKrispMinimumMacOS ? RendererManager.kosmicKrispMinimumMacOS : nil }
 
     private var file: URL { paths.downloadsDir.appendingPathComponent(setup.fileName) }
 
-    /// 클라이언트와 WebView2까지 다 있다. WebView2가 없으면 클라이언트가 말없이 꺼진다
+    /// 클라이언트와 WebView2까지 다 있음. WebView2가 없으면 클라이언트가 말없이 꺼짐
     public var isFinished: Bool { client.isInstalled(in: bottle, paths: paths) && hasWebView2 }
 
     private var hasWebView2: Bool { WebView2Installer.installedVersion(prefix: paths.prefixDir(bottle)) != nil }
@@ -94,7 +94,7 @@ public struct ClientInstaller: Sendable {
         return !FileOps.exists(paths.kosmicKrispICD(driver))
     }
 
-    /// acceptDifferentFile: 받은 파일이 확인한 것과 다를 때 계속할지 묻는다 (받은 파일의 설명을 넘긴다)
+    /// acceptDifferentFile: 받은 파일이 확인한 것과 다를 때 계속할지 물음 (받은 파일의 설명을 넘김)
     public func install(
         acceptDifferentFile: (String) -> Bool,
         log: @escaping @Sendable (String) -> Void = { _ in },
@@ -119,7 +119,7 @@ public struct ClientInstaller: Sendable {
         log("\(client.name) 설치 완료")
     }
 
-    /// 어느 단계에서 실패했는지 오류에 남긴다
+    /// 어느 단계에서 실패했는지 오류에 남김
     private func step<T>(_ name: String, _ log: (String) -> Void, _ work: () throws -> T) throws {
         log(name)
         do {
@@ -138,11 +138,11 @@ public struct ClientInstaller: Sendable {
         var config = try store.load(bottle)
         let before = config
         if config.locale?.isEmpty ?? true { config.locale = setup.locale }
-        // 설치 도우미가 Wine 내장 런타임으로는 바로 죽는다. 설치 파일을 돌리기 전에 넣어야 한다
+        // 설치 도우미가 Wine 내장 런타임으로는 바로 죽음. 설치 파일을 돌리기 전에 넣어야 함
         let mine = DllOverrides.merge([config.dllOverrides])
         for (name, mode) in setup.dllOverrides where mine[name] == nil { config.dllOverrides[name] = mode }
 
-        // 클라이언트가 켜져 있으면 WebView2 설치도 끝나지 않는다
+        // 클라이언트가 켜져 있으면 WebView2 설치도 끝나지 않음
         if config != before || needsDXVK(config) || !isFinished {
             let activity = BottleActivity(paths: paths, runner: runner)
             let games = try activity.games(in: bottle)
@@ -162,7 +162,7 @@ public struct ClientInstaller: Sendable {
             log("받아 둔 설치 파일을 씁니다")
             return
         }
-        // 받다 말았거나 지난번에 거절한 파일이다
+        // 받다 말았거나 지난번에 거절한 파일임
         if FileOps.exists(file) { FileOps.removeTemporary(file) }
         try FileManager.default.createDirectory(at: paths.downloadsDir, withIntermediateDirectories: true)
         try fetch(setup.url, file, progress)
@@ -171,7 +171,7 @@ public struct ClientInstaller: Sendable {
         let size = FileOps.formatBytes(FileOps.fileSize(file) ?? 0)
         guard acceptDifferentFile("\(setup.fileName), \(size), sha256 \(sha)") else {
             FileOps.removeTemporary(file)
-            throw TequilaError.user("확인한 설치 파일과 다릅니다. \(client.name)가 새 판을 냈을 수 있습니다. 설치하지 않았습니다")
+            throw TequilaError.user("확인한 설치 파일과 다릅니다. \(client.name)가 새 버전을 냈을 수 있습니다. 설치하지 않았습니다")
         }
     }
 
@@ -182,14 +182,14 @@ public struct ClientInstaller: Sendable {
             executable: resolved.wine.path, arguments: [file.path], environment: resolved.environment.variables,
             currentDirectory: paths.downloadsDir.path
         ))
-        // 사용자가 설치 창을 보고 있을 수 있어 도우미가 끝날 때까지 기다린다
+        // 사용자가 설치 창을 보고 있을 수 있어 도우미가 끝날 때까지 기다림
         while try helperIsRunning() { Thread.sleep(forTimeInterval: 2) }
         let deadline = Date().addingTimeInterval(settleTime)
         while !client.isInstalled(in: bottle, paths: paths), Date() < deadline { Thread.sleep(forTimeInterval: 0.5) }
         guard client.isInstalled(in: bottle, paths: paths) else {
             throw TequilaError.environment("\(client.name)가 설치되지 않았습니다 (설치 프로그램 종료 코드 \(result.exitCode))")
         }
-        // 설치가 끝나며 스스로 켜진 클라이언트를 끈다. 켜 둔 채로는 WebView2 설치가 끝나지 않는다
+        // 설치가 끝나며 스스로 켜진 클라이언트를 끔. 켜 둔 채로는 WebView2 설치가 끝나지 않음
         try BottleActivity(paths: paths, runner: runner).stop(bottle)
     }
 

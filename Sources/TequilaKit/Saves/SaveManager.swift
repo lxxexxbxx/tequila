@@ -1,11 +1,11 @@
 import Foundation
 
-/// 게임 세이브를 게임 폴더(~/games/saves/<보틀>/)에 모은다. 게임 폴더만 옮기면 세이브도 따라가게 하기 위해서다.
+/// 게임 세이브를 게임 폴더(~/games/saves/<보틀>/)에 모음. 게임 폴더만 옮기면 세이브도 따라가게 하기 위함
 ///
-/// - prefix의 Windows 사용자 폴더 중 `AppData`, `Saved Games`, `Documents`를 세이브 폴더로 링크한다.
-///   prefix에 있던 내용은 세이브 폴더로 옮긴다 (이미 같은 파일이 있으면 세이브 폴더 쪽을 남기고 prefix 쪽은 휴지통으로).
-/// - 게임이 레지스트리(HKCU\Software\<회사>)에 쓴 값은 `wine-user.reg`로 내보내고, 다른 기기에서 가져온다.
-///   키 단위로 나중에 쓴 쪽이 이긴다.
+/// - prefix의 Windows 사용자 폴더 중 `AppData`, `Saved Games`, `Documents`를 세이브 폴더로 링크함
+///   prefix에 있던 내용은 세이브 폴더로 옮김 (이미 같은 파일이 있으면 세이브 폴더 쪽을 남기고 prefix 쪽은 휴지통으로).
+/// - 게임이 레지스트리(HKCU\Software\<회사>)에 쓴 값은 `wine-user.reg`로 내보내고, 다른 기기에서 가져옴
+///   키 단위로 나중에 쓴 쪽이 이김
 public struct SaveManager: Sendable {
     public static let linkedFolders = ["AppData", "Saved Games", "Documents"]
     public static let registryFileName = "wine-user.reg"
@@ -28,7 +28,7 @@ public struct SaveManager: Sendable {
     public func registryFile(_ bottle: String) -> URL { savesDir(bottle).appendingPathComponent(Self.registryFileName) }
     func userReg(_ bottle: String) -> URL { paths.prefixDir(bottle).appendingPathComponent("user.reg") }
 
-    /// prefix 안의 Windows 사용자 폴더 (Wine은 macOS 사용자 이름을 쓴다). prefix가 아직 없으면 nil.
+    /// prefix 안의 Windows 사용자 폴더 (Wine은 macOS 사용자 이름을 씀). prefix가 아직 없으면 nil.
     public func profileDir(_ bottle: String) -> URL? {
         let users = paths.prefixDir(bottle).appendingPathComponent("drive_c/users", isDirectory: true)
         let preferred = users.appendingPathComponent(userName, isDirectory: true)
@@ -49,7 +49,7 @@ public struct SaveManager: Sendable {
         public var conflicts: [String] = []
     }
 
-    /// 링크가 없거나 다른 곳을 가리키면 바로잡는다. 이미 맞으면 아무것도 하지 않는다.
+    /// 링크가 없거나 다른 곳을 가리키면 바로잡음. 이미 맞으면 아무것도 하지 않음
     @discardableResult
     public func ensureLinks(bottle: String) throws -> LinkResult {
         var result = LinkResult()
@@ -64,7 +64,7 @@ public struct SaveManager: Sendable {
                     continue
                 }
                 try fm.createDirectory(at: target, withIntermediateDirectories: true)
-                try fm.removeItem(at: link) // 링크만 지운다. 가리키던 곳(예: ~/Documents)은 그대로
+                try fm.removeItem(at: link) // 링크만 지움. 가리키던 곳(예: ~/Documents)은 그대로
             case .directory:
                 try fm.createDirectory(at: target, withIntermediateDirectories: true)
                 if !((try? fm.contentsOfDirectory(atPath: link.path)) ?? []).isEmpty { result.moved.append(folder) }
@@ -104,7 +104,7 @@ public struct SaveManager: Sendable {
         case symlink(String)
     }
 
-    /// 심볼릭 링크를 따라가지 않고 종류를 본다.
+    /// 심볼릭 링크를 따라가지 않고 종류를 봄
     static func kind(_ url: URL) -> Kind {
         guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path) else { return .missing }
         switch attrs[.type] as? FileAttributeType {
@@ -117,8 +117,8 @@ public struct SaveManager: Sendable {
         }
     }
 
-    /// src의 내용을 dst로 옮긴다. 같은 이름이 이미 있으면 (둘 다 디렉터리면 안으로 들어가서) 옮기지 않고 남긴다.
-    /// 남은 항목의 상대 경로를 돌려준다. 다 비운 하위 디렉터리는 지운다.
+    /// src의 내용을 dst로 옮김. 같은 이름이 이미 있으면 (둘 다 디렉터리면 안으로 들어가서) 옮기지 않고 남김
+    /// 남은 항목의 상대 경로를 돌려줌. 다 비운 하위 디렉터리는 지움
     static func mergeMove(from src: URL, into dst: URL, relative: String = "") throws -> [String] {
         let fm = FileManager.default
         var left: [String] = []
@@ -141,7 +141,7 @@ public struct SaveManager: Sendable {
 
     // MARK: - 레지스트리
 
-    /// prefix의 게임 키를 세이브 폴더의 wine-user.reg에 반영한다. 파일에 더 새로운 키가 있으면 그대로 둔다.
+    /// prefix의 게임 키를 세이브 폴더의 wine-user.reg에 반영함. 파일에 더 새로운 키가 있으면 그대로 둠
     /// 반환: 파일에 들어 있는 게임 키 이름(표시용)과 이번에 바뀐 키 수.
     @discardableResult
     public func exportRegistry(bottle: String) throws -> (keys: [String], changed: Int) {
@@ -162,8 +162,8 @@ public struct SaveManager: Sendable {
         return (file.sections.map(\.displayName), changed.count)
     }
 
-    /// 세이브 폴더의 wine-user.reg에서 prefix보다 새로운 게임 키를 user.reg에 넣는다.
-    /// 넣을 것이 있을 때만 `waitForServer`로 wineserver가 끝나기를 기다린 뒤 쓴다 (실행 중이면 덮어써지므로).
+    /// 세이브 폴더의 wine-user.reg에서 prefix보다 새로운 게임 키를 user.reg에 넣음
+    /// 넣을 것이 있을 때만 `waitForServer`로 wineserver가 끝나기를 기다린 뒤 씀 (실행 중이면 덮어써지므로).
     /// 반환: 가져온 키 이름(표시용).
     @discardableResult
     public func importRegistry(bottle: String, waitForServer: () throws -> Void) throws -> [String] {
@@ -181,7 +181,7 @@ public struct SaveManager: Sendable {
         }
         guard try !pending().1.isEmpty else { return [] }
         try waitForServer()
-        let (merged, changed) = try pending() // 기다리는 동안 Wine이 user.reg를 다시 썼을 수 있다
+        let (merged, changed) = try pending() // 기다리는 동안 Wine이 user.reg를 다시 썼을 수 있음
         guard !changed.isEmpty else { return [] }
         let backup = target.deletingLastPathComponent().appendingPathComponent("user.reg.tequila-bak")
         if FileOps.exists(backup) { try FileManager.default.removeItem(at: backup) }
@@ -195,7 +195,7 @@ public struct SaveManager: Sendable {
         """
         WINE REGISTRY Version 2
         ;; tequila: 보틀 \(bottle)에서 게임이 HKCU\\Software에 저장한 키 (Wine user.reg 형식).
-        ;; tequila init / create / reset 때 이 기기의 보틀로 가져온다. 키마다 나중에 쓴 쪽이 이긴다.
+        ;; tequila init / create / reset 때 이 기기의 보틀로 가져옴. 키마다 나중에 쓴 쪽이 이김
 
 
         """

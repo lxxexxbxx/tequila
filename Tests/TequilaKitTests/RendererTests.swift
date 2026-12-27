@@ -99,7 +99,7 @@ struct RendererManagerTests {
         #expect(config.rendererDlls == nil && config.dxvkVersion == nil)
         #expect(try Self.read(home, "drive_c/windows/system32/d3d11.dll") == "original-system32-d3d11.dll")
         #expect(try Self.read(home, "drive_c/windows/syswow64/d3d10core.dll") == "original-syswow64-d3d10core.dll")
-        // 다시 dxvk로 가면 다시 복사한다
+        // 다시 dxvk로 가면 다시 복사함
         let events = Events()
         try manager.switchRenderer(bottle: "jp", to: .dxvk, events: events.add)
         #expect(events.copied == 4)
@@ -108,7 +108,7 @@ struct RendererManagerTests {
     @Test func refusesWithoutMoltenVK() throws {
         let home = try Self.makeHome(withMoltenVK: false)
         let manager = RendererManager(paths: home.paths, runner: FakeProcessRunner())
-        #expect(throws: TequilaError.environment("이 런타임(staging-11.23)은 Vulkan(MoltenVK)을 포함하지 않아 DXVK를 쓸 수 없다")) {
+        #expect(throws: TequilaError.environment("이 런타임(staging-11.23)은 Vulkan(MoltenVK)을 포함하지 않아 DXVK를 쓸 수 없습니다")) {
             try manager.switchRenderer(bottle: "jp", to: .dxvk)
         }
         #expect(try BottleStore(paths: home.paths).load("jp").renderer == .wined3d)
@@ -122,7 +122,7 @@ struct RendererManagerTests {
 
     @Test func fileWithoutOriginalIsMarkedAndRemovedOnRestore() throws {
         let home = try Self.makeHome()
-        // 1.10.3에 원본이 없는 d3d8을 더한다 (Wine 11 prefix의 system32에는 d3d8.dll이 없다)
+        // 1.10.3에 원본이 없는 d3d8을 더함 (Wine 11 prefix의 system32에는 d3d8.dll이 없음)
         let comp = home.paths.dxvkDir("1.10.3")
         try Data("dxvk-x64-d3d8".utf8).write(to: comp.appendingPathComponent("x64/d3d8.dll"))
         var component = try JSONFile.read(DXVKComponent.self, from: comp.appendingPathComponent("component.json"))
@@ -131,7 +131,7 @@ struct RendererManagerTests {
 
         let manager = RendererManager(paths: home.paths, runner: FakeProcessRunner())
         try manager.switchRenderer(bottle: "jp", to: .dxvk)
-        // 다시 복사해도 우리가 넣은 d3d8을 원본으로 백업하지 않는다
+        // 다시 복사해도 우리가 넣은 d3d8을 원본으로 백업하지 않음
         try manager.switchRenderer(bottle: "jp", to: .dxvk, forceCopy: true)
         let backup = home.paths.prefixDir("jp").appendingPathComponent(".bottle-backup/system32")
         #expect(!FileOps.exists(backup.appendingPathComponent("d3d8.dll")))
@@ -148,12 +148,12 @@ struct DefaultDXVKVersionTests {
     static let tahoe = OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)
     static let sonoma = OperatingSystemVersion(majorVersion: 14, minorVersion: 6, patchVersion: 0)
 
-    @Test("새 기기(macOS 26 이상, Vulkan 로더 있음, 받아 둔 DXVK 없음)는 3.2를 받는다")
+    @Test("새 기기(macOS 26 이상, Vulkan 로더 있음, 받아 둔 DXVK 없음)는 3.2를 받음")
     func freshMacGetsKosmicKrispDXVK() {
         #expect(RendererManager.defaultDXVKVersion(installed: [], hasVulkanLoader: true, macOSVersion: Self.tahoe) == "3.2")
     }
 
-    @Test("받아 둔 DXVK가 있으면 예전처럼 그 최신을 쓴다")
+    @Test("받아 둔 DXVK가 있으면 예전처럼 그 최신을 씀")
     func installedWins() {
         #expect(RendererManager.defaultDXVKVersion(installed: ["1.10.3-20230507-repack"], hasVulkanLoader: true, macOSVersion: Self.tahoe) == nil)
     }

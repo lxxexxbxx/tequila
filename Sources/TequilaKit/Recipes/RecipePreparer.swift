@@ -1,6 +1,6 @@
 import Foundation
 
-/// 레시피에 빠진 것을 받아 보틀에 넣는다. 끝난 단계는 남기므로, 실패한 뒤 다시 부르면 빠진 것부터 이어 간다
+/// 레시피에 빠진 것을 받아 보틀에 넣음. 끝난 단계는 남기므로, 실패한 뒤 다시 부르면 빠진 것부터 이어 감
 public struct RecipePreparer: Sendable {
     let paths: Paths
     let runner: any ProcessRunner
@@ -10,8 +10,8 @@ public struct RecipePreparer: Sendable {
         self.runner = runner
     }
 
-    /// 보틀을 꺼야 하는 것이 있으면 먼저 끈다. 게임이 돌고 있으면 아무것도 하지 않고 던진다.
-    /// 껐던 프로그램을 돌려준다
+    /// 보틀을 꺼야 하는 것이 있으면 먼저 끔. 게임이 돌고 있으면 아무것도 하지 않고 던짐
+    /// 껐던 프로그램을 돌려줌
     @discardableResult
     public func prepare(
         _ recipe: Recipe, bottle: String,
@@ -25,7 +25,7 @@ public struct RecipePreparer: Sendable {
         var stopped = BottleActivity.Stopped()
         if check.restartsBottle {
             try requireIdle(bottle)
-            // 받기를 먼저 끝낸다: 받다가 실패하면 쓰던 Steam이나 STOVE를 끄지 않는다
+            // 받기를 먼저 끝냄: 받다가 실패하면 쓰던 Steam이나 STOVE를 끄지 않음
             let kinds = check.missing.map(\.kind)
             if kinds.contains(.dxvk) { _ = try RendererManager(paths: paths, runner: runner).ensureDXVK(version: recipe.needs.dxvk, events: renderer) }
             if kinds.contains(.mesa) { _ = try MesaManager(paths: paths, runner: runner).ensure(events: renderer) }
@@ -57,7 +57,7 @@ public struct RecipePreparer: Sendable {
         return stopped
     }
 
-    /// 확인한 DXVK 판으로 바꾼다. 껐던 프로그램을 돌려준다
+    /// 확인한 DXVK 버전으로 바꿈. 껐던 프로그램을 돌려줌
     @discardableResult
     public func switchDXVK(
         bottle: String, to version: String, log: @escaping @Sendable (String) -> Void = { _ in },

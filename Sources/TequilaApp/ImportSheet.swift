@@ -44,7 +44,7 @@ extension Library {
     }
 }
 
-/// 윈도우에서 tequila-export.ps1로 만든 전송 폴더를 들인다
+/// 윈도우에서 tequila-export.ps1로 만든 전송 폴더를 들임
 struct ImportSheet: View {
     @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
@@ -151,7 +151,7 @@ struct ImportSheet: View {
                 if let id = game.registeredID {
                     LabeledContent("등록", value: "이미 등록됨 (\(id))")
                 } else if game.candidates.isEmpty {
-                    LabeledContent("실행 파일", value: game.hasSource || game.destinationExists ? "찾지 못함 — 나중에 게임 추가로" : "-")
+                    LabeledContent("실행 파일", value: game.hasSource || game.destinationExists ? "찾지 못함, 나중에 게임 추가로" : "-")
                 } else if game.ambiguous {
                     Picker("실행 파일", selection: Binding(
                         get: { choices[game.name] ?? game.candidates[0].relativePath },
@@ -215,7 +215,7 @@ struct ImportSheet: View {
         let path = HomePath.abbreviate(game.destination.path, home: library.home)
         if game.hasSource { return game.destinationExists ? "\(path) (이미 있음: 없는 파일만 복사)" : "\(path) (새로 복사)" }
         if game.destinationExists { return "\(path) (이 맥에 있음)" }
-        return "전송 폴더에 없음 — \(path)에 두면 등록됩니다"
+        return "전송 폴더에 없음, \(path)에 두면 등록됩니다"
     }
 
     private func choose() {

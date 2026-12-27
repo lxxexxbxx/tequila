@@ -1,6 +1,6 @@
 import Foundation
 
-/// 런타임 종류를 추상화한다. 소스는 Gcenx WineHQ 빌드와 Gcenx GPTK 빌드 (flavor로 고른다).
+/// 런타임 종류를 추상화함. 소스는 Gcenx WineHQ 빌드와 Gcenx GPTK 빌드 (flavor로 고름).
 public protocol RuntimeSource: Sendable {
     func availableReleases(flavor: WineFlavor, limit: Int) throws -> [AvailableRelease]
 }
@@ -8,7 +8,7 @@ public protocol RuntimeSource: Sendable {
 public struct AvailableRelease: Sendable, Equatable {
     public var release: GitHubRelease
     public var match: AssetMatch
-    /// 11.18 이전 빌드는 GStreamer.framework를 시스템에 따로 설치해야 한다.
+    /// 11.18 이전 빌드는 GStreamer.framework를 시스템에 따로 설치해야 함
     public var needsSystemGStreamer: Bool
 
     public var version: String { release.version }
@@ -31,7 +31,7 @@ public enum InstallEvent: Sendable {
 /// Gcenx/macOS_Wine_builds(WineHQ)·Gcenx/game-porting-toolkit(GPTK) 런타임 설치·삭제.
 public final class RuntimeManager: RuntimeSource, Sendable {
     public static let owner = "Gcenx"
-    /// 이 버전부터 GStreamer.framework가 번들에 포함된다.
+    /// 이 버전부터 GStreamer.framework가 번들에 포함됨
     public static let bundledGStreamerSince = "11.18"
 
     public let paths: Paths
@@ -61,7 +61,7 @@ public final class RuntimeManager: RuntimeSource, Sendable {
         return releases.filter { !$0.draft }.prefix(limit).map { Self.describe($0, flavor: flavor) }
     }
 
-    /// 설치할 릴리스와 asset을 고른다. version이 nil이면 해당 flavor가 있는 최신 정식 릴리스.
+    /// 설치할 릴리스와 asset을 고름. version이 nil이면 해당 flavor가 있는 최신 정식 릴리스.
     public static func select(
         from releases: [GitHubRelease],
         version: String?,
@@ -124,13 +124,13 @@ public final class RuntimeManager: RuntimeSource, Sendable {
         assetName: String? = nil,
         events: @escaping @Sendable (InstallEvent) -> Void
     ) throws -> RuntimeInfo {
-        // 버전을 고르지 않으면 검증한 판(staging만, `Pinned.wineStaging`), `latest`면 최신
+        // 버전을 고르지 않으면 검증한 버전(staging만, `Pinned.wineStaging`), `latest`면 최신
         let version: String? = {
             if version == Pinned.latestKeyword { return nil }
             if version == nil, flavor == .staging, assetName == nil { return Pinned.wineStaging }
             return version
         }()
-        // 버전을 지정했고 이미 설치돼 있으면 네트워크도 쓰지 않는다.
+        // 버전을 지정했고 이미 설치돼 있으면 네트워크도 쓰지 않음
         if let version, assetName == nil {
             let id = RuntimeInfo.makeID(flavor: flavor, version: version.hasPrefix("v") ? String(version.dropFirst()) : version)
             if store.isInstalled(id), let info = try? store.runtime(id) {
@@ -185,7 +185,7 @@ public final class RuntimeManager: RuntimeSource, Sendable {
         }
         events(.verified(sha256: sha, checkedAgainstDigest: Pinned.expectedSHA256(for: asset) != nil))
 
-        // 3. 임시 디렉터리에서 풀고 조립한 뒤 한 번에 옮긴다. 실패하면 임시 디렉터리만 지운다.
+        // 3. 임시 디렉터리에서 풀고 조립한 뒤 한 번에 옮김. 실패하면 임시 디렉터리만 지움
         let work = try paths.makeTemporaryDirectory(prefix: "install-\(id)")
         defer { FileOps.removeTemporary(work) }
 
@@ -273,14 +273,14 @@ public final class RuntimeManager: RuntimeSource, Sendable {
         let text = result.trimmedOutput
         guard result.succeeded, !text.isEmpty else {
             let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
-            throw TequilaError.environment("wine --version 실행 실패 (종료 코드 \(result.exitCode))\(detail.isEmpty ? "" : ": \(detail)") — Rosetta 2가 설치돼 있는지 확인하세요")
+            throw TequilaError.environment("wine --version 실행 실패 (종료 코드 \(result.exitCode))\(detail.isEmpty ? "" : ": \(detail)"). Rosetta 2가 설치돼 있는지 확인하세요")
         }
         return text.split(separator: "\n").first.map(String.init) ?? text
     }
 
     // MARK: - 삭제
 
-    /// 휴지통으로 옮긴다. 사용 중인 보틀이 있으면 거부한다.
+    /// 휴지통으로 옮김. 사용 중인 보틀이 있으면 거부함
     @discardableResult
     public func remove(_ id: String) throws -> URL? {
         _ = try store.runtime(id)
@@ -299,7 +299,7 @@ public final class RuntimeManager: RuntimeSource, Sendable {
 }
 
 extension InstallEvent {
-    /// 사람이 읽을 한 줄. 다운로드 진행(downloading)은 nil — `fraction`을 쓴다
+    /// 사람이 읽을 한 줄. 다운로드 진행(downloading)은 nil: `fraction`을 씀
     public var message: String? {
         switch self {
         case .selected(let version, let asset): return "릴리스 \(version): \(asset.name) (\(FileOps.formatBytes(asset.size)))"
@@ -313,7 +313,7 @@ extension InstallEvent {
         case .removedQuarantine: return "quarantine 속성 제거"
         case .checkingWine(let url): return "wine 확인: \(url.lastPathComponent) --version"
         case .installed(let info, let madeDefault):
-            return "설치 완료: \(info.id) (\(info.wineVersionString))" + (madeDefault ? " — 기본 런타임으로 지정" : "")
+            return "설치 완료: \(info.id) (\(info.wineVersionString))" + (madeDefault ? ": 기본 런타임으로 지정" : "")
         }
     }
 

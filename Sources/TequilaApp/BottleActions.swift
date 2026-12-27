@@ -1,7 +1,7 @@
 import Foundation
 import TequilaKit
 
-/// 오래 걸리는 보틀 작업의 진행 상태 (상세 화면·만들기 시트에 보여 준다)
+/// 오래 걸리는 보틀 작업의 진행 상태 (상세 화면·만들기 시트에 보여 줌)
 struct BusyTask {
     var title: String
     var lines: [String] = []
@@ -11,7 +11,7 @@ struct BusyTask {
     var finished = false
 }
 
-/// 백그라운드 작업에서 메인 스레드로 진행 상황을 보낸다. DispatchQueue.main은 순서를 지킨다
+/// 백그라운드 작업에서 메인 스레드로 진행 상황을 보냄. DispatchQueue.main은 순서를 지킴
 final class TaskReporter: Sendable {
     let key: String
     let library: Library
@@ -33,7 +33,7 @@ final class TaskReporter: Sendable {
     func renderer(_ event: RendererEvent) { progress(message: event.message, fraction: event.fraction) }
     func install(_ event: InstallEvent) { progress(message: event.message, fraction: event.fraction) }
 
-    /// fraction이 있으면 진행 막대만, 없으면 막대를 지우고 문구를 덧붙인다
+    /// fraction이 있으면 진행 막대만, 없으면 막대를 지우고 문구를 덧붙임
     func progress(message: String?, fraction: Double?) {
         let key = key, library = library
         DispatchQueue.main.async {
@@ -53,7 +53,7 @@ extension Library {
     func isBusy(_ bottle: String) -> Bool { busy[bottle].map { !$0.finished } ?? false }
     func hasRunningGames(_ bottle: String) -> Bool { running.values.contains { $0.launch.game.bottle == bottle } }
 
-    /// 보틀 작업을 백그라운드에서 돌린다. 성공하면 진행 표시를 지우고(keepOnSuccess면 완료로 남긴다), 실패하면 남겨 둔다
+    /// 보틀 작업을 백그라운드에서 돌림. 성공하면 진행 표시를 지우고(keepOnSuccess면 완료로 남김), 실패하면 남겨 둠
     func runBottleTask(
         _ bottle: String, title: String, keepOnSuccess: Bool = false,
         work: @escaping @Sendable (TaskReporter) throws -> Void,
@@ -222,7 +222,7 @@ extension Library {
         }
     }
 
-    /// 보틀 폴더를 휴지통으로. removeGames면 이 보틀을 쓰는 게임 프로필도 지운다 (게임 파일은 그대로)
+    /// 보틀 폴더를 휴지통으로. removeGames면 이 보틀을 쓰는 게임 프로필도 지움 (게임 파일은 그대로)
     func deleteBottle(_ bottle: String, removeGames: Bool) {
         do {
             let users = games(in: bottle).map(\.id)

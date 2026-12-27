@@ -7,12 +7,12 @@ struct MesaCommand: ParsableCommand {
         commandName: "mesa",
         abstract: "OpenGL을 Mesa(zink → Vulkan)로 돌리기 (on, off, status)",
         discussion: """
-        Wine의 macOS OpenGL은 2.1까지라 OpenGL 3.3 이상을 요구하는 게임은 회색 화면 뒤 꺼진다.
+        Wine의 macOS OpenGL은 2.1까지라 OpenGL 3.3 이상을 요구하는 게임은 회색 화면 뒤 꺼짐
         on: pal1000/mesa-dist-win의 opengl32.dll·libgallium_wgl.dll을 prefix의 system32·syswow64에 넣고(원본은 백업)
-            opengl32=n,b, GALLIUM_DRIVER=zink, MESA_GL_VERSION_OVERRIDE=4.5COMPAT, MESA_GLSL_VERSION_OVERRIDE=450을 쓴다.
-            zink가 쓸 Vulkan 드라이버 KosmicKrisp가 없으면 함께 받는다
-        off: 원본 DLL로 되돌리고 설정을 뺀다
-        보틀 전체에 적용된다: Wine 내장 Direct3D(wined3d)도 OpenGL을 쓰므로 wined3d 게임도 Mesa를 거친다
+            opengl32=n,b, GALLIUM_DRIVER=zink, MESA_GL_VERSION_OVERRIDE=4.5COMPAT, MESA_GLSL_VERSION_OVERRIDE=450을 씀
+            zink가 쓸 Vulkan 드라이버 KosmicKrisp가 없으면 함께 받음
+        off: 원본 DLL로 되돌리고 설정을 뺌
+        보틀 전체에 적용됨: Wine 내장 Direct3D(wined3d)도 OpenGL을 쓰므로 wined3d 게임도 Mesa를 거침
         """
     )
 
@@ -50,9 +50,9 @@ struct WebView2Command: ParsableCommand {
         commandName: "webview2",
         abstract: "Microsoft Edge WebView2 런타임 설치·확인 (install, status)",
         discussion: """
-        STOVE처럼 웹 화면을 쓰는 런처는 WebView2가 없으면 powershell로 설치하려다(Wine에서는 동작하지 않음) 조용히 꺼진다.
-        install: Microsoft의 부트스트래퍼(MicrosoftEdgeWebview2Setup.exe, 약 2MB)를 받아 보틀에서 /silent /install로 돌린다.
-                 부트스트래퍼가 런타임 본체(수백 MB)를 인터넷에서 더 받는다
+        STOVE처럼 웹 화면을 쓰는 런처는 WebView2가 없으면 powershell로 설치하려다(Wine에서는 동작하지 않음) 조용히 꺼짐
+        install: Microsoft의 부트스트래퍼(MicrosoftEdgeWebview2Setup.exe, 약 2MB)를 받아 보틀에서 /silent /install로 돌림
+                 부트스트래퍼가 런타임 본체(수백 MB)를 인터넷에서 더 받음
         """
     )
 

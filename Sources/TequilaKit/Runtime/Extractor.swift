@@ -1,6 +1,6 @@
 import Foundation
 
-/// /usr/bin/tar(bsdtar)로 압축을 푼다.
+/// /usr/bin/tar(bsdtar)로 압축 풀기
 public struct Extractor: Sendable {
     let runner: any ProcessRunner
 
@@ -16,11 +16,11 @@ public struct Extractor: Sendable {
         ))
         guard result.succeeded else {
             let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
-            throw TequilaError.environment("압축 해제 실패: \(archive.lastPathComponent)\(detail.isEmpty ? "" : " — \(detail)")")
+            throw TequilaError.environment("압축 해제 실패: \(archive.lastPathComponent)\(detail.isEmpty ? "" : ": \(detail)")")
         }
     }
 
-    /// 디렉터리 아래에서 확장자가 ext인 항목을 찾는다 (번들 내부로는 들어가지 않는다).
+    /// 디렉터리 아래에서 확장자가 ext인 항목을 찾음 (번들 내부로는 들어가지 않음).
     public static func findItems(withExtension ext: String, in directory: URL, maxDepth: Int) -> [URL] {
         var found: [URL] = []
         func walk(_ dir: URL, depth: Int) {
@@ -42,13 +42,13 @@ public struct Extractor: Sendable {
     }
 }
 
-/// 번들 안에서 wine, wineserver 바이너리를 찾는다. 경로를 하드코딩하지 않는다.
+/// 번들 안에서 wine, wineserver 바이너리를 찾음. 경로를 하드코딩하지 않음
 ///
 /// 탐색 순서:
 /// 1. <번들>/Contents/Resources/wine/bin/wine
 /// 2. <번들>/Contents/Resources/wine/bin/wine64
 /// 3. 번들 아래 bin/wine* 재귀 탐색 (깊이 4)
-/// wineserver는 찾은 wine과 같은 디렉터리에서 찾는다.
+/// wineserver는 찾은 wine과 같은 디렉터리에서 찾음
 public enum WineBinaryLocator {
     public struct Result: Equatable, Sendable {
         public var wine: URL

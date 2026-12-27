@@ -1,10 +1,10 @@
 import Foundation
 
-/// 앱 번들 안의 `tequila` CLI를 `~/.local/bin/tequila`로 연결하고, 필요하면 `~/.zprofile`에 PATH 한 줄을 넣는다.
+/// 앱 번들 안의 `tequila` CLI를 `~/.local/bin/tequila`로 연결하고, 필요하면 `~/.zprofile`에 PATH 한 줄을 넣음
 ///
-/// 앱(GUI)만 받은 사용자가 터미널에서도 쓰게 한다. 앱을 옮기면 링크가 깨지므로 앱을 다시 열어 같은 버튼을 누르면 된다.
+/// 앱(GUI)만 받은 사용자가 터미널에서도 쓰게 함. 앱을 옮기면 링크가 깨지므로 앱을 다시 열어 같은 버튼을 누르면 됨
 public struct CLIInstaller: Sendable {
-    /// 앱 번들 안 CLI의 상대 경로 (scripts/build-app.sh가 넣는다)
+    /// 앱 번들 안 CLI의 상대 경로 (scripts/build-app.sh가 넣음)
     public static let embeddedPath = "Contents/Resources/bin/tequila"
     public static let pathLine = #"export PATH="$HOME/.local/bin:$PATH"  # tequila"#
 
@@ -24,11 +24,11 @@ public struct CLIInstaller: Sendable {
     }
 
     public enum Status: Equatable, Sendable {
-        /// 링크가 이 앱의 CLI를 가리키고 PATH에도 있다
+        /// 링크가 이 앱의 CLI를 가리키고 PATH에도 있음
         case installed
-        /// 링크는 맞는데 zsh 시작 파일에 PATH가 없다
+        /// 링크는 맞는데 zsh 시작 파일에 PATH가 없음
         case notOnPath
-        /// 링크가 없거나 다른 파일(직접 빌드한 CLI 등)이다
+        /// 링크가 없거나 다른 파일(직접 빌드한 CLI 등)임
         case notInstalled
     }
 
@@ -51,7 +51,7 @@ public struct CLIInstaller: Sendable {
         }
     }
 
-    /// 링크를 만들고(있던 파일은 휴지통으로), PATH 줄이 없으면 ~/.zprofile 끝에 붙인다. PATH 줄을 넣었으면 true
+    /// 링크를 만들고(있던 파일은 휴지통으로), PATH 줄이 없으면 ~/.zprofile 끝에 붙임. PATH 줄을 넣었으면 true
     @discardableResult
     public func install(embedded: URL) throws -> Bool {
         let fm = FileManager.default
@@ -73,7 +73,7 @@ public struct CLIInstaller: Sendable {
     }
 }
 
-/// 처음 실행 안내가 필요한가 (GUI가 창을 열 때 본다)
+/// 처음 실행 안내가 필요한가 (GUI가 창을 열 때 봄)
 public enum FirstRun {
     public struct State: Equatable, Sendable {
         public var rosetta: Bool
@@ -101,7 +101,7 @@ public enum FirstRun {
         macOSVersion.majorVersion >= RendererManager.kosmicKrispMinimumMacOS ? .dxvk : .wined3d
     }
 
-    /// 관리자 암호 창을 띄워 Rosetta 2를 설치하는 AppleScript (사용자가 암호를 넣는다)
+    /// 관리자 암호 창을 띄워 Rosetta 2를 설치하는 AppleScript (사용자가 암호를 넣음)
     public static let rosettaInstallScript =
         #"do shell script "/usr/sbin/softwareupdate --install-rosetta --agree-to-license" with administrator privileges"#
 }

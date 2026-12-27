@@ -5,7 +5,7 @@ import Foundation
 struct DoctorCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "doctor",
-        abstract: "실행 환경을 점검하고 항목별 OK/WARN/FAIL과 해결 방법을 출력한다."
+        abstract: "실행 환경을 점검하고 항목별 OK/WARN/FAIL과 해결 방법을 출력함"
     )
 
     func run() throws {

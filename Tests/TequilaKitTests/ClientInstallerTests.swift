@@ -17,7 +17,7 @@ struct ClientInstallerTests {
         return ClientApp(id: "stove", name: "STOVE", exe: ClientApp.stove.exe, processPaths: ClientApp.stove.processPaths, setup: setup)
     }
 
-    /// 설치 파일을 돌리면 STOVE.exe가, 부트스트래퍼를 돌리면 WebView2가 생긴다
+    /// 설치 파일을 돌리면 STOVE.exe가, 부트스트래퍼를 돌리면 WebView2가 생김
     static func runner(_ home: TempHome, setupWorks: Bool = true, webView2Works: Bool = true) -> FakeProcessRunner {
         let fake = FakeProcessRunner(), paths = home.paths
         fake.responder = { request in
@@ -97,7 +97,7 @@ struct ClientInstallerTests {
         #expect(WebView2Installer.installedVersion(prefix: home.paths.prefixDir("jp")) != nil)
     }
 
-    /// STOVE까지만 되고 WebView2가 빠지면 STOVE는 말없이 꺼진다. 이어서 할 길이 남아 있어야 한다
+    /// STOVE까지만 되고 WebView2가 빠지면 STOVE는 말없이 꺼짐. 이어서 할 길이 남아 있어야 함
     @Test func unfinishedUntilWebView2IsThere() throws {
         let home = try Self.makeHome()
         #expect(try !Self.installer(home, Self.runner(home)).isFinished)
@@ -107,7 +107,7 @@ struct ClientInstallerTests {
         #expect(try Self.installer(home, Self.runner(home)).isFinished)
     }
 
-    /// 켜져 있는 STOVE를 두면 WebView2 설치가 끝나지 않는다
+    /// 켜져 있는 STOVE를 두면 WebView2 설치가 끝나지 않음
     @Test func resumingStopsTheBottleBeforeWebView2() throws {
         let home = try Self.makeHome()
         #expect(throws: TequilaError.self) { try Self.installer(home, Self.runner(home, webView2Works: false)).install(acceptDifferentFile: { _ in false }) }
@@ -116,7 +116,7 @@ struct ClientInstallerTests {
         let stop = try #require(again.requests.firstIndex { $0.arguments == ["-k"] })
         let install = try #require(again.requests.firstIndex { $0.arguments.contains("/silent") })
         #expect(stop < install)
-        // 다 끝난 뒤에는 끄지 않는다
+        // 다 끝난 뒤에는 끄지 않음
         let done = Self.runner(home)
         try Self.installer(home, done).install(acceptDifferentFile: { _ in false })
         #expect(!done.requests.contains { $0.arguments == ["-k"] })
@@ -127,7 +127,7 @@ struct ClientInstallerTests {
         #expect(throws: TequilaError.self) {
             try Self.installer(home, Self.runner(home, setupWorks: false), downloads: downloads).install(acceptDifferentFile: { _ in false })
         }
-        // 받은 파일은 멀쩡하니 다시 받지 않는다
+        // 받은 파일은 멀쩡하니 다시 받지 않음
         try Self.installer(home, Self.runner(home), downloads: downloads).install(acceptDifferentFile: { _ in false })
         #expect(downloads.count == 1)
     }
@@ -144,7 +144,7 @@ struct ClientInstallerTests {
         #expect(runs(fake).count == 1 && downloads.count == 2)
     }
 
-    /// 받다 만 파일이 캐시에 있으면 버리고 새로 받는다
+    /// 받다 만 파일이 캐시에 있으면 버리고 새로 받음
     @Test func partialFileIsNotRun() throws {
         let home = try Self.makeHome(), fake = Self.runner(home), downloads = Counter()
         try makeTree(home.paths.downloadsDir, ["STOVESetup.exe": "set"])

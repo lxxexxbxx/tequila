@@ -1,6 +1,6 @@
 import Foundation
 
-/// 게임 실행 인자를 한 줄로 보여 주고 고치기 위한 변환 (GUI). 셸처럼 큰따옴표·작은따옴표로 공백을 묶는다
+/// 게임 실행 인자를 한 줄로 보여 주고 고치기 위한 변환 (GUI). 셸처럼 큰따옴표·작은따옴표로 공백을 묶음
 public enum ArgumentLine {
     public static func split(_ text: String) throws -> [String] {
         var result: [String] = []
@@ -38,7 +38,7 @@ public enum ArgumentLine {
         return result
     }
 
-    /// split의 반대. 공백·따옴표가 있는 인자만 큰따옴표로 묶는다
+    /// split의 반대. 공백·따옴표가 있는 인자만 큰따옴표로 묶음
     public static func join(_ args: [String]) -> String {
         args.map { arg in
             if !arg.isEmpty, !arg.contains(where: { " \t\n\"'\\".contains($0) }) { return arg }

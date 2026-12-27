@@ -2,15 +2,15 @@ import Foundation
 
 /// Steam 창을 실시간으로 보여 주고 마우스·키보드를 그대로 보내는 데 쓰는 것들 (Windows 화면).
 ///
-/// 화면은 `Page.startScreencast`로 바뀔 때마다 JPEG 프레임을 받는다 (PNG를 1초마다 찍던 창 보기보다 훨씬 부드럽다).
-/// 입력은 `Input.dispatchMouseEvent`·`Input.dispatchKeyEvent`·`Input.insertText`로 보낸다.
+/// 화면은 `Page.startScreencast`로 바뀔 때마다 JPEG 프레임을 받음 (PNG를 1초마다 찍던 창 보기보다 훨씬 부드러움).
+/// 입력은 `Input.dispatchMouseEvent`·`Input.dispatchKeyEvent`·`Input.insertText`로 보냄
 public enum SteamScreen {
     // MARK: 화면
 
     /// `Page.screencastFrame` 이벤트 하나
     public struct Frame: Decodable, Sendable {
         public struct Metadata: Decodable, Sendable {
-            /// 페이지 크기 (CSS 픽셀). 입력 좌표는 이 기준이다
+            /// 페이지 크기 (CSS 픽셀). 입력 좌표는 이 기준임
             public var deviceWidth: Double
             public var deviceHeight: Double
             public var offsetTop: Double?
@@ -20,7 +20,7 @@ public enum SteamScreen {
         /// JPEG (base64)
         public var data: String
         public var metadata: Metadata
-        /// 받았다고 알려야(`Page.screencastFrameAck`) 다음 프레임이 온다
+        /// 받았다고 알려야(`Page.screencastFrameAck`) 다음 프레임이 옴
         public var sessionId: Int
 
         public var jpeg: Data? { Data(base64Encoded: data) }
@@ -41,7 +41,7 @@ public enum SteamScreen {
     }
 
     /// 뷰 안의 점을 페이지 좌표(CSS 픽셀)로. 화면 밖이면 nil.
-    /// `flipped`가 false면(AppKit 기본) y가 아래에서 위로 커지므로 뒤집는다
+    /// `flipped`가 false면(AppKit 기본) y가 아래에서 위로 커지므로 뒤집음
     public static func pagePoint(_ point: CGPoint, viewBounds: CGRect, page: CGSize, flipped: Bool) -> CGPoint? {
         let rect = fittedRect(content: page, in: viewBounds)
         guard rect.width > 0, (rect.minX...rect.maxX).contains(point.x), (rect.minY...rect.maxY).contains(point.y) else { return nil }
@@ -54,7 +54,7 @@ public enum SteamScreen {
     // MARK: 입력
 
     /// CDP 수정키 비트: Alt=1, Ctrl=2, Meta=4, Shift=8.
-    /// 맥의 ⌘는 윈도우의 Ctrl로 보낸다 (⌘C·⌘V·⌘A가 Steam에서 그대로 통하게)
+    /// 맥의 ⌘는 윈도우의 Ctrl로 보냄 (⌘C·⌘V·⌘A가 Steam에서 그대로 통하게)
     public static func modifiers(shift: Bool, control: Bool, option: Bool, command: Bool) -> Int {
         (option ? 1 : 0) | (control || command ? 2 : 0) | (shift ? 8 : 0)
     }
@@ -89,7 +89,7 @@ public enum SteamScreen {
         }
     }
 
-    /// 글자가 아닌 키 (맥 가상 키 코드 → 윈도우 키). 여기 없는 키는 글자로 보낸다(`insertText`)
+    /// 글자가 아닌 키 (맥 가상 키 코드 → 윈도우 키). 여기 없는 키는 글자로 보냄(`insertText`)
     static let specialKeys: [UInt16: Key] = [
         36: Key(key: "Enter", code: "Enter", windowsCode: 13, text: "\r"),
         76: Key(key: "Enter", code: "NumpadEnter", windowsCode: 13, text: "\r"),
@@ -127,7 +127,7 @@ public enum SteamScreen {
     ]
 
     /// 맥 입력기(한글 등)가 키를 글자 대신 명령으로 넘길 때(`doCommand(by:)`)의 셀렉터 → 맥 가상 키 코드와 Shift.
-    /// 입력기를 거쳐야 한글 조합 중에 Enter·방향키를 눌러도 조합이 먼저 끝난다
+    /// 입력기를 거쳐야 한글 조합 중에 Enter·방향키를 눌러도 조합이 먼저 끝남
     static let commandKeys: [String: (keyCode: UInt16, shift: Bool)] = [
         "insertNewline:": (36, false), "insertLineBreak:": (36, false), "insertNewlineIgnoringFieldEditor:": (36, false),
         "insertTab:": (48, false), "insertBacktab:": (48, true), "insertTabIgnoringFieldEditor:": (48, false),
@@ -162,8 +162,8 @@ public enum SteamScreen {
 }
 
 extension SteamScreen {
-    /// Steam이 따로 만든 창(로그인·메인·친구 창 등)은 `about:blank?createflags=…`로 시작한다. 그 밖의 페이지(상점·커뮤니티 같은
-    /// 웹 페이지)는 메인 창 안에 겹쳐 놓는 BrowserView라 혼자 창이 되지 않는다
+    /// Steam이 따로 만든 창(로그인·메인·친구 창 등)은 `about:blank?createflags=…`로 시작함. 그 밖의 페이지(상점·커뮤니티 같은
+    /// 웹 페이지)는 메인 창 안에 겹쳐 놓는 BrowserView라 혼자 창이 되지 않음
     public static func isPopupWindow(url: String) -> Bool {
         url.hasPrefix("about:blank?createflags=")
     }
@@ -190,7 +190,7 @@ extension SteamScreen {
 }
 
 extension CDPSession {
-    /// 화면이 바뀔 때마다 `Page.screencastFrame`을 보내 달라고 한다. 프레임마다 `ackScreencastFrame`을 해야 다음 것이 온다
+    /// 화면이 바뀔 때마다 `Page.screencastFrame`을 보내 달라고 함. 프레임마다 `ackScreencastFrame`을 해야 다음 것이 옴
     public func startScreencast(maxWidth: Int = 2560, maxHeight: Int = 1600, quality: Int = 85) async throws {
         _ = try await call("Page.startScreencast", [
             "format": "jpeg", "quality": quality, "maxWidth": maxWidth, "maxHeight": maxHeight, "everyNthFrame": 1,
@@ -228,7 +228,7 @@ extension CDPSession {
         ])
     }
 
-    /// 키 하나를 누른다(`down`) 또는 뗀다. Enter처럼 글자가 있는 키는 누를 때 `char`도 보낸다
+    /// 키 하나를 누름(`down`) 또는 뗌. Enter처럼 글자가 있는 키는 누를 때 `char`도 보냄
     public func key(_ key: SteamScreen.Key, down: Bool, modifiers: Int = 0) {
         var params: [String: any Sendable] = [
             "type": down ? "rawKeyDown" : "keyUp", "key": key.key, "code": key.code,
@@ -243,15 +243,15 @@ extension CDPSession {
         }
     }
 
-    /// 확정된 글자(한글 조합이 끝난 글자 포함)를 지금 칸에 넣는다
+    /// 확정된 글자(한글 조합이 끝난 글자 포함)를 지금 칸에 넣음
     public func text(_ text: String) {
         fire("Input.insertText", ["text": text])
     }
 }
 
 extension SteamClient {
-    /// Steam 클라이언트 자신의 프로세스(steam.exe, steamwebhelper 등). Windows 화면이 열려 있는 동안 이들의 맥 창을 숨긴다.
-    /// 게임(`steamapps` 아래)과 게임 오버레이(gameoverlayui)는 빼서 게임 창은 그대로 뜬다
+    /// Steam 클라이언트 자신의 프로세스(steam.exe, steamwebhelper 등). Windows 화면이 열려 있는 동안 이들의 맥 창을 숨김
+    /// 게임(`steamapps` 아래)과 게임 오버레이(gameoverlayui)는 빼서 게임 창은 그대로 뜸
     public func clientProcessIDs() -> [Int32] {
         guard let result = try? runner.run(ProcessRequest(
             executable: "/bin/ps", arguments: ["-axo", "pid=,command="], output: .capture
@@ -259,7 +259,7 @@ extension SteamClient {
         return Self.clientProcessIDs(fromPS: result.stdout)
     }
 
-    /// `ps -axo pid=,command=` 출력에서 고른다. Wine 프로세스의 명령 줄은 윈도우 경로(`C:\...\Steam\steam.exe ...`)로 보인다
+    /// `ps -axo pid=,command=` 출력에서 고름. Wine 프로세스의 명령 줄은 윈도우 경로(`C:\...\Steam\steam.exe ...`)로 보임
     static func clientProcessIDs(fromPS text: String) -> [Int32] {
         text.split(separator: "\n").compactMap { line in
             let line = line.drop { $0 == " " }

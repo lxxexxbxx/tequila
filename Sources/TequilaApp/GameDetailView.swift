@@ -151,7 +151,7 @@ struct GameDetailView: View {
         .sheet(item: $selectedLog) { url in LogView(url: url) }
     }
 
-    /// Steam이나 클라이언트가 켜는 게임이면 그 이름. 게임은 그쪽 환경을 물려받아 게임별 값이 닿지 않는다
+    /// Steam이나 클라이언트가 켜는 게임이면 그 이름. 게임은 그쪽 환경을 물려받아 게임별 값이 닿지 않음
     private var launchedBy: String? {
         switch library.recipeState.games[game.id]?.launch {
         case .steam: return "Steam"
@@ -177,7 +177,7 @@ struct GameDetailView: View {
         return "마지막 실행 \(last.formatted(.relative(presentation: .named)))"
     }
 
-    /// 최신 프로필에 고쳐 저장한다 (편집 도중 다른 값이 바뀌었어도 덮어쓰지 않게)
+    /// 최신 프로필에 고쳐 저장함 (편집 도중 다른 값이 바뀌었어도 덮어쓰지 않게)
     private func edit(_ change: (inout GameProfile) -> Void) {
         guard var current = library.game(game.id) else { return }
         change(&current)
@@ -207,7 +207,7 @@ struct GameDetailView: View {
     }
 }
 
-/// 제목은 입력을 마칠 때(엔터·포커스 이동) 저장한다
+/// 제목은 입력을 마칠 때(엔터·포커스 이동) 저장함
 private struct TitleField: View {
     @Environment(Library.self) private var library
     let game: GameProfile
@@ -267,7 +267,7 @@ struct LogView: View {
     }
 
     private func load() {
-        // mvk-warn 같은 반복 줄이 많아 끝부분만 읽는다
+        // mvk-warn 같은 반복 줄이 많아 끝부분만 읽음
         text = LogWriter.tail(of: url)
     }
 }

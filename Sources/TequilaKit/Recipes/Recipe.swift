@@ -1,9 +1,9 @@
 import Foundation
 
-/// 확인된 게임 설정 한 벌 (support/recipes/<id>.json). 앱에 넣어 배포하고, 켤 때 값을 합친다 (`RecipeLayer`).
+/// 확인된 게임 설정 한 벌 (support/recipes/<id>.json). 앱에 넣어 배포하고, 켤 때 값을 합침 (`RecipeLayer`).
 ///
-/// 기기마다 다른 것(경로)은 적지 않는다: 드라이버는 `vulkanDriver`로 이름만 적고 경로는 켜는 맥에서 만든다.
-/// 모르는 항목이 있으면 읽지 않는다. 뜻을 모르는 값을 빼고 켜면 "확인된 설정"이 아니게 된다
+/// 기기마다 다른 것(경로)은 적지 않음: 드라이버는 `vulkanDriver`로 이름만 적고 경로는 켜는 맥에서 만듦
+/// 모르는 항목이 있으면 읽지 않음. 뜻을 모르는 값을 빼고 켜면 "확인된 설정"이 아니게 됨
 public struct Recipe: Codable, Equatable, Sendable, Identifiable {
     public static let supportedSchema = 1
 
@@ -11,19 +11,19 @@ public struct Recipe: Codable, Equatable, Sendable, Identifiable {
     public enum Launch: String, Codable, Sendable {
         /// 게임 실행 파일을 바로
         case exe
-        /// Steam에 맡긴다 (steam://rungameid)
+        /// Steam에 맡김 (steam://rungameid)
         case steam
-        /// 클라이언트를 열고 사용자가 거기서 시작을 누른다 (STOVE)
+        /// 클라이언트를 열고 사용자가 거기서 시작을 누름 (STOVE)
         case client
     }
 
     public enum VulkanDriver: String, Codable, Sendable {
         case kosmickrisp
-        /// KosmicKrisp 앞에 중계 드라이버를 둔다 (`VulkanShim`)
+        /// KosmicKrisp 앞에 중계 드라이버를 둠 (`VulkanShim`)
         case relay = "kosmickrisp-relay"
     }
 
-    /// 어떤 게임인가. steamAppId와 client 중 하나만 있다
+    /// 어떤 게임인가. steamAppId와 client 중 하나만 있음
     public struct Match: Codable, Equatable, Sendable {
         public var steamAppId: Int?
         /// `ClientApp.known`의 id
@@ -128,7 +128,7 @@ public struct Recipe: Codable, Equatable, Sendable, Identifiable {
         }
     }
 
-    /// 이 칩과 macOS(앞 숫자)에서 확인했나. 둘 다 같아야 한다
+    /// 이 칩과 macOS(앞 숫자)에서 확인했나. 둘 다 같아야 함
     public func isVerified(chip: String, macOSMajor: Int) -> Bool {
         verified.contains { $0.chip == chip && Int($0.macOS.prefix { $0 != "." }) == macOSMajor }
     }
@@ -137,7 +137,7 @@ public struct Recipe: Codable, Equatable, Sendable, Identifiable {
 // MARK: - 읽기와 검사
 
 extension Recipe {
-    /// 레시피 한 개를 읽는다. 이 버전이 다 이해하지 못하는 파일이면 던진다
+    /// 레시피 한 개를 읽음. 이 버전이 다 이해하지 못하는 파일이면 던짐
     public static func parse(_ data: Data) throws -> Recipe {
         guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
             throw TequilaError.environment("JSON 형식이 잘못됐습니다")
@@ -195,7 +195,7 @@ extension Recipe {
         case .steam: try require(match.steamAppId != nil, "Steam으로 켜려면 match.steamAppId가 있어야 합니다")
         case .client: try require(match.client != nil, "클라이언트로 켜려면 match.client가 있어야 합니다")
         }
-        // Steam과 STOVE가 켜는 게임은 클라이언트의 환경을 물려받으므로 게임별 값을 줄 수 없다
+        // Steam과 STOVE가 켜는 게임은 클라이언트의 환경을 물려받으므로 게임별 값을 줄 수 없음
         try require(launch == .exe || (env.isEmpty && dllOverrides.isEmpty && vulkanDriver == nil),
                     "\(launch.rawValue)로 켜는 레시피에는 env·dllOverrides·vulkanDriver를 쓸 수 없습니다")
 
@@ -214,7 +214,7 @@ extension Recipe {
     }
 }
 
-/// 이 게임을 켜는 방법. 등록할 때 정하고, 레시피를 꺼도 그대로 둔다. 파일에는 "exe", "steam:1144200", "client:stove"로 쓴다
+/// 이 게임을 켜는 방법. 등록할 때 정하고, 레시피를 꺼도 그대로 둠. 파일에는 "exe", "steam:1144200", "client:stove"로 씀
 public enum LaunchMethod: Codable, Equatable, Sendable {
     case exe
     case steam(Int)

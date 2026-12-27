@@ -2,8 +2,8 @@ import Foundation
 
 /// Wine 크래시 대화상자(winedbg의 “프로그램 오류”) 켜고 끄기.
 ///
-/// 런처가 띄운 하위 프로세스(Steam의 steamwebhelper 등)가 죽을 때마다 대화상자가 쌓인다.
-/// `HKCU\Software\Wine\WineDbg\ShowCrashDialog`=0이면 대화상자 없이 끝난다 (실행 로그에는 그대로 남는다)
+/// 런처가 띄운 하위 프로세스(Steam의 steamwebhelper 등)가 죽을 때마다 대화상자가 쌓임
+/// `HKCU\Software\Wine\WineDbg\ShowCrashDialog`=0이면 대화상자 없이 끝남 (실행 로그에는 그대로 남음)
 public struct CrashDialogSetting: Sendable {
     public static let key = #"HKCU\Software\Wine\WineDbg"#
     public static let value = "ShowCrashDialog"
@@ -23,7 +23,7 @@ public struct CrashDialogSetting: Sendable {
         return Self.parseShown(userReg: text)
     }
 
-    /// user.reg에서 `[Software\\Wine\\WineDbg]`의 `"ShowCrashDialog"=dword:0`을 찾는다
+    /// user.reg에서 `[Software\\Wine\\WineDbg]`의 `"ShowCrashDialog"=dword:0`을 찾음
     static func parseShown(userReg text: String) -> Bool {
         let section = WineRegistryFile(parsing: text).section(named: #"Software\\Wine\\WineDbg"#)
         guard let section else { return true }
@@ -51,10 +51,10 @@ public struct CrashDialogSetting: Sendable {
     }
 }
 
-/// Microsoft Edge WebView2 런타임 (STOVE 등 웹 화면을 쓰는 런처가 요구한다).
+/// Microsoft Edge WebView2 런타임 (STOVE 등 웹 화면을 쓰는 런처가 요구함).
 ///
 /// 런처들은 보통 `powershell Start-Process`로 설치 프로그램을 부르는데, Wine의 powershell은 빈 껍데기라
-/// 아무 일도 일어나지 않고 런처가 조용히 꺼진다. 설치 프로그램(부트스트래퍼)을 직접 돌리면 설치된다
+/// 아무 일도 일어나지 않고 런처가 조용히 꺼짐. 설치 프로그램(부트스트래퍼)을 직접 돌리면 설치됨
 public struct WebView2Installer: Sendable {
     /// Microsoft의 상시(Evergreen) 부트스트래퍼 주소
     public static let bootstrapperURL = URL(string: "https://go.microsoft.com/fwlink/p/?LinkId=2124703")!
@@ -81,7 +81,7 @@ public struct WebView2Installer: Sendable {
             .max { VersionOrder.compare($0, $1) < 0 }
     }
 
-    /// 부트스트래퍼(약 2MB)를 캐시에 받아 두고 보틀에서 조용히 설치한다. 설치는 인터넷에서 런타임을 더 받는다 (수백 MB)
+    /// 부트스트래퍼(약 2MB)를 캐시에 받아 두고 보틀에서 조용히 설치함. 설치는 인터넷에서 런타임을 더 받음 (수백 MB)
     @discardableResult
     public func install(
         bottle name: String,

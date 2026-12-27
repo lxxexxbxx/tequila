@@ -1,6 +1,6 @@
 import Foundation
 
-/// games.json — 게임 프로필 목록.
+/// games.json: 게임 프로필 목록.
 public struct GameStore: Sendable {
     public let paths: Paths
 
@@ -13,7 +13,7 @@ public struct GameStore: Sendable {
         return try JSONFile.read([GameProfile].self, from: paths.gamesFile)
     }
 
-    /// macOS 경로는 홈 기준(~/...)으로 바꿔 저장한다. 사용자명이 다른 기기에서도 그대로 쓰기 위해서다.
+    /// macOS 경로는 홈 기준(~/...)으로 바꿔 저장함. 사용자명이 다른 기기에서도 그대로 쓰기 위함
     public func save(_ games: [GameProfile]) throws {
         let home = paths.userHome.path
         let normalized = games.map { game -> GameProfile in
@@ -27,7 +27,7 @@ public struct GameStore: Sendable {
     public func get(_ id: String) throws -> GameProfile {
         try Identifier.validate(id, kind: "게임")
         guard let game = try all().first(where: { $0.id == id }) else {
-            throw TequilaError.user("게임 프로필 없음: \(id) — `tequila game list`로 확인하세요")
+            throw TequilaError.user("게임 프로필 없음: \(id), `tequila game list`로 확인하세요")
         }
         return game
     }
@@ -59,7 +59,7 @@ public struct GameStore: Sendable {
         try update(game)
     }
 
-    /// 프로필만 지운다. 게임 파일은 건드리지 않는다.
+    /// 프로필만 지움. 게임 파일은 건드리지 않음
     public func remove(_ ids: [String]) throws {
         let set = Set(ids)
         let games = try all()
@@ -71,9 +71,9 @@ public struct GameStore: Sendable {
         try save(games.filter { !set.contains($0.id) })
     }
 
-    // MARK: 레시피 (recipe-state.json을 읽을 수 없으면 건너뛴다. 게임 등록·해제까지 막지 않는다)
+    // MARK: 레시피 (recipe-state.json을 읽을 수 없으면 건너뜀. 게임 등록·해제까지 막지 않음)
 
-    /// 사용자가 등록을 해제한 게임은 자동으로 다시 등록하지 않는다. 보틀째 지웠으면 기억할 것이 없다
+    /// 사용자가 등록을 해제한 게임은 자동으로 다시 등록하지 않음. 보틀째 지웠으면 기억할 것이 없음
     private func rememberRemoval(of games: [GameProfile]) {
         let recipes = RecipeStore(paths: paths).load().recipes
         let scanner = RecipeScanner(paths: paths), bottles = BottleStore(paths: paths)
@@ -88,7 +88,7 @@ public struct GameStore: Sendable {
         }
     }
 
-    /// 사용자가 직접 다시 등록했다
+    /// 사용자가 직접 다시 등록했음
     private func forgetDismissal(of game: GameProfile) {
         let store = RecipeStateStore(paths: paths)
         guard let state = try? store.load(), state.dismissed.contains(where: { $0.bottle == game.bottle }),

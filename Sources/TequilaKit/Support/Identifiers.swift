@@ -1,7 +1,7 @@
 import Foundation
 
 /// 보틀 이름과 게임 id 규칙: ^[a-z0-9][a-z0-9_-]{0,31}$
-/// 경로 조작(.., /)을 막는 목적도 있다.
+/// 경로 조작(.., /)을 막는 목적도 있음
 public enum Identifier {
     public static func isValid(_ value: String) -> Bool {
         let scalars = Array(value.unicodeScalars)
@@ -16,7 +16,7 @@ public enum Identifier {
         return true
     }
 
-    /// 제목이나 폴더 이름에서 규칙에 맞는 id를 만든다. 영숫자가 없으면 nil (예: 일본어만 있는 제목).
+    /// 제목이나 폴더 이름에서 규칙에 맞는 id를 만듦. 영숫자가 없으면 nil (예: 일본어만 있는 제목).
     public static func suggest(from text: String) -> String? {
         var out = ""
         for s in text.lowercased().unicodeScalars {
@@ -32,7 +32,7 @@ public enum Identifier {
         return isValid(out) ? out : nil
     }
 
-    /// 후보 중 첫 번째로 쓸 수 있는 id. 이미 있으면 -2, -3…을 붙인다.
+    /// 후보 중 첫 번째로 쓸 수 있는 id. 이미 있으면 -2, -3…을 붙임
     public static func unique(from texts: [String], fallback: String = "game", taken: Set<String>) -> String {
         let base = texts.lazy.compactMap { suggest(from: $0) }.first ?? fallback
         if !taken.contains(base) { return base }
@@ -61,7 +61,7 @@ public enum EnvironmentKey {
         return key.unicodeScalars.allSatisfy { isAlpha($0) || ("0"..."9").contains($0) }
     }
 
-    /// "KEY=VALUE"를 나눈다. 값에는 '='이 들어갈 수 있다.
+    /// "KEY=VALUE"를 나눔. 값에는 '='이 들어갈 수 있음
     public static func parseAssignment(_ text: String) throws -> (key: String, value: String) {
         guard let eq = text.firstIndex(of: "=") else {
             throw TequilaError.user("KEY=VALUE 형식이 아닙니다: '\(text)'")

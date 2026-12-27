@@ -7,10 +7,10 @@ struct SteamCommand: ParsableCommand {
         commandName: "steam",
         abstract: "맥용 steamcmd로 Steam 게임의 윈도우 빌드를 받아 등록",
         discussion: """
-        윈도우 Steam 클라이언트는 Wine에서 창이 빈 화면이라, Valve의 맥용 steamcmd로 게임 파일만 받는다.
-        처음 한 번 `tequila steam login <계정>`으로 직접 로그인(비밀번호·Steam Guard)하면 이후에는 계정 이름만으로 받는다.
+        윈도우 Steam 클라이언트는 Wine에서 창이 빈 화면이라, Valve의 맥용 steamcmd로 게임 파일만 받음
+        처음 한 번 `tequila steam login <계정>`으로 직접 로그인(비밀번호·Steam Guard)하면 이후에는 계정 이름만으로 받음
         Steam 클라이언트가 꼭 있어야 하는 게임(SteamAPI)은 보틀에 윈도우 Steam을 설치해 두면 `tequila play`가
-        Steam을 켜고 로그인이 끝날 때까지 기다린 뒤 실행한다 (`tequila steam status <보틀>`로 상태 확인).
+        Steam을 켜고 로그인이 끝날 때까지 기다린 뒤 실행함 (`tequila steam status <보틀>`로 상태 확인).
 
         예:
           tequila steam login myaccount
@@ -29,7 +29,7 @@ struct SteamCommand: ParsableCommand {
         @Argument(help: "보틀 이름")
         var bottle: String = "steam"
 
-        @Flag(help: "로그인이 끝날 때까지 기다린다 (최대 5분, 꺼져 있으면 켜지 않고 끝)")
+        @Flag(help: "로그인이 끝날 때까지 기다림 (최대 5분, 꺼져 있으면 켜지 않고 끝)")
         var wait = false
 
         func run() throws {
@@ -60,7 +60,7 @@ struct SteamCommand: ParsableCommand {
 
     struct Login: ParsableCommand {
         static let configuration = CommandConfiguration(
-            abstract: "Steam에 로그인 (비밀번호·Steam Guard는 직접 입력). 계정 이름을 기억한다"
+            abstract: "Steam에 로그인 (비밀번호·Steam Guard는 직접 입력). 계정 이름을 기억함"
         )
 
         @Argument(help: "Steam 계정 이름. 생략하면 지난번 계정")
@@ -96,7 +96,7 @@ struct SteamCommand: ParsableCommand {
         @Argument(help: "Steam appid")
         var appid: Int
 
-        @Option(help: "등록할 게임 id. 생략하면 제목에서 만든다")
+        @Option(help: "등록할 게임 id. 생략하면 제목에서 만듦")
         var id: String?
 
         @Option(help: "등록할 보틀")
@@ -111,7 +111,7 @@ struct SteamCommand: ParsableCommand {
         @Flag(help: "받은 파일 전체를 다시 검사 (깨진 파일 복구)")
         var validate = false
 
-        @Flag(name: .customLong("no-add"), help: "받기만 하고 게임으로 등록하지 않는다")
+        @Flag(name: .customLong("no-add"), help: "받기만 하고 게임으로 등록하지 않음")
         var noAdd = false
 
         func run() throws {
@@ -126,7 +126,7 @@ struct SteamCommand: ParsableCommand {
             var bottleConfig: BottleConfig?
             if !noAdd {
                 guard let config = try? BottleStore(paths: ctx.paths).load(bottle) else {
-                    throw TequilaError.user("보틀이 없습니다: \(bottle) — 만들기: tequila create \(bottle) && tequila renderer \(bottle) dxvk (또는 --bottle, --no-add)")
+                    throw TequilaError.user("보틀이 없습니다: \(bottle), 만들기: tequila create \(bottle) && tequila renderer \(bottle) dxvk (또는 --bottle, --no-add)")
                 }
                 bottleConfig = config
             }
@@ -159,7 +159,7 @@ struct SteamCommand: ParsableCommand {
 
             switch try steam.register(dir: target, title: title, bottle: bottle, id: id, appid: appid) {
             case .existing(let game):
-                Console.print("이미 등록된 게임입니다: \(game.id) — 실행: tequila play \(game.id)")
+                Console.print("이미 등록된 게임입니다: \(game.id), 실행: tequila play \(game.id)")
             case .added(let game):
                 Console.print("등록했습니다: \(game.id) → \(bottle) : \(game.exe)")
                 if game.launcher == .nwjs {

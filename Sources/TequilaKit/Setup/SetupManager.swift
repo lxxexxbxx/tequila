@@ -3,7 +3,7 @@ import Foundation
 /// 새 기기에서 그대로 재현할 수 있는 설정 묶음 (~/games/tequila-setup.json).
 ///
 /// 게임 폴더와 함께 다른 맥으로 옮긴 뒤 `tequila init`을 실행하면 런타임 설치, 보틀 생성,
-/// 렌더러/폰트 적용, 게임 등록을 한 번에 한다. prefix나 런타임 바이너리는 담지 않는다.
+/// 렌더러/폰트 적용, 게임 등록을 한 번에 함. prefix나 런타임 바이너리는 담지 않음
 public struct SetupFile: Codable, Equatable, Sendable {
     public struct RuntimeRef: Codable, Equatable, Hashable, Sendable {
         public var flavor: WineFlavor
@@ -71,7 +71,7 @@ public struct SetupFile: Codable, Equatable, Sendable {
             try c.encode(env, forKey: .env)
             try c.encode(dllOverrides, forKey: .dllOverrides)
             try c.encode(japaneseFonts, forKey: .japaneseFonts)
-            // 예전 설정 파일과 같은 모양을 유지하려고 켠 것만 쓴다
+            // 예전 설정 파일과 같은 모양을 유지하려고 켠 것만 씀
             if mesa { try c.encode(mesa, forKey: .mesa) }
             if webView2 { try c.encode(webView2, forKey: .webView2) }
         }
@@ -87,7 +87,7 @@ public struct SetupFile: Codable, Equatable, Sendable {
         public var env: [String: String]
         public var dllOverrides: [String: String]
         public var launcher: GameLauncher
-        /// 쓰는 레시피와 켜는 방법. 레시피의 값은 넣지 않는다
+        /// 쓰는 레시피와 켜는 방법. 레시피의 값은 넣지 않음
         public var recipe: RecipeState.Entry?
 
         public init(id: String, title: String? = nil, bottle: String, exe: String, args: [String] = [], env: [String: String] = [:], dllOverrides: [String: String] = [:], launcher: GameLauncher = .wine, recipe: RecipeState.Entry? = nil) {
@@ -208,7 +208,7 @@ public final class SetupManager: Sendable {
 
     // MARK: - 내보내기
 
-    /// 이 기기의 현재 상태를 설정 파일 형태로 만든다.
+    /// 이 기기의 현재 상태를 설정 파일 형태로 만듦
     public func snapshot() throws -> SetupFile {
         let runtimes = RuntimeStore(paths: paths)
         let bottles = BottleStore(paths: paths).all()
@@ -240,7 +240,7 @@ public final class SetupManager: Sendable {
             )
         }
         let home = paths.userHome.path
-        // 깨진 상태 파일로 내보내면 옮긴 맥에서 레시피가 빠진다. 던져서 옛 설정 파일을 남긴다
+        // 깨진 상태 파일로 내보내면 옮긴 맥에서 레시피가 빠짐. 던져서 옛 설정 파일을 남김
         let recipes = try RecipeStateStore(paths: paths).load().games
         let games = try GameStore(paths: paths).all().map { g in
             SetupFile.GameSetup(
@@ -256,12 +256,12 @@ public final class SetupManager: Sendable {
         )
     }
 
-    /// 설정 파일로 쓴다. 기본 위치는 게임 폴더의 tequila-setup.json.
+    /// 설정 파일로 씀. 기본 위치는 게임 폴더의 tequila-setup.json.
     @discardableResult
     public func export(to url: URL? = nil) throws -> URL {
         let target = url ?? paths.setupFile
         if url == nil { try paths.ensureGamesDir() }
-        // 레지스트리 세이브도 세이브 폴더에 최신으로 맞춘다
+        // 레지스트리 세이브도 세이브 폴더에 최신으로 맞춤
         let saves = SaveManager(paths: paths)
         for bottle in BottleStore(paths: paths).all() {
             try saves.exportRegistry(bottle: bottle.name)
@@ -270,7 +270,7 @@ public final class SetupManager: Sendable {
         return target
     }
 
-    /// autoExport가 켜진 기기에서만 설정 파일을 갱신한다.
+    /// autoExport가 켜진 기기에서만 설정 파일을 갱신함
     public func autoExportIfEnabled() throws {
         guard (try? Settings.load(paths))?.autoExport == true else { return }
         try export()
@@ -306,7 +306,7 @@ public final class SetupManager: Sendable {
         public var installedNWJS: String?
     }
 
-    /// 설정 파일 내용을 이 기기에 적용한다. 이미 있는 것은 건너뛰거나 설정만 맞춘다 (여러 번 실행해도 안전).
+    /// 설정 파일 내용을 이 기기에 적용함. 이미 있는 것은 건너뛰거나 설정만 맞춤 (여러 번 실행해도 안전).
     @discardableResult
     public func apply(_ setup: SetupFile?, observer: SetupObserver = SetupObserver()) throws -> Report {
         var report = Report()
@@ -397,14 +397,14 @@ public final class SetupManager: Sendable {
                     observer.log("보틀 \(b.name): \(saves.links.moved.joined(separator: ", "))를 세이브 폴더로 옮김")
                 }
                 for conflict in saves.links.conflicts {
-                    observer.warning("보틀 \(b.name): 세이브 폴더에 이미 있어 prefix 쪽을 휴지통으로 보냄 — \(conflict)")
+                    observer.warning("보틀 \(b.name): 세이브 폴더에 이미 있어 prefix 쪽을 휴지통으로 보냄 (\(conflict))")
                 }
                 if !saves.registry.isEmpty {
                     observer.log("보틀 \(b.name): 레지스트리 세이브 \(saves.registry.count)개 키 가져옴")
                     report.restoredRegistry.append(b.name)
                 }
             } catch {
-                observer.warning("보틀 \(b.name): 세이브 연결 실패 — \(error.localizedDescription)")
+                observer.warning("보틀 \(b.name): 세이브 연결 실패: \(error.localizedDescription)")
             }
         }
 
@@ -439,11 +439,11 @@ public final class SetupManager: Sendable {
             }
             if !ExecutableTarget.isWindowsPath(g.exe) && !FileOps.exists(URL(fileURLWithPath: HomePath.expand(g.exe, home: home))) {
                 report.missingGameFiles.append(g.id)
-                observer.warning("게임 \(g.id): 실행 파일이 이 기기에 없습니다 — \(g.exe)")
+                observer.warning("게임 \(g.id): 실행 파일이 이 기기에 없습니다 (\(g.exe))")
             }
         }
         try games.save(profiles)
-        // 레시피를 쓰던 게임은 레시피를 잇고, 옛 설정 파일에 든 같은 값(다른 맥의 경로 포함)은 뺀다
+        // 레시피를 쓰던 게임은 레시피를 잇고, 옛 설정 파일에 든 같은 값(다른 맥의 경로 포함)은 뺌
         let applied = (setup?.games ?? []).filter { bottles.store.exists($0.bottle) }
         try RecipeStateStore(paths: paths).update { state in
             for g in applied { if let recipe = g.recipe { state.games[g.id] = recipe } }
@@ -458,7 +458,7 @@ public final class SetupManager: Sendable {
                 do {
                     report.installedNWJS = try nwjs.install(version: nil, log: observer.log)
                 } catch {
-                    observer.warning("맥용 NW.js 설치 실패: \(error.localizedDescription) — 나중에 `tequila nwjs install`")
+                    observer.warning("맥용 NW.js 설치 실패: \(error.localizedDescription), 나중에 `tequila nwjs install`")
                 }
             }
         }

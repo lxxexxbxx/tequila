@@ -61,9 +61,9 @@ public struct Doctor: Sendable {
     func checkArchitecture() -> DoctorCheck {
         let arch = Self.machineArchitecture()
         if arch == "arm64" {
-            return DoctorCheck(title: "CPU 아키텍처", status: .ok, detail: "arm64 (Apple Silicon) — Wine(x86_64)은 Rosetta 2로 실행")
+            return DoctorCheck(title: "CPU 아키텍처", status: .ok, detail: "arm64 (Apple Silicon): Wine(x86_64)은 Rosetta 2로 실행")
         }
-        return DoctorCheck(title: "CPU 아키텍처", status: .ok, detail: "\(arch) — Rosetta 없이 실행")
+        return DoctorCheck(title: "CPU 아키텍처", status: .ok, detail: "\(arch): Rosetta 없이 실행")
     }
 
     public func checkRosetta() -> DoctorCheck {
@@ -75,7 +75,7 @@ public struct Doctor: Sendable {
             return DoctorCheck(title: "Rosetta 2", status: .ok, detail: "설치됨")
         }
         return DoctorCheck(
-            title: "Rosetta 2", status: .fail, detail: "설치되지 않음 — Wine 바이너리(x86_64)를 실행할 수 없음",
+            title: "Rosetta 2", status: .fail, detail: "설치되지 않음, Wine 바이너리(x86_64)를 실행할 수 없음",
             fix: "터미널에서 직접 실행: softwareupdate --install-rosetta --agree-to-license"
         )
     }
@@ -88,12 +88,12 @@ public struct Doctor: Sendable {
         }
         let detail = build.isEmpty ? version : "\(version) (\(build))"
         if VersionOrder.compare(version, "10.15") < 0 {
-            return DoctorCheck(title: "macOS 버전", status: .fail, detail: "\(detail) — Gcenx Wine 빌드는 Catalina(10.15) 이상 필요")
+            return DoctorCheck(title: "macOS 버전", status: .fail, detail: "\(detail): Gcenx Wine 빌드는 Catalina(10.15) 이상 필요")
         }
         if VersionOrder.compare(version, String(RendererManager.kosmicKrispMinimumMacOS)) < 0 {
             return DoctorCheck(
                 title: "macOS 버전", status: .warn,
-                detail: "\(detail) — KosmicKrisp(DXVK 2.x 이후, Mesa)는 macOS \(RendererManager.kosmicKrispMinimumMacOS) 이상에서만 돕니다. DXVK는 1.10 계열(MoltenVK)만 쓸 수 있습니다",
+                detail: "\(detail): KosmicKrisp(DXVK 2.x 이후, Mesa)는 macOS \(RendererManager.kosmicKrispMinimumMacOS) 이상에서만 돕니다. DXVK는 1.10 계열(MoltenVK)만 쓸 수 있습니다",
                 fix: "macOS \(RendererManager.kosmicKrispMinimumMacOS) 이상으로 업데이트"
             )
         }
@@ -147,12 +147,12 @@ public struct Doctor: Sendable {
         }
         if console == "root" {
             return DoctorCheck(
-                title: "GUI 세션", status: .warn, detail: "로그인한 사용자가 없음 (콘솔 사용자 root, \(how)) — Wine 창이 뜨지 않을 수 있음",
+                title: "GUI 세션", status: .warn, detail: "로그인한 사용자가 없음 (콘솔 사용자 root, \(how)): Wine 창이 뜨지 않을 수 있음",
                 fix: "화면 공유로 \(me) 계정에 로그인하세요"
             )
         }
         return DoctorCheck(
-            title: "GUI 세션", status: .warn, detail: "콘솔 사용자 \(console) ≠ 현재 사용자 \(me) (\(how)) — Wine 창이 뜨지 않을 수 있음",
+            title: "GUI 세션", status: .warn, detail: "콘솔 사용자 \(console) ≠ 현재 사용자 \(me) (\(how)): Wine 창이 뜨지 않을 수 있음",
             fix: "화면 공유로 \(me) 계정에 로그인하세요"
         )
     }

@@ -37,7 +37,7 @@ enum Console {
         tty ? "\u{1B}[\(color.rawValue)m\(text)\u{1B}[0m" : text
     }
 
-    /// 한 줄 진행 표시 (TTY에서만 덮어쓴다).
+    /// 한 줄 진행 표시 (TTY에서만 덮어씀).
     static func progress(_ text: String) {
         if stdoutIsTTY {
             FileHandle.standardOutput.write(Data("\r\u{1B}[2K\(text)".utf8))
@@ -50,7 +50,7 @@ enum Console {
         }
     }
 
-    /// 확인 프롬프트. --yes면 묻지 않는다. 터미널이 아니면 --yes를 요구한다.
+    /// 확인 프롬프트. --yes면 묻지 않음. 터미널이 아니면 --yes를 요구함
     static func confirm(_ question: String, assumeYes: Bool) throws -> Bool {
         if assumeYes { return true }
         guard stdinIsTTY else {
@@ -61,7 +61,7 @@ enum Console {
         return answer == "y" || answer == "yes"
     }
 
-    /// 열 너비를 맞춘 표 출력. 한글(전각) 폭을 2로 계산한다.
+    /// 열 너비를 맞춘 표 출력. 한글(전각) 폭을 2로 계산함
     static func table(_ header: [String], _ rows: [[String]]) {
         let all = [header] + rows
         var widths = Array(repeating: 0, count: header.count)

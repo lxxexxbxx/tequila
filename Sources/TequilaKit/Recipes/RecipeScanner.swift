@@ -8,7 +8,7 @@ public struct InstalledRecipeGame: Equatable, Sendable {
     public var exe: String
 }
 
-/// 설치된 게임을 레시피와 맞춘다. 작은 파일 몇 개만 읽고 프로세스를 실행하지 않는다
+/// 설치된 게임을 레시피와 맞춤. 작은 파일 몇 개만 읽고 프로세스를 실행하지 않음
 public struct RecipeScanner: Sendable {
     let paths: Paths
 
@@ -16,7 +16,7 @@ public struct RecipeScanner: Sendable {
         self.paths = paths
     }
 
-    /// 모든 보틀의 Steam 라이브러리와 클라이언트에서 찾는다
+    /// 모든 보틀의 Steam 라이브러리와 클라이언트에서 찾음
     public func installed(_ recipes: [Recipe]) -> [InstalledRecipeGame] {
         BottleStore(paths: paths).all().flatMap { installed(recipes, in: $0.name) }
     }
@@ -27,7 +27,7 @@ public struct RecipeScanner: Sendable {
             if let appid = recipe.match.steamAppId {
                 for library in libraries {
                     let folder = Self.hostPath(library, bottle: bottle, paths: paths)
-                    // 4 = 다 받음. 업데이트가 있어도(6) 켤 수 있고, 받는 중(1026)에는 이 비트가 없다
+                    // 4 = 다 받음. 업데이트가 있어도(6) 켤 수 있고, 받는 중(1026)에는 이 비트가 없음
                     guard let manifest = SteamCMD.manifest(in: folder, appid: appid), manifest.stateFlags & 4 != 0,
                           let name = manifest.installDir, !name.isEmpty else { continue }
                     let exe = library + #"\steamapps\common\"# + name + "\\" + recipe.match.exe.replacingOccurrences(of: "/", with: "\\")
@@ -43,7 +43,7 @@ public struct RecipeScanner: Sendable {
         }
     }
 
-    /// 이 보틀의 Steam 라이브러리 폴더 (Windows 경로). Steam이 없으면 비어 있다
+    /// 이 보틀의 Steam 라이브러리 폴더 (Windows 경로). Steam이 없으면 비어 있음
     func steamLibraries(in bottle: String) -> [String] {
         let steam = Self.hostPath(SteamClient.windowsExe, bottle: bottle, paths: paths)
         guard FileOps.exists(steam) else { return [] }
@@ -81,12 +81,12 @@ public struct RecipeScanner: Sendable {
         Self.hostPath(exe, bottle: bottle, paths: paths).resolvingSymlinksInPath().path.lowercased()
     }
 
-    /// 게임의 실행 파일이 이 맥에 있나. Steam이나 STOVE에서 지운 게임의 아이콘을 숨길 때 쓴다
+    /// 게임의 실행 파일이 이 맥에 있나. Steam이나 STOVE에서 지운 게임의 아이콘을 숨길 때 씀
     public static func isInstalled(_ game: GameProfile, paths: Paths) -> Bool {
         FileOps.exists(hostPath(game.exe, bottle: game.bottle, paths: paths))
     }
 
-    /// 게임 프로필의 exe(맥 경로, ~, Windows 경로)를 맥 경로로. C: 말고 다른 드라이브는 dosdevices를 거친다
+    /// 게임 프로필의 exe(맥 경로, ~, Windows 경로)를 맥 경로로. C: 말고 다른 드라이브는 dosdevices를 거침
     public static func hostPath(_ exe: String, bottle: String, paths: Paths) -> URL {
         guard ExecutableTarget.isWindowsPath(exe) else { return URL(fileURLWithPath: HomePath.expand(exe, home: paths.userHome.path)) }
         let drive = exe.prefix(1).lowercased()

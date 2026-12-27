@@ -105,17 +105,17 @@ struct D3DMetalTests {
     @Test func runtimeChangeAcrossFamiliesNeedsNewBottle() throws {
         let home = try Self.homeWithRuntimes()
         let store = RuntimeStore(paths: home.paths)
-        // 아직 prefix가 없으면 바꿀 수 있다
+        // 아직 prefix가 없으면 바꿀 수 있음
         let fresh = BottleConfig(name: "fresh", runtime: nil)
         try store.checkRuntimeChange(fresh, to: "gptk-3.0-3")
-        // 초기화된 WineHQ prefix를 GPTK로 넘길 수 없다
+        // 초기화된 WineHQ prefix를 GPTK로 넘길 수 없음
         try Self.initializePrefix(home, bottle: "jp")
         #expect(throws: TequilaError.self) { try store.checkRuntimeChange(BottleConfig(name: "jp", runtime: nil), to: "gptk-3.0-3") }
-        // d3dmetal 보틀은 WineHQ로 못 간다
+        // d3dmetal 보틀은 WineHQ로 못 감
         #expect(throws: TequilaError.self) {
             try store.checkRuntimeChange(BottleConfig(name: "fresh2", runtime: "gptk-3.0-3", renderer: .d3dmetal), to: nil)
         }
-        // 같은 계열끼리는 된다
+        // 같은 계열끼리는 됨
         try store.checkRuntimeChange(BottleConfig(name: "jp", runtime: "staging-11.23"), to: nil)
     }
 

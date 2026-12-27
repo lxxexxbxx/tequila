@@ -121,9 +121,9 @@ struct SetCommand: ParsableCommand {
         commandName: "set",
         abstract: "보틀 설정 변경",
         discussion: """
-        tequila set <이름> runtime <id|default>   — default면 기본 런타임을 따른다
-        tequila set <이름> locale <값|none>       — none이면 상속값 유지
-        tequila set <이름> crash-dialog <on|off>  — off면 프로그램이 죽어도 Wine 크래시 대화상자를 띄우지 않는다
+        tequila set <이름> runtime <id|default>   # default면 기본 런타임을 따름
+        tequila set <이름> locale <값|none>   # none이면 상속값 유지
+        tequila set <이름> crash-dialog <on|off>   # off면 프로그램이 죽어도 Wine 크래시 대화상자를 띄우지 않음
         """
     )
 
@@ -236,7 +236,7 @@ struct DllCommand: ParsableCommand {
         commandName: "dll",
         abstract: "보틀 DLL 오버라이드 관리 (bottle.json의 dllOverrides)",
         discussion: """
-        tequila dll <이름> set d3d9=n,b     — 모드: n, b, n,b, b,n, 빈 값(비활성)
+        tequila dll <이름> set d3d9=n,b   # 모드: n, b, n,b, b,n, 빈 값(비활성)
         tequila dll <이름> unset d3d9
         tequila dll <이름> list
         """
@@ -315,7 +315,7 @@ struct ResetCommand: ParsableCommand {
 struct DeleteCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "delete",
-        abstract: "보틀 디렉터리 전체를 휴지통으로. 이 보틀을 쓰는 게임 프로필도 함께 지울지 묻는다"
+        abstract: "보틀 디렉터리 전체를 휴지통으로. 이 보틀을 쓰는 게임 프로필도 함께 지울지 물음"
     )
 
     @Argument(help: "보틀 이름")
@@ -371,7 +371,7 @@ struct OpenCommand: ParsableCommand {
         _ = try BottleStore(paths: ctx.paths).load(name)
         let driveC = ctx.paths.prefixDir(name).appendingPathComponent("drive_c")
         guard FileOps.isDirectory(driveC) else {
-            throw TequilaError.environment("drive_c가 없습니다: \(driveC.path) — `tequila reset \(name)`")
+            throw TequilaError.environment("drive_c가 없습니다: \(driveC.path), `tequila reset \(name)`")
         }
         let result = try ctx.runner.run(ProcessRequest(executable: "/usr/bin/open", arguments: [driveC.path]))
         guard result.succeeded else {

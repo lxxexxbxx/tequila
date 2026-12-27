@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import TequilaKit
 
-/// Steam 창 화면 하나. 받은 프레임을 그리고, 마우스·휠·키보드·입력기(한글) 입력을 그대로 Steam에 보낸다
+/// Steam 창 화면 하나. 받은 프레임을 그리고, 마우스·휠·키보드·입력기(한글) 입력을 그대로 Steam에 보냄
 struct SteamScreenView: NSViewRepresentable {
     let window: SteamWindow
     /// 누르면 이 창을 앞으로
@@ -86,7 +86,7 @@ final class SteamScreenNSView: NSView, @preconcurrency NSTextInputClient {
         mouse("mouseReleased", event, button: button)
     }
 
-    /// 마우스 이동은 잦으니 초당 60번까지만 (호버 효과에는 충분하다)
+    /// 마우스 이동은 잦으니 초당 60번까지만 (호버 효과에는 충분함)
     private func move(_ event: NSEvent) {
         guard Date().timeIntervalSince(lastMove) > 1.0 / 60 else { return }
         lastMove = Date()
@@ -125,7 +125,7 @@ final class SteamScreenNSView: NSView, @preconcurrency NSTextInputClient {
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        // ⌘ 단축키는 앱 메뉴보다 Steam이 먼저 받는다 (⌘Q·⌘W·⌘H·⌘M·⌘`는 맥 것으로 둔다)
+        // ⌘ 단축키는 앱 메뉴보다 Steam이 먼저 받음 (⌘Q·⌘W·⌘H·⌘M·⌘`는 맥 것으로 둠)
         guard self.window?.firstResponder === self, event.type == .keyDown,
               event.modifierFlags.contains(.command) else { return super.performKeyEquivalent(with: event) }
         let reserved: Set<String> = ["q", "w", "h", "m", "`", ","]
@@ -140,7 +140,7 @@ final class SteamScreenNSView: NSView, @preconcurrency NSTextInputClient {
         let flags = event.modifierFlags
         let shortcut = flags.contains(.command) || flags.contains(.control) || flags.contains(.option)
         if shortcut, !hasMarkedText() {
-            // ⌘V는 맥 클립보드의 글자를 그대로 넣는다 (Wine 클립보드를 거치지 않게)
+            // ⌘V는 맥 클립보드의 글자를 그대로 넣음 (Wine 클립보드를 거치지 않게)
             if flags.contains(.command), event.charactersIgnoringModifiers?.lowercased() == "v",
                let text = NSPasteboard.general.string(forType: .string) {
                 window_?.send { await $0.text(text) }
@@ -151,12 +151,12 @@ final class SteamScreenNSView: NSView, @preconcurrency NSTextInputClient {
                 return
             }
         }
-        // F1~F12는 입력기를 거치지 않는다
+        // F1~F12는 입력기를 거치지 않음
         if let key = SteamScreen.specialKey(macKeyCode: event.keyCode), (112...123).contains(key.windowsCode) {
             sendKey(key, modifiers: modifiers(event))
             return
         }
-        // 나머지는 입력기를 거친다: 글자는 insertText로, Enter·방향키 등은 doCommand로 온다
+        // 나머지는 입력기를 거침: 글자는 insertText로, Enter·방향키 등은 doCommand로 옴
         inputContext?.handleEvent(event)
     }
 

@@ -1,7 +1,7 @@
 import Foundation
 
-/// 클라이언트의 큰 창 가운데 본 창과 딸린 창(안내 창, 뒤를 어둡게 하는 막)을 가른다.
-/// 창 목록만으로는 누가 누구의 주인인지 알 수 없어, 같은 프로세스의 본 창 위에 얹힌 더 크지 않은 창을 딸린 창으로 본다
+/// 클라이언트의 큰 창 가운데 본 창과 딸린 창(안내 창, 뒤를 어둡게 하는 막)을 가름
+/// 창 목록만으로는 누가 누구의 주인인지 알 수 없어, 같은 프로세스의 본 창 위에 얹힌 더 크지 않은 창을 딸린 창으로 봄
 public enum ClientWindowGroups {
     public struct Window: Equatable, Sendable {
         public let id: Int
@@ -15,7 +15,7 @@ public enum ClientWindowGroups {
         }
     }
 
-    /// 본 창들. 한 번 본 창이 된 것(`known`)은 앞뒤 순서가 바뀌어도 그대로 본 창이다
+    /// 본 창들. 한 번 본 창이 된 것(`known`)은 앞뒤 순서가 바뀌어도 그대로 본 창임
     /// - Parameter windows: 큰 창들, 뒤에서 앞 순서
     public static func primaries(_ windows: [Window], known: Set<Int>) -> Set<Int> {
         var primaries = known.intersection(windows.map(\.id))
@@ -37,7 +37,7 @@ public enum ClientPlacement {
     public static func target(frame: CGRect, bounds: CGSize) -> CGPoint? {
         guard frame.maxX > bounds.width || frame.maxY > bounds.height || frame.minX < 0 || frame.minY < 0 else { return nil }
         let point = CGPoint(x: max(0, (bounds.width - frame.width) / 2), y: max(0, (bounds.height - frame.height) / 2))
-        // 창 자리는 정수로 돌아온다
+        // 창 자리는 정수로 돌아옴
         return abs(point.x - frame.minX) < 1 && abs(point.y - frame.minY) < 1 ? nil : point
     }
 }

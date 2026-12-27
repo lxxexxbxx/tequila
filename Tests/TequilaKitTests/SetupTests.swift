@@ -130,7 +130,7 @@ struct SetupManagerTests {
         let games = try GameStore(paths: home.paths).all()
         #expect(games.map(\.id) == ["g", "missing"])
 
-        // 두 번째 적용은 아무것도 바꾸지 않는다
+        // 두 번째 적용은 아무것도 바꾸지 않음
         let again = try SetupManager(paths: home.paths, runner: fake).apply(setup)
         #expect(again.updatedBottles.isEmpty && again.addedGames.isEmpty && again.updatedGames.isEmpty)
     }
@@ -151,7 +151,7 @@ struct SetupManagerTests {
         let fake = FakeProcessRunner()
         let system32 = home.paths.prefixDir("steam").appendingPathComponent("drive_c/windows/system32")
         fake.responder = { req in
-            // wineboot --init이 prefix를 만든 것처럼 흉내 낸다
+            // wineboot --init이 prefix를 만든 것처럼 흉내 냄
             if req.arguments == ["wineboot", "--init"] {
                 try? FileManager.default.createDirectory(at: system32, withIntermediateDirectories: true)
             }
@@ -169,7 +169,7 @@ struct SetupManagerTests {
         let home = try WineLauncherTests.makeHome()
         let setup = SetupFile(bottles: [.init(name: "x", runtime: "devel-1.0")])
         #expect(throws: TequilaError.self) {
-            // devel-1.0은 runtimes 목록에 없어 설치되지 않으므로 보틀 생성이 실패한다
+            // devel-1.0은 runtimes 목록에 없어 설치되지 않으므로 보틀 생성이 실패함
             try SetupManager(paths: home.paths, runner: FakeProcessRunner()).apply(setup)
         }
         #expect(!FileOps.exists(home.paths.bottleDir("x")))

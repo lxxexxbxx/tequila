@@ -1,9 +1,9 @@
 ﻿<#
 .SYNOPSIS
-  윈도우의 게임 폴더와 세이브(AppData, Saved Games, 문서, 레지스트리)를 맥 tequila로 옮길 "전송 폴더"를 만든다.
+  윈도우의 게임 폴더와 세이브(AppData, Saved Games, 문서, 레지스트리)를 맥 tequila로 옮길 "전송 폴더"를 만듦
 
 .DESCRIPTION
-  게임 폴더를 지정하면 그 게임의 세이브 위치를 찾아 함께 담는다. AppData 전체를 담지는 않는다
+  게임 폴더를 지정하면 그 게임의 세이브 위치를 찾아 함께 담음. AppData 전체를 담지는 않음
   (브라우저·메신저 로그인 정보 같은 게임과 무관한 데이터가 섞여 있기 때문).
 
   세이브를 찾는 방법:
@@ -12,7 +12,7 @@
     Unreal   <프로젝트>\Binaries\Win64 → AppData\Local\<프로젝트>\Saved
     그 외    AppData(Roaming/Local/LocalLow), Saved Games, 문서(My Games 포함)에서
              게임 폴더·실행 파일·제품 이름과 같은 이름의 폴더, 같은 이름의 레지스트리 키
-  RPG Maker·울프RPG처럼 게임 폴더 안에 저장하는 게임은 게임 폴더째로 옮겨진다.
+  RPG Maker·울프RPG처럼 게임 폴더 안에 저장하는 게임은 게임 폴더째로 옮겨짐
 
   맥에서: tequila import <전송 폴더> --bottle <보틀>
 
@@ -20,20 +20,20 @@
   powershell -ExecutionPolicy Bypass -File .\tequila-export.ps1 -Games "D:\Games\RJ01234567","D:\Games\Sampler" -Out E:\tequila-transfer
 
 .EXAMPLE
-  # D:\Games 아래 폴더를 모두 게임으로 보고, 먼저 무엇을 담을지만 본다
+  # D:\Games 아래 폴더를 모두 게임으로 보고, 먼저 무엇을 담을지만 봄
   powershell -ExecutionPolicy Bypass -File .\tequila-export.ps1 -GamesRoot D:\Games -Out E:\tequila-transfer -DryRun
 
 .EXAMPLE
-  # 게임 파일은 이미 옮겼고 세이브만 다시 담는다. 자동으로 못 찾은 세이브 폴더는 -Extra 로 추가
+  # 게임 파일은 이미 옮겼고 세이브만 다시 담음. 자동으로 못 찾은 세이브 폴더는 -Extra 로 추가
   powershell -ExecutionPolicy Bypass -File .\tequila-export.ps1 -Games D:\Games\Foo -Out E:\t -NoGameFiles -Extra "$env:APPDATA\FooSoft"
 #>
 [CmdletBinding()]
 param(
     # 게임 폴더 (여러 개는 쉼표로)
     [string[]]$Games = @(),
-    # 이 폴더 바로 아래의 폴더를 모두 게임으로 본다
+    # 이 폴더 바로 아래의 폴더를 모두 게임으로 봄
     [string]$GamesRoot,
-    # 전송 폴더 (외장 드라이브 등). 없으면 만든다
+    # 전송 폴더 (외장 드라이브 등). 없으면 만듦
     [Parameter(Mandatory = $true)][string]$Out,
     # 자동으로 못 찾은 세이브 폴더 (사용자 폴더 아래: AppData, Saved Games, 문서)
     [string[]]$Extra = @(),
@@ -130,10 +130,10 @@ function Add-Save($game, [string]$path, [string]$reason) {
     $profilePath = Get-ProfilePath $path
     if (-not $profilePath) { return }
     foreach ($s in $game.Saves) {
-        # 이미 담은 폴더 안쪽이면 건너뛴다
+        # 이미 담은 폴더 안쪽이면 건너뜀
         if ($profilePath -eq $s.ProfilePath -or $profilePath.StartsWith($s.ProfilePath + '/')) { return }
     }
-    # 이미 담은 폴더를 품는 상위 폴더면 그것들을 이 폴더로 대신한다
+    # 이미 담은 폴더를 품는 상위 폴더면 그것들을 이 폴더로 대신함
     $inner = @($game.Saves | Where-Object { $_.ProfilePath.StartsWith($profilePath + '/') })
     foreach ($s in $inner) { $game.Saves.Remove($s) | Out-Null }
     $game.Saves.Add([ordered]@{ ProfilePath = $profilePath; Source = $path; Reason = $reason; Package = $null }) | Out-Null
@@ -370,7 +370,7 @@ foreach ($dir in $gameDirs) {
     $unique = $safe; $n = 2
     while ($usedNames.ContainsKey($unique.ToLowerInvariant())) { $unique = "$safe ($n)"; $n++ }
     $usedNames[$unique.ToLowerInvariant()] = $true
-    # 세이브·레지스트리는 영문 번호 이름으로 담는다 (구글 드라이브 등이 ' 같은 문자를 바꿔도 깨지지 않게)
+    # 세이브·레지스트리는 영문 번호 이름으로 담음 (구글 드라이브 등이 ' 같은 문자를 바꿔도 깨지지 않게)
     $gameIndex++
     $gid = 'g{0:D2}' -f $gameIndex
 
@@ -385,7 +385,7 @@ foreach ($dir in $gameDirs) {
     foreach ($s in $info.Saves) {
         $bytes = Get-FolderBytes $s.Source
         $totalBytes += $bytes
-        Write-Host "   세이브: $($s.Source)  ($(Format-Bytes $bytes)) — $($s.Reason)"
+        Write-Host "   세이브: $($s.Source)  ($(Format-Bytes $bytes)), $($s.Reason)"
         $s.Package = "saves/$gid-$k"
         $saves.Add([ordered]@{ profilePath = $s.ProfilePath; package = $s.Package; reason = $s.Reason; bytes = $bytes }) | Out-Null
         $k++
@@ -403,13 +403,13 @@ foreach ($dir in $gameDirs) {
     $registry = New-Object System.Collections.Generic.List[object]
     $i = 1
     foreach ($r in $info.Registry) {
-        Write-Host "   레지스트리: HKCU\$($r.Key) — $($r.Reason)"
+        Write-Host "   레지스트리: HKCU\$($r.Key), $($r.Reason)"
         $r.File = "registry/$gid-$i.reg"
         $registry.Add([ordered]@{ key = "HKCU\$($r.Key)"; file = $r.File; reason = $r.Reason }) | Out-Null
         $i++
     }
     if ($saves.Count -eq 0 -and $registry.Count -eq 0 -and $gameSaves.Count -eq 0) {
-        Write-Host '   (세이브를 찾지 못함 — 아직 플레이하지 않았거나 알 수 없는 위치. 알면 -Extra로 추가)' -ForegroundColor DarkGray
+        Write-Host '   (세이브를 찾지 못함, 아직 플레이하지 않았거나 알 수 없는 위치. 알면 -Extra로 추가)' -ForegroundColor DarkGray
     }
 
     $manifestGames.Add([ordered]@{

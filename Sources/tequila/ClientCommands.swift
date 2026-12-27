@@ -13,8 +13,8 @@ struct ClientCommand: ParsableCommand {
         static let configuration = CommandConfiguration(
             abstract: "클라이언트를 전용 보틀에 설치",
             discussion: """
-            보틀 준비 → 설치 파일 받기와 확인 → 설치 → WebView2 순서로 한다. 실패한 뒤 다시 실행하면 이어서 한다.
-            설치 창이 뜨면 직접 누른다. --yes여도 받은 파일이 확인한 것과 다르면 멈춘다
+            보틀 준비 → 설치 파일 받기와 확인 → 설치 → WebView2 순서로 함. 실패한 뒤 다시 실행하면 이어서 함
+            설치 창이 뜨면 직접 누름. --yes여도 받은 파일이 확인한 것과 다르면 멈춤
             """
         )
 
@@ -46,7 +46,7 @@ struct ClientCommand: ParsableCommand {
             let printer = RendererEventPrinter()
             try installer.install(
                 acceptDifferentFile: { file in
-                    Console.warning("확인한 설치 파일과 다릅니다. \(client.name)가 새 판을 냈을 수 있습니다 (\(file))")
+                    Console.warning("확인한 설치 파일과 다릅니다. \(client.name)가 새 버전을 냈을 수 있습니다 (\(file))")
                     return assumeYes ? false : (try? Console.confirm("그래도 계속할까요?", assumeYes: false)) ?? false
                 },
                 log: { Console.print($0) }, renderer: { printer.handle($0) }, progress: PrepareOutput.progress

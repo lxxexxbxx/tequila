@@ -2,7 +2,7 @@ import SwiftUI
 import TequilaKit
 import UniformTypeIdentifiers
 
-/// 로케일 고르기 목록. 목록에 없는 값(예: C.UTF-8)은 그대로 하나 더 보여 준다
+/// 로케일 고르기 목록. 목록에 없는 값(예: C.UTF-8)은 그대로 하나 더 보여 줌
 enum LocaleChoice {
     static let presets: [(value: String?, label: String)] = [
         (nil, "상속 (설정 안 함)"),
@@ -46,7 +46,7 @@ struct BottleDetailView: View {
                 let flavor = library.runtimeFlavor(bottle.runtime)
                 Picker("렌더러", selection: Binding(get: { bottle.renderer }, set: { library.switchRenderer(bottle.name, to: $0) })) {
                     ForEach(Renderer.choices(for: flavor, current: bottle.renderer), id: \.self) { r in
-                        Text(r.isSupported(by: flavor ?? .staging) ? r.choiceLabel : "\(r.choiceLabel) — 이 런타임에서 안 됨").tag(r)
+                        Text(r.isSupported(by: flavor ?? .staging) ? r.choiceLabel : "\(r.choiceLabel) (이 런타임에서 안 됨)").tag(r)
                     }
                 }
                 if flavor?.hasD3DMetal == true {
@@ -70,7 +70,7 @@ struct BottleDetailView: View {
                 .disabled(fontsEnabled == nil)
                 Toggle(isOn: Binding(get: { bottle.mesaVersion != nil }, set: { library.setMesa(bottle.name, enabled: $0) })) {
                     Text("OpenGL을 Mesa(zink)로")
-                    Text(bottle.mesaVersion.map { "Mesa \($0) — OpenGL 4.5를 Vulkan(KosmicKrisp) 위에서 돌립니다" }
+                    Text(bottle.mesaVersion.map { "Mesa \($0): OpenGL 4.5를 Vulkan(KosmicKrisp) 위에서 돌립니다" }
                          ?? "Wine의 OpenGL은 2.1까지라 OpenGL 3.3 이상 게임이 회색 화면 뒤 꺼질 때 켭니다")
                         .font(.caption)
                 }
@@ -391,7 +391,7 @@ struct AddGameSheet: View {
     private func use(_ url: URL) {
         exe = url
         if title.isEmpty {
-            // Unity·Unreal 등은 exe 이름이 곧 게임 이름인 경우가 많다
+            // Unity·Unreal 등은 exe 이름이 곧 게임 이름인 경우가 많음
             let name = url.deletingPathExtension().lastPathComponent
             title = name.lowercased() == "game" ? url.deletingLastPathComponent().lastPathComponent : name
         }

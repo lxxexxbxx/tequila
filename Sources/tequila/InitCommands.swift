@@ -3,7 +3,7 @@ import TequilaKit
 import Foundation
 
 extension AppContext {
-    /// autoExport가 켜진 기기면 설정 파일을 갱신한다. 실패해도 명령 자체는 성공으로 둔다.
+    /// autoExport가 켜진 기기면 설정 파일을 갱신함. 실패해도 명령 자체는 성공으로 둠
     func syncSetup() {
         do {
             try SetupManager(paths: paths, runner: runner).autoExportIfEnabled()
@@ -18,9 +18,9 @@ struct InitCommand: ParsableCommand {
         commandName: "init",
         abstract: "이 기기 세팅: 게임 폴더 준비, 런타임 설치, tequila-setup.json대로 보틀·게임 재현",
         discussion: """
-        다른 맥에서 옮겨 온 ~/games/tequila-setup.json이 있으면 그대로 적용한다 (런타임 설치, 보틀 생성,
-        렌더러·폰트 적용, 게임 등록). 없으면 런타임만 설치한다. 여러 번 실행해도 안전하다.
-        끝나면 이 기기의 상태를 tequila-setup.json에 쓰고, 이후 설정이 바뀔 때마다 자동으로 갱신한다.
+        다른 맥에서 옮겨 온 ~/games/tequila-setup.json이 있으면 그대로 적용함 (런타임 설치, 보틀 생성,
+        렌더러·폰트 적용, 게임 등록). 없으면 런타임만 설치함. 여러 번 실행해도 안전함
+        끝나면 이 기기의 상태를 tequila-setup.json에 쓰고, 이후 설정이 바뀔 때마다 자동으로 갱신함
         """
     )
 
@@ -33,7 +33,7 @@ struct InitCommand: ParsableCommand {
         Console.print("데이터: \(ctx.paths.home.path)")
         Console.print("게임 폴더: \(ctx.paths.gamesDir.path)")
 
-        // Rosetta 2가 없으면 Wine을 실행할 수 없다 (설치는 사용자가 직접)
+        // Rosetta 2가 없으면 Wine을 실행할 수 없음 (설치는 사용자가 직접)
         let rosetta = Doctor(paths: ctx.paths, runner: ctx.runner).checkRosetta()
         if rosetta.status == .fail {
             throw TequilaError.environment("Rosetta 2가 없습니다. 먼저 설치하세요: softwareupdate --install-rosetta --agree-to-license")
@@ -51,7 +51,7 @@ struct InitCommand: ParsableCommand {
             setup = try manager.load(ctx.paths.setupFile)
             Console.print("설정 파일: \(ctx.paths.setupFile.path)")
         } else {
-            Console.print("설정 파일 없음 — 런타임만 준비합니다")
+            Console.print("설정 파일 없음, 런타임만 준비합니다")
         }
         Console.print()
 

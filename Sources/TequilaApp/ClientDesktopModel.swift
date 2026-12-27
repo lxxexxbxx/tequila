@@ -8,8 +8,8 @@ import TequilaKit
 
 /// Windows 화면 안의 클라이언트 창 하나 (STOVE 등의 Wine 창 하나).
 ///
-/// 맥 창은 라이브러리(capture)가 바탕화면 그림 아래 층에 숨겨 두고, 여기서 ScreenCaptureKit으로 그 창 화면을 받는다.
-/// 자리는 Wine 창의 화면 자리를 그대로 쓴다 (바탕화면 왼쪽 위 = 화면 왼쪽 위). 그래야 Wine이 띄우는 메뉴·목록 창이 제자리에 온다
+/// 맥 창은 라이브러리(capture)가 바탕화면 그림 아래 층에 숨겨 두고, 여기서 ScreenCaptureKit으로 그 창 화면을 받음
+/// 자리는 Wine 창의 화면 자리를 그대로 씀 (바탕화면 왼쪽 위 = 화면 왼쪽 위). 그래야 Wine이 띄우는 메뉴·목록 창이 제자리에 옴
 @MainActor @Observable
 final class ClientWindow: Identifiable {
     let id: Int
@@ -18,14 +18,14 @@ final class ClientWindow: Identifiable {
     private(set) var title: String
     /// 화면 자리 (왼쪽 위 기준 포인트)
     private(set) var frame: CGRect
-    /// 최소화됨 (작업 표시줄에만 남는다)
+    /// 최소화됨 (작업 표시줄에만 남음)
     private(set) var minimized: Bool
     /// 지금 화면 (IOSurface)
     private(set) var surface: IOSurfaceRef?
 
-    /// 사용자가 이 창을 눌렀다. 그 뒤로는 자리를 바꾸지 않는다
+    /// 사용자가 이 창을 눌렀음. 그 뒤로는 자리를 바꾸지 않음
     @ObservationIgnored var touched = false
-    /// 새 창을 안으로 옮기는 일은 이때까지만, 한 번 옮기면 잠시 쉬었다가 (STOVE는 켜지는 동안 옮긴 자리를 되돌린다)
+    /// 새 창을 안으로 옮기는 일은 이때까지만, 한 번 옮기면 잠시 쉬었다가 (STOVE는 켜지는 동안 옮긴 자리를 되돌림)
     @ObservationIgnored let settlesUntil = Date.now.addingTimeInterval(90)
     @ObservationIgnored var nextMove = Date.distantPast
 
@@ -52,7 +52,7 @@ final class ClientWindow: Identifiable {
 
     // MARK: 캡처
 
-    /// 캡처를 시작하거나 크기가 바뀌었으면 맞춘다
+    /// 캡처를 시작하거나 크기가 바뀌었으면 맞춤
     func capture(_ window: SCWindow) async {
         let size = frame.size
         guard size.width >= 1, size.height >= 1 else { return }
@@ -93,7 +93,7 @@ final class ClientWindow: Identifiable {
         configuration.minimumFrameInterval = CMTime(value: 1, timescale: 30)
         configuration.pixelFormat = kCVPixelFormatType_32BGRA
         configuration.showsCursor = false
-        // 켜 두면(기본값) 안내 창이 떠 있는 동안 어느 창을 캡처하든 부모·자식 창 묶음이 통째로 찍힌다: 창마다 따로 그리므로 화면 속 화면이 된다
+        // 켜 두면(기본값) 안내 창이 떠 있는 동안 어느 창을 캡처하든 부모·자식 창 묶음이 통째로 찍힘: 창마다 따로 그리므로 화면 속 화면이 됨
         if #available(macOS 14.2, *) { configuration.includeChildWindows = false }
         configuration.backgroundColor = .clear
         configuration.shouldBeOpaque = false
@@ -109,10 +109,10 @@ final class ClientWindow: Identifiable {
     }
 }
 
-/// IOSurface는 Sendable이 아니지만 받은 뒤로는 읽기만 한다
+/// IOSurface는 Sendable이 아니지만 받은 뒤로는 읽기만 함
 struct SurfaceBox: @unchecked Sendable { let value: IOSurfaceRef }
 
-/// ScreenCaptureKit 프레임을 받아 다 그려진 것만 넘긴다
+/// ScreenCaptureKit 프레임을 받아 다 그려진 것만 넘김
 final class ClientFrameReceiver: NSObject, SCStreamOutput, @unchecked Sendable {
     static let queue = DispatchQueue(label: "tequila.client-capture", qos: .userInteractive)
     private let onFrame: @Sendable (SurfaceBox) -> Void
@@ -129,7 +129,7 @@ final class ClientFrameReceiver: NSObject, SCStreamOutput, @unchecked Sendable {
     }
 }
 
-/// 라이브러리의 입력 소켓으로 한 줄씩 보낸다 (데이터그램)
+/// 라이브러리의 입력 소켓으로 한 줄씩 보냄 (데이터그램)
 enum ClientInput {
     private static let fd: Int32 = socket(AF_UNIX, SOCK_DGRAM, 0)
 
@@ -152,25 +152,25 @@ enum ClientInput {
     }
 }
 
-/// Windows 화면의 클라이언트 창들: 라이브러리가 숨겨 둔 층의 Wine 창을 찾아 캡처한다
+/// Windows 화면의 클라이언트 창들: 라이브러리가 숨겨 둔 층의 Wine 창을 찾아 캡처함
 @MainActor @Observable
 final class ClientDesktop {
     /// 뒤에서 앞 순서 (그리는 순서)
     private(set) var windows: [ClientWindow] = []
     var focusedID: Int?
-    /// 화면 기록 권한이 없어 창을 보일 수 없다
+    /// 화면 기록 권한이 없어 창을 보일 수 없음
     private(set) var needsPermission = false
-    /// 클라이언트 창을 앞으로 할 때마다 늘어난다 (Windows 화면이 다른 창을 그 뒤로 보낸다)
+    /// 클라이언트 창을 앞으로 할 때마다 늘어남 (Windows 화면이 다른 창을 그 뒤로 보냄)
     private(set) var focusSerial = 0
-    /// 지금 바탕화면 크기 (새 창이 넘치면 안으로 옮긴다)
+    /// 지금 바탕화면 크기 (새 창이 넘치면 안으로 옮김)
     var bounds: CGSize = .zero
 
-    /// 본 창 (작업 표시줄에 올리고 자리를 잡아 줄 창). 안내 창과 뒤를 어둡게 하는 막은 빠진다
+    /// 본 창 (작업 표시줄에 올리고 자리를 잡아 줄 창). 안내 창과 뒤를 어둡게 하는 막은 빠짐
     private(set) var primaryIDs: Set<Int> = []
     var primaries: [ClientWindow] { windows.filter { primaryIDs.contains($0.id) } }
     @ObservationIgnored private var placed: Set<Int> = []
     @ObservationIgnored private var permissionAsked = false
-    /// 이 층에 창을 둔 프로세스가 어느 클라이언트인지 (nil이면 클라이언트가 아니다: macOS 배경화면 등)
+    /// 이 층에 창을 둔 프로세스가 어느 클라이언트인지 (nil이면 클라이언트가 아님: macOS 배경화면 등)
     @ObservationIgnored private var owners: [pid_t: ClientApp?] = [:]
 
     func window(_ id: Int) -> ClientWindow? { windows.first { $0.id == id } }
@@ -187,14 +187,14 @@ final class ClientDesktop {
             && primary.frame.contains(CGPoint(x: window.frame.midX, y: window.frame.midY))
     }
 
-    /// 앞으로 (최소화했으면 되돌린다)
+    /// 앞으로 (최소화했으면 되돌림)
     func focus(_ window: ClientWindow) {
         if window.minimized { window.send(ClientCapture.restore(window: window.id)) }
         focusedID = window.id
         focusSerial += 1
     }
 
-    /// 창이 열려 있는 동안 돈다 (뷰의 `.task`)
+    /// 창이 열려 있는 동안 동작함 (뷰의 `.task`)
     func run(library: Library) async {
         let runner = library.runner
         defer { closeAll() }
@@ -224,7 +224,7 @@ final class ClientDesktop {
             return
         }
         needsPermission = false
-        // 앞에서 뒤 순서로 오므로 뒤집어 그린다
+        // 앞에서 뒤 순서로 오므로 뒤집어 그림
         let ordered = Array(found.reversed())
         let ids = Set(ordered.map(\.info.id))
         var opened: ClientWindow?
@@ -241,7 +241,7 @@ final class ClientDesktop {
             }
         }
         windows = next
-        // 새로 뜬 큰 창은 앞으로 (메뉴·말풍선은 순서를 바꾸지 않는다)
+        // 새로 뜬 큰 창은 앞으로 (메뉴·말풍선은 순서를 바꾸지 않음)
         if let opened { focus(opened) }
         let primaryIDs = ClientWindowGroups.primaries(windows.filter(\.isMain).map { .init(id: $0.id, pid: $0.pid, frame: $0.frame) },
                                                       known: self.primaryIDs)
@@ -255,7 +255,7 @@ final class ClientDesktop {
         }
     }
 
-    /// 처음 보는 프로세스만 명령 줄로 알아본다
+    /// 처음 보는 프로세스만 명령 줄로 알아봄
     private func identify(_ pids: Set<pid_t>, runner: any ProcessRunner) async {
         owners = owners.filter { pids.contains($0.key) }
         for pid in pids where owners[pid] == nil {
@@ -267,7 +267,7 @@ final class ClientDesktop {
         }
     }
 
-    /// 바탕화면보다 큰 클라이언트 창이 새로 뜨면 Tequila 창을 그만큼 늘린다 (맥 화면을 넘지 않게). 늘렸으면 true
+    /// 바탕화면보다 큰 클라이언트 창이 새로 뜨면 Tequila 창을 그만큼 늘림 (맥 화면을 넘지 않게). 늘렸으면 true
     private func growToFit() -> Bool {
         let new = primaries.filter { !$0.minimized && !placed.contains($0.id) }
         let extraWidth = max(0, (new.map(\.frame.width).max() ?? 0) - bounds.width)
@@ -286,11 +286,11 @@ final class ClientDesktop {
         return true
     }
 
-    /// 바탕화면 밖으로 나간 새 본 창은 안으로 옮긴다. 켜지는 동안 되돌아가면 다시 옮기고, 사용자가 누른 창은 그대로 둔다.
-    /// 거기 딸린 창(안내 창, 막)은 저절로 따라오지 않으므로 같은 거리만큼 옮긴다
+    /// 바탕화면 밖으로 나간 새 본 창은 안으로 옮김. 켜지는 동안 되돌아가면 다시 옮기고, 사용자가 누른 창은 그대로 둠
+    /// 거기 딸린 창(안내 창, 막)은 저절로 따라오지 않으므로 같은 거리만큼 옮김
     private func placeNewWindows() {
         guard bounds.width > 0 else { return }
-        // 늘렸으면 바탕화면 크기(bounds)가 바뀐 다음 차례에 자리를 잡는다
+        // 늘렸으면 바탕화면 크기(bounds)가 바뀐 다음 차례에 자리를 잡음
         if growToFit() { return }
         let now = Date.now
         for window in primaries where !window.minimized {
@@ -305,7 +305,7 @@ final class ClientDesktop {
                 ($0, ClientCapture.move(window: $0.id, x: $0.frame.minX + x - frame.minX, y: $0.frame.minY + y - frame.minY))
             }
             guard !moves.isEmpty else { continue }
-            // 본 창과 한꺼번에 옮기면 Wine이 딸린 창을 옛 자리로 되돌린다: 본 창이 자리를 잡은 뒤에
+            // 본 창과 한꺼번에 옮기면 Wine이 딸린 창을 옛 자리로 되돌림: 본 창이 자리를 잡은 뒤에
             Task {
                 try? await Task.sleep(for: .milliseconds(300))
                 for (other, move) in moves { other.send(move) }
@@ -328,9 +328,9 @@ final class ClientDesktop {
         let minimized: Bool
     }
 
-    /// 라이브러리가 클라이언트를 숨기는 층의 창 (앞에서 뒤 순서). macOS 배경화면의 창도 섞여 온다. 창 목록은 권한 없이도 읽힌다 (제목은 권한이 있어야 온다)
+    /// 라이브러리가 클라이언트를 숨기는 층의 창 (앞에서 뒤 순서). macOS 배경화면의 창도 섞여 옴. 창 목록은 권한 없이도 읽힘 (제목은 권한이 있어야 옴)
     nonisolated static func windowsInClientLayer() -> [Found] {
-        // 앞뒤 순서는 화면 위 창 목록에만 있다. 최소화한 창은 화면에서 내려가 있어 전체 목록에서 찾아 맨 뒤에 붙인다
+        // 앞뒤 순서는 화면 위 창 목록에만 있음. 최소화한 창은 화면에서 내려가 있어 전체 목록에서 찾아 맨 뒤에 붙임
         windows([.optionOnScreenOnly], level: ClientCapture.windowLevel) + windows([.optionAll], level: ClientCapture.minimizedLevel)
     }
 

@@ -39,7 +39,7 @@ struct RuntimeCommand: ParsableCommand {
                     Console.print("  \(mark) \(asset.name)  (\(FileOps.formatBytes(asset.size)))")
                 }
                 if case .ambiguous = item.match {
-                    Console.print("    \(flavor.rawValue) 후보가 여럿 — install 때 --asset으로 고르세요")
+                    Console.print("    \(flavor.rawValue) 후보가 여럿, install 때 --asset으로 고르세요")
                 }
             }
             Console.print(Console.paint("* = \(flavor.rawValue) 설치 시 선택되는 파일", .dim))
@@ -47,12 +47,12 @@ struct RuntimeCommand: ParsableCommand {
     }
 
     struct Install: ParsableCommand {
-        static let configuration = CommandConfiguration(abstract: "런타임 설치. version을 생략하면 검증한 판(staging \(Pinned.wineStaging)), latest면 최신")
+        static let configuration = CommandConfiguration(abstract: "런타임 설치. version을 생략하면 검증한 버전(staging \(Pinned.wineStaging)), latest면 최신")
 
         @Argument(help: "릴리스 버전 (예: 11.23, gptk는 3.0-3, 최신은 latest)")
         var version: String?
 
-        @Option(help: "flavor (staging, devel, stable, gptk — 애플 Game Porting Toolkit: D3DMetal 포함, Wine 7.7 기반)")
+        @Option(help: "flavor (staging, devel, stable, gptk). gptk는 애플 Game Porting Toolkit (D3DMetal 포함, Wine 7.7 기반)")
         var flavor: WineFlavor = .staging
 
         @Option(help: "자동 매칭 대신 쓸 asset 파일 이름")

@@ -1,12 +1,12 @@
 #!/usr/bin/env swift
-// Tequila 앱 아이콘을 코드로 그려 .icns로 만든다 (AppKit/CoreGraphics + macOS iconutil만 사용).
+// Tequila 앱 아이콘을 코드로 그려 .icns로 만듦 (AppKit/CoreGraphics + macOS iconutil만 사용).
 //
 //   swift scripts/make-icon.swift assets/AppIcon.icns                          # .icns만
 //   swift scripts/make-icon.swift assets/AppIcon.icns assets/AppIcon-1024.png  # 1024 PNG 미리보기도
 //
 // 디자인: Big Sur 이후 macOS 아이콘 격자(1024 캔버스, 사방 100 여백, 824 연속 곡률 모서리 사각형,
 // 모서리 반경 22.37%) 위에 호박색→노을 주황 그라데이션 배경, 금빛 테킬라가 담긴 샷 잔과 라임 휠.
-// 크기마다 벡터로 다시 그리므로(축소 리샘플링 없음) 16px에서도 윤곽이 무르지 않다.
+// 크기마다 벡터로 다시 그리므로(축소 리샘플링 없음) 16px에서도 윤곽이 무르지 않음
 import AppKit
 import CoreGraphics
 import Foundation
@@ -26,8 +26,8 @@ func gradient(_ stops: [(CGFloat, CGColor)]) -> CGGradient {
                locations: stops.map(\.0))!
 }
 
-/// Apple 아이콘 모양(연속 곡률 모서리 사각형). 원호 대신 3개 베지어로 곡률이 매끄럽게 이어진다.
-/// 계수는 UIBezierPath(roundedRect:cornerRadius:)가 쓰는 연속 모서리 경로와 같다.
+/// Apple 아이콘 모양(연속 곡률 모서리 사각형). 원호 대신 3개 베지어로 곡률이 매끄럽게 이어짐
+/// 계수는 UIBezierPath(roundedRect:cornerRadius:)가 쓰는 연속 모서리 경로와 같음
 func squircle(_ rect: CGRect, radius r: CGFloat) -> CGPath {
     let path = CGMutablePath()
     // 모서리 꼭짓점, 들어오는 변 방향, 나가는 변 방향 (시계 반대 방향, y 위쪽 좌표계)
@@ -54,7 +54,7 @@ func squircle(_ rect: CGRect, radius r: CGFloat) -> CGPath {
     return path
 }
 
-/// 아래가 좁은 사다리꼴 (샷 잔 윤곽). 아래 두 모서리만 살짝 둥글린다.
+/// 아래가 좁은 사다리꼴 (샷 잔 윤곽). 아래 두 모서리만 살짝 둥글림
 func trapezoid(bottomY: CGFloat, topY: CGFloat, centerX: CGFloat,
                bottomWidth: CGFloat, topWidth: CGFloat, bottomRadius: CGFloat) -> CGPath {
     let path = CGMutablePath()
@@ -74,7 +74,7 @@ func trapezoid(bottomY: CGFloat, topY: CGFloat, centerX: CGFloat,
 
 func draw(in ctx: CGContext, scale s: CGFloat) {
     ctx.scaleBy(x: s, y: s)
-    // 그림자 오프셋·흐림은 CTM의 영향을 받지 않으므로 직접 축척한다.
+    // 그림자 오프셋·흐림은 CTM의 영향을 받지 않으므로 직접 축척함
     func shadow(_ dy: CGFloat, _ blur: CGFloat, _ color: CGColor) {
         ctx.setShadow(offset: CGSize(width: 0, height: dy * s), blur: blur * s, color: color)
     }
@@ -105,7 +105,7 @@ func draw(in ctx: CGContext, scale s: CGFloat) {
                            start: CGPoint(x: 512, y: 100), end: CGPoint(x: 512, y: 340), options: [])
     ctx.restoreGState()
 
-    // 2) 잔과 라임: 한 덩어리로 바닥 그림자를 드리운다
+    // 2) 잔과 라임: 한 덩어리로 바닥 그림자를 드리움
     let cx: CGFloat = 482
     let glassBottom: CGFloat = 190, glassTop: CGFloat = 680
     let bottomW: CGFloat = 300, topW: CGFloat = 420
@@ -127,7 +127,7 @@ func draw(in ctx: CGContext, scale s: CGFloat) {
     shadow(-16, 34, rgb(0x7A2A10, 0.35))
     ctx.beginTransparencyLayer(auxiliaryInfo: nil)
 
-    // 2-a) 라임 휠: 잔 오른쪽 가장자리에 꽂혀 있다 (잔보다 먼저 그려 안쪽은 유리 뒤로 비친다)
+    // 2-a) 라임 휠: 잔 오른쪽 가장자리에 꽂혀 있음 (잔보다 먼저 그려 안쪽은 유리 뒤로 비침)
     let limeC = CGPoint(x: cx + topW / 2 - 14, y: glassTop + 20)
     let limeR: CGFloat = 148
     ctx.saveGState()

@@ -83,10 +83,10 @@ struct SteamTests {
         #expect(game.id == "sample-game")
         #expect(game.exe == "~/games/steam/Sample-Game/Sample-Game.exe")
         #expect(game.launcher == .wine)
-        // 다시 받으면(업데이트) 새로 등록하지 않는다
+        // 다시 받으면(업데이트) 새로 등록하지 않음
         #expect(try steam.register(dir: dir, title: "Sample-Game", bottle: "steam", id: nil, appid: 1234560) == .existing(game))
 
-        // steamcmd가 폴더를 소문자로 만든 경우에도 같은 게임으로 본다
+        // steamcmd가 폴더를 소문자로 만든 경우에도 같은 게임으로 봄
         #expect(try steam.register(dir: steam.libraryDir.appendingPathComponent("sample-game"), title: "Sample-Game", bottle: "steam", id: nil, appid: 1234560) == .existing(game))
 
         let two = steam.libraryDir.appendingPathComponent("Two")

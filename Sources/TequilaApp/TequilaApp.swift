@@ -17,7 +17,7 @@ struct TequilaApp: App {
         .defaultSize(width: 1440, height: 900)
         .commands {
             CommandGroup(after: .appInfo) {
-                Button("새 판 확인…") { Task { await library.checkForUpdate(asked: true) } }
+                Button("새 버전 확인…") { Task { await library.checkForUpdate(asked: true) } }
             }
             CommandGroup(replacing: .newItem) {
                 Button("게임 추가…") { library.sheet = .addGame }
@@ -52,7 +52,7 @@ struct TequilaApp: App {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // swift build로 만든 실행 파일을 바로 띄워도 Dock·메뉴가 있는 일반 앱으로 뜨게 한다
+        // swift build로 만든 실행 파일을 바로 띄워도 Dock·메뉴가 있는 일반 앱으로 뜨게 함
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -60,7 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     /// Finder의 "다음으로 열기 > Tequila"나 `open -a Tequila 파일`로 받은 압축 파일·exe.
-    /// 창이 아직 없을 수 있어 모아 두었다가 ContentView가 가져간다
+    /// 창이 아직 없을 수 있어 모아 두었다가 ContentView가 가져감
     nonisolated(unsafe) static var openedFiles: [URL] = []
 
     func application(_ application: NSApplication, open urls: [URL]) {
@@ -79,8 +79,8 @@ enum SidebarItem: Hashable {
     case download(Int)
 }
 
-/// 창의 뿌리: Windows 화면 하나를 보이고, 그 안의 창들이 함께 쓰는 시트·알림·파일 열기를 맡는다.
-/// 게임·보틀 관리는 Windows 화면 안의 Tequila 창이다. Steam 화면(`SteamDesktop`)은 여기서 붙잡고 돌린다
+/// 창의 뿌리: Windows 화면 하나를 보이고, 그 안의 창들이 함께 쓰는 시트·알림·파일 열기를 맡음
+/// 게임·보틀 관리는 Windows 화면 안의 Tequila 창임. Steam 화면(`SteamDesktop`)은 여기서 붙잡고 돌림
 struct MainView: View {
     @Environment(Library.self) private var library
     @Environment(\.scenePhase) private var scenePhase
@@ -102,7 +102,7 @@ struct MainView: View {
             }
         }
         .background {
-            // 시트 하나에 두 개를 붙이지 않는다
+            // 시트 하나에 두 개를 붙이지 않음
             Color.clear.sheet(item: $library.recipeSheet) { RecipeSheetView(sheet: $0).environment(library) }
         }
         .onChange(of: library.steamViewerBottle) { _, bottle in if let bottle { steam.bottle = bottle } }
@@ -122,12 +122,12 @@ struct MainView: View {
             Text(library.errorMessage ?? "")
         }
         .dropDestination(for: URL.self) { urls, _ in
-            // 압축 파일은 풀어서 추가, exe는 게임 추가. 시트가 열려 있거나 보틀이 없으면 받지 않는다
+            // 압축 파일은 풀어서 추가, exe는 게임 추가. 시트가 열려 있거나 보틀이 없으면 받지 않음
             guard library.sheet == nil, !library.bottles.isEmpty else { return false }
             return library.handleDrop(urls)
         }
         .onChange(of: scenePhase) { _, phase in
-            // 터미널에서 CLI로 바꾼 내용도 앱으로 돌아오면 반영한다
+            // 터미널에서 CLI로 바꾼 내용도 앱으로 돌아오면 반영함
             if phase == .active {
                 library.reload()
                 Task { await library.scanRecipes() }
@@ -138,7 +138,7 @@ struct MainView: View {
             takeOpenedFiles()
         }
         .task {
-            // 런타임이나 보틀이 없으면(새 기기) 처음 설정을 띄운다. onAppear에서 바로 띄우면 창이 화면에 오르기 전이라 시트가 무시된다
+            // 런타임이나 보틀이 없으면(새 기기) 처음 설정을 띄움. onAppear에서 바로 띄우면 창이 화면에 오르기 전이라 시트가 무시됨
             try? await Task.sleep(for: .milliseconds(400))
             if library.sheet == nil, library.runtimes.isEmpty || library.bottles.isEmpty {
                 library.sheet = .firstRun
@@ -147,7 +147,7 @@ struct MainView: View {
         .onReceive(NotificationCenter.default.publisher(for: .tequilaOpenFiles)) { _ in takeOpenedFiles() }
     }
 
-    /// 시트에서 만든 게임·보틀·받기를 Tequila 창에서 보인다
+    /// 시트에서 만든 게임·보틀·받기를 Tequila 창에서 보임
     private func show(_ item: SidebarItem) {
         library.showManager(item)
     }
@@ -165,7 +165,7 @@ struct MainView: View {
 }
 
 /// 게임·보틀 관리 (Windows 화면 안 Tequila 창의 내용): 왼쪽 목록, 오른쪽 상세.
-/// NavigationSplitView·toolbar는 앱 창 자체의 도구 막대와 제목을 바꾸므로 쓰지 않는다 (추가 메뉴는 Tequila 창 제목 막대에)
+/// NavigationSplitView·toolbar는 앱 창 자체의 도구 막대와 제목을 바꾸므로 쓰지 않음 (추가 메뉴는 Tequila 창 제목 막대에)
 struct ContentView: View {
     @Environment(Library.self) private var library
     @Binding var selection: SidebarItem?

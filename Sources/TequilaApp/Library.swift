@@ -16,14 +16,14 @@ enum AppSheet: String, Identifiable {
     var id: String { rawValue }
 }
 
-/// 끝난 실행의 결과 (상세 화면에 보여 준다)
+/// 끝난 실행의 결과 (상세 화면에 보여 줌)
 struct FinishedRun {
     let exitCode: Int32
     let notes: [String]
     let endedAt: Date
 }
 
-/// 앱 전체 상태. games.json, bottles/를 읽고 TequilaKit으로 실행한다 (CLI와 같은 데이터).
+/// 앱 전체 상태. games.json, bottles/를 읽고 TequilaKit으로 실행함 (CLI와 같은 데이터).
 @MainActor @Observable
 final class Library {
     let paths: Paths
@@ -38,9 +38,9 @@ final class Library {
     /// 보틀 이름 → 진행 중이거나 실패한 작업
     var busy: [String: BusyTask] = [:]
     var errorMessage: String?
-    /// 열려 있는 시트 (메뉴 막대 명령에서도 연다)
+    /// 열려 있는 시트 (메뉴 막대 명령에서도 열기)
     var sheet: AppSheet?
-    /// 끌어다 놓거나 고른 파일 (시트가 열리면서 가져간다)
+    /// 끌어다 놓거나 고른 파일 (시트가 열리면서 가져감)
     var pendingArchive: URL?
     var pendingExe: URL?
     var pendingImport: URL?
@@ -51,7 +51,7 @@ final class Library {
     var managerOpen = false
     var managerMinimized = false
     var managerSelection: SidebarItem?
-    /// Tequila 창을 앞으로 불러 달라는 요청이 있을 때마다 늘어난다 (Windows 화면이 맨 앞에 그린다)
+    /// Tequila 창을 앞으로 불러 달라는 요청이 있을 때마다 늘어남 (Windows 화면이 맨 앞에 그림)
     private(set) var managerRaises = 0
     /// Windows 화면이 보여 줄 Steam 보틀 (nil이면 Steam이 있는 첫 보틀)
     var steamViewerBottle: String?
@@ -77,7 +77,7 @@ final class Library {
     @ObservationIgnored var scanningRecipes = false
     @ObservationIgnored var recipeFailure: String?
 
-    /// Windows 화면 안에 Tequila 창을 열어 앞으로. `item`을 주면 그것을 고른다
+    /// Windows 화면 안에 Tequila 창을 열어 앞으로. `item`을 주면 그것을 고름
     func showManager(_ item: SidebarItem? = nil) {
         if let item { managerSelection = item }
         managerOpen = true
@@ -88,7 +88,7 @@ final class Library {
     init() {
         paths = Paths.resolve()
         runner = LiveProcessRunner(scratchDirectory: paths.tmpDir)
-        // Windows 화면의 Steam을 Dock 아이콘 없이 켜는 라이브러리를 데이터 폴더에 둔다 (CLI로 켠 Steam도 쓰게)
+        // Windows 화면의 Steam을 Dock 아이콘 없이 켜는 라이브러리를 데이터 폴더에 둠 (CLI로 켠 Steam도 쓰게)
         if let bundled = Bundle.main.resourceURL?.appendingPathComponent("lib/\(SteamNoDock.fileName)"), FileOps.exists(bundled) {
             _ = try? SteamNoDock.install(from: bundled, paths: paths)
         }
@@ -96,7 +96,7 @@ final class Library {
         if let bundled = Bundle.main.resourceURL?.appendingPathComponent("lib/\(VulkanShim.fileName)"), FileOps.exists(bundled) {
             _ = try? VulkanShim.install(from: bundled, paths: paths)
         }
-        // 확인된 게임 설정. CLI도 데이터 폴더의 것을 읽는다
+        // 확인된 게임 설정. CLI도 데이터 폴더의 것을 읽음
         if let bundled = Bundle.main.resourceURL?.appendingPathComponent("recipes"), FileOps.exists(bundled) {
             _ = try? RecipeStore.install(from: bundled, paths: paths)
         }
@@ -115,7 +115,7 @@ final class Library {
         }
         bottles = BottleStore(paths: paths).all().sorted { $0.name < $1.name }
         recipes = RecipeStore(paths: paths).load().recipes
-        // 읽을 수 없으면 켤 때 GameLaunch가 알린다
+        // 읽을 수 없으면 켤 때 GameLaunch가 알림
         recipeState = (try? RecipeStateStore(paths: paths).load()) ?? RecipeState()
         let store = RuntimeStore(paths: paths)
         runtimes = store.installed().sorted { $0.id < $1.id }
@@ -130,7 +130,7 @@ final class Library {
         errorMessage = (error as? TequilaError)?.message ?? error.localizedDescription
     }
 
-    /// CLI처럼 설정이 바뀌면 tequila-setup.json을 갱신한다 (켜져 있을 때만)
+    /// CLI처럼 설정이 바뀌면 tequila-setup.json을 갱신함 (켜져 있을 때만)
     func syncSetup() {
         try? SetupManager(paths: paths, runner: runner).autoExportIfEnabled()
     }
@@ -139,12 +139,12 @@ final class Library {
 
     func play(_ game: GameProfile) {
         guard running[game.id] == nil, steamWaits[game.id] == nil else { return }
-        // 앱이 켜져 있는 동안 CLI로 바꾼 프로필(환경변수 등)이 빠지지 않게 저장된 것을 다시 읽는다
+        // 앱이 켜져 있는 동안 CLI로 바꾼 프로필(환경변수 등)이 빠지지 않게 저장된 것을 다시 읽음
         reload()
         let game = self.game(game.id) ?? game
         do {
             guard try recipeAllowsPlaying(game) else { return }
-            // SteamAPI 게임은 Steam 클라이언트 로그인이 끝난 뒤에 켜야 붙는다
+            // SteamAPI 게임은 Steam 클라이언트 로그인이 끝난 뒤에 켜야 붙음
             if try LaunchTarget.resolve(game, among: games, paths: paths, runner: runner).waitsForSteam {
                 playAfterSteam(game)
             } else {
@@ -158,12 +158,12 @@ final class Library {
     private func launch(_ game: GameProfile) {
         do {
             let target = try LaunchTarget.resolve(game, among: games, paths: paths, runner: runner)
-            // 앱을 꺼도 게임은 계속 돌도록 새 세션으로 띄운다
+            // 앱을 꺼도 게임은 계속 돌도록 새 세션으로 띄움
             let launch = try GameLaunch.start(target.profile, paths: paths, runner: runner, options: .init(extraEnv: target.extraEnv, detach: true))
             if target.profile.id == game.id {
                 track(game, launch)
             } else {
-                // Steam이나 클라이언트가 켜는 게임: 여기서 켠 것은 게임이 아니라 실행 중으로 볼 수 없다
+                // Steam이나 클라이언트가 켜는 게임: 여기서 켠 것은 게임이 아니라 실행 중으로 볼 수 없음
                 try? GameStore(paths: paths).markPlayed(game.id)
                 notify(DesktopNotice(title: game.displayTitle, text: target.notice ?? "Steam에서 켜는 중입니다"))
             }
@@ -184,7 +184,7 @@ final class Library {
         }
     }
 
-    /// Steam이 꺼져 있으면 켜고(등록된 Steam 프로필이면 실행 중으로 보인다), 로그인이 끝나면 게임을 켠다
+    /// Steam이 꺼져 있으면 켜고(등록된 Steam 프로필이면 실행 중으로 보임), 로그인이 끝나면 게임을 켬
     private func playAfterSteam(_ game: GameProfile) {
         let cancel = SteamCancel()
         steamWaitCancels[game.id] = cancel
@@ -250,7 +250,7 @@ final class Library {
 
     func addGame(exe: URL, title: String, bottle: String) throws -> GameProfile {
         let profiles = try GameStore(paths: paths).all()
-        // 제목·exe 이름이 일본어뿐이면 id 재료가 없으니 게임 폴더(~/games) 아래 상위 폴더 이름(RJ01234567 등)까지 본다
+        // 제목·exe 이름이 일본어뿐이면 id 재료가 없으니 게임 폴더(~/games) 아래 상위 폴더 이름(RJ01234567 등)까지 봄
         var folders: [String] = []
         var dir = exe.deletingLastPathComponent().standardizedFileURL
         let games = paths.gamesDir.standardizedFileURL.path

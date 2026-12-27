@@ -2,9 +2,9 @@ import Foundation
 
 /// 보틀 안 윈도우용 Steam의 창 보기.
 ///
-/// Wine에서 Steam 창(CEF)은 검게만 나온다. Steam을 `-cef-enable-debugging`으로 켜면 CEF가 127.0.0.1:8080에
-/// Chrome 원격 디버깅(CDP)을 열고, 그 페이지의 화면을 받아 보여 주고 클릭·글자를 보낼 수 있다.
-/// 이 포트에는 인증이 없어 이 맥의 다른 프로그램도 로그인된 Steam을 조작할 수 있으므로, 사용자가 켤 때만 쓴다
+/// Wine에서 Steam 창(CEF)은 검게만 나옴. Steam을 `-cef-enable-debugging`으로 켜면 CEF가 127.0.0.1:8080에
+/// Chrome 원격 디버깅(CDP)을 열고, 그 페이지의 화면을 받아 보여 주고 클릭·글자를 보낼 수 있음
+/// 이 포트에는 인증이 없어 이 맥의 다른 프로그램도 로그인된 Steam을 조작할 수 있으므로, 사용자가 켤 때만 씀
 public enum SteamViewer {
     public static let argument = "-cef-enable-debugging"
     public static let port = 8080
@@ -13,7 +13,7 @@ public enum SteamViewer {
     /// Steam 프로필이 창 보기를 켠 채로 Steam을 켜는가
     public static func isEnabled(_ profile: GameProfile) -> Bool { profile.hasArgument(argument) }
 
-    /// Steam 폴더에 이 파일이 있으면 인자 없이도 Steam이 늘 디버깅 포트를 연다
+    /// Steam 폴더에 이 파일이 있으면 인자 없이도 Steam의 디버깅 포트가 늘 열림
     public static let flagFileName = ".cef-enable-remote-debugging"
 
     public static func flagFile(in steamDirectory: URL) -> URL {
@@ -25,7 +25,7 @@ public enum SteamViewer {
         isEnabled(profile) || FileOps.exists(flagFile(in: steamDirectory))
     }
 
-    /// 창 보기를 끌 때 플래그 파일도 휴지통으로 옮긴다. 옮겼으면 true
+    /// 창 보기를 끌 때 플래그 파일도 휴지통으로 옮김. 옮겼으면 true
     @discardableResult
     public static func removeFlagFile(in steamDirectory: URL) throws -> Bool {
         let flag = flagFile(in: steamDirectory)
@@ -39,11 +39,11 @@ public enum SteamViewer {
         profile.settingArgument(argument, enabled)
     }
 
-    /// CEF가 창이 다른 창에 가려졌다고 보고 그리기를 멈추지 않게 한다. 게임 창(전체 화면)이 Wine 안에서 Steam 창을 덮으면
-    /// Steam 화면이 멈춰 Windows 화면에서 Steam 창이 사라지고, 앞으로 불러도 다시 그리지 않았다
+    /// CEF가 창이 다른 창에 가려졌다고 보고 그리기를 멈추지 않게 함. 게임 창(전체 화면)이 Wine 안에서 Steam 창을 덮으면
+    /// Steam 화면이 멈춰 Windows 화면에서 Steam 창이 사라지고, 앞으로 불러도 다시 그리지 않았음
     public static let disableOcclusionArgument = "-cef-disable-occlusion"
 
-    /// Steam을 켤 때 넘길 인자: 창 보기를 켠 Steam이면 가림 감지를 끄는 인자를 더한다 (이미 있으면 그대로)
+    /// Steam을 켤 때 넘길 인자: 창 보기를 켠 Steam이면 가림 감지를 끄는 인자를 더함 (이미 있으면 그대로)
     public static func launchArguments(for profile: GameProfile) -> [String] {
         guard SteamClient.isSteamExe(profile.exe), isEnabled(profile),
               !profile.hasArgument(disableOcclusionArgument) else { return profile.args }
@@ -73,8 +73,8 @@ public enum SteamViewer {
     }
 
     /// 보여 줄 만한 페이지: 화면이 있는 page이고 Steam의 공용 스크립트 컨텍스트가 아닌 것. 메인 Steam 창을 앞에.
-    /// 메뉴·Supernav(마우스를 올릴 때 뜨는 팝업)와 빈 `data:` 페이지는 평소 숨어 있어 뺀다.
-    /// 게임 안 오버레이(게임을 켜면 생기는 `SP Overlay`·오버레이 친구 목록 등)와 아직 주소가 없는 페이지도 뺀다
+    /// 메뉴·Supernav(마우스를 올릴 때 뜨는 팝업)와 빈 `data:` 페이지는 평소 숨어 있어 뺌
+    /// 게임 안 오버레이(게임을 켜면 생기는 `SP Overlay`·오버레이 친구 목록 등)와 아직 주소가 없는 페이지도 뺌
     public static func viewable(_ pages: [Page]) -> [Page] {
         let list = pages.filter { page in
             page.type == "page" && page.socketURL != nil && !page.title.contains("SharedJSContext")
@@ -90,7 +90,7 @@ public enum SteamViewer {
         return pid != 0
     }
 
-    /// 8080 포트의 주인이 Steam인가 (다른 개발 서버일 수 있다)
+    /// 8080 포트의 주인이 Steam인가 (다른 개발 서버일 수 있음)
     public static func looksLikeSteam(_ pages: [Page]) -> Bool {
         pages.contains { $0.url.contains("steamloopback.host") || $0.title.contains("SharedJSContext") }
     }
@@ -134,7 +134,7 @@ public enum SteamViewer {
     }
 }
 
-/// CEF 페이지 하나와의 CDP 연결 (웹소켓). 응답은 id로 짝지어 돌려주고, id 없는 알림(이벤트)은 `events`로 흘려보낸다
+/// CEF 페이지 하나와의 CDP 연결 (웹소켓). 응답은 id로 짝지어 돌려주고, id 없는 알림(이벤트)은 `events`로 흘려보냄
 public actor CDPSession {
     public let url: URL
     private let task: URLSessionWebSocketTask
@@ -148,17 +148,17 @@ public actor CDPSession {
         public let params: Data
     }
 
-    /// CDP 이벤트. 연결이 끊기면 끝난다. 한 곳에서만 읽는다
+    /// CDP 이벤트. 연결이 끊기면 끝남. 한 곳에서만 읽음
     public nonisolated let events: AsyncStream<Event>
     private let eventSink: AsyncStream<Event>.Continuation
 
     public init(url: URL) {
         self.url = url
         task = URLSession.shared.webSocketTask(with: url)
-        // CEF 화면 캡처(PNG base64)는 기본 한도 1 MB를 넘는다
+        // CEF 화면 캡처(PNG base64)는 기본 한도 1 MB를 넘음
         task.maximumMessageSize = 64 * 1024 * 1024
         task.resume()
-        // 화면 프레임은 밀리면 최신 것만 의미가 있다
+        // 화면 프레임은 밀리면 최신 것만 의미가 있음
         (events, eventSink) = AsyncStream.makeStream(of: Event.self, bufferingPolicy: .bufferingNewest(64))
         Task { await self.receiveLoop() }
     }
@@ -207,13 +207,13 @@ public actor CDPSession {
         for continuation in waiting.values { continuation.resume(throwing: error) }
     }
 
-    /// 응답이 오지 않은 요청. 연결은 살아 있다 (예: 닫히거나 숨은 Steam 창은 화면 캡처에 답하지 않는다)
+    /// 응답이 오지 않은 요청. 연결은 살아 있음 (예: 닫히거나 숨은 Steam 창은 화면 캡처에 답하지 않음)
     public struct Timeout: Error, Sendable {
         public let method: String
     }
 
-    /// 요청을 보내고 응답 JSON(원문)을 받는다. `params`는 JSON으로 바꿀 수 있는 값.
-    /// `timeout` 안에 답이 없으면 `Timeout`을 던진다 (늦게 온 답은 버린다)
+    /// 요청을 보내고 응답 JSON(원문)을 받음. `params`는 JSON으로 바꿀 수 있는 값.
+    /// `timeout` 안에 답이 없으면 `Timeout`을 던짐 (늦게 온 답은 버림)
     func call(_ method: String, _ params: [String: any Sendable] = [:], timeout: Duration = .seconds(10)) async throws -> Data {
         if let failure { throw failure }
         nextID += 1
@@ -231,8 +231,8 @@ public actor CDPSession {
         }
     }
 
-    /// 답을 기다리지 않고 보낸다 (마우스 이동처럼 잦고 순서만 지키면 되는 입력). 답은 받는 쪽에서 버린다.
-    /// 한 actor 안에서 부른 순서대로 나간다
+    /// 답을 기다리지 않고 보냄 (마우스 이동처럼 잦고 순서만 지키면 되는 입력). 답은 받는 쪽에서 버림
+    /// 한 actor 안에서 부른 순서대로 나감
     public func fire(_ method: String, _ params: [String: any Sendable] = [:]) {
         guard failure == nil else { return }
         nextID += 1
@@ -270,7 +270,7 @@ public actor CDPSession {
         _ = try await call("Input.dispatchMouseEvent", ["type": "mouseWheel", "x": x, "y": y, "deltaX": 0, "deltaY": deltaY])
     }
 
-    /// 지금 칸에 글자를 넣는다 (입력한 글자는 어디에도 남기지 않는다)
+    /// 지금 칸에 글자를 넣음 (입력한 글자는 어디에도 남기지 않음)
     public func insertText(_ text: String) async throws {
         _ = try await call("Input.insertText", ["text": text])
     }

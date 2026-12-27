@@ -1,6 +1,6 @@
 import Foundation
 
-/// 이름이 조금 바뀐 파일도 찾는다. 구글 드라이브 같은 곳을 거치면 `'` 등이 `_`로 바뀌기 때문이다
+/// 이름이 조금 바뀐 파일도 찾음. 구글 드라이브 같은 곳을 거치면 `'` 등이 `_`로 바뀌기 때문임
 /// (예: `Sampler's bad day` → `Sampler_s bad day`).
 public enum LenientPath {
     /// 다른 서비스가 흔히 `_`로 바꾸는 문자
@@ -31,7 +31,7 @@ public enum LenientPath {
         return nil
     }
 
-    /// base 아래 상대 경로(/ 구분)를 한 단계씩 너그럽게 찾는다. 없으면 nil
+    /// base 아래 상대 경로(/ 구분)를 한 단계씩 너그럽게 찾음. 없으면 nil
     public static func resolve(_ base: URL, _ relative: String) -> URL? {
         var current = base
         for component in relative.split(separator: "/") {

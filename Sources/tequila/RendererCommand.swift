@@ -8,8 +8,8 @@ struct RendererCommand: ParsableCommand {
         abstract: "렌더러 전환 (wined3d, dxvk, d3dmetal)",
         discussion: """
         dxvk: DXVK-macOS DLL을 prefix에 복사하고 n,b로 오버라이드 (원본은 prefix/.bottle-backup에 백업)
-        wined3d: 오버라이드만 b로 바꾼다. --restore를 주면 백업한 원본 DLL도 되돌린다
-        d3dmetal: gptk 런타임 보틀 전용. 내장 d3d11/d3d12/dxgi(= D3DMetal)를 쓰도록 b로 바꾸고 ROSETTA_ADVERTISE_AVX=1을 넣는다
+        wined3d: 오버라이드만 b로 바꿈. --restore를 주면 백업한 원본 DLL도 되돌림
+        d3dmetal: gptk 런타임 보틀 전용. 내장 d3d11/d3d12/dxgi(= D3DMetal)를 쓰도록 b로 바꾸고 ROSETTA_ADVERTISE_AVX=1을 넣음
         """
     )
 
@@ -19,7 +19,7 @@ struct RendererCommand: ParsableCommand {
     @Argument(help: "렌더러 (wined3d, dxvk, d3dmetal)")
     var renderer: Renderer
 
-    @Option(help: "DXVK 버전 (예: 1.10.3-20230507-repack, 3.2). 생략하면 설치된 최신, 없으면 Gcenx/DXVK-macOS 최신. 2.x 이후(Sikarugir-App/dxvk)는 Vulkan 드라이버 KosmicKrisp도 받아 쓴다. `3.2-gplasync`처럼 쓰면 비동기 셰이더 컴파일판을 받고 DXVK_ASYNC=1을 켠다")
+    @Option(help: "DXVK 버전 (예: 1.10.3-20230507-repack, 3.2). 생략하면 설치된 최신, 없으면 Gcenx/DXVK-macOS 최신. 2.x 이후(Sikarugir-App/dxvk)는 Vulkan 드라이버 KosmicKrisp도 받아 씀. `3.2-gplasync`처럼 쓰면 비동기 셰이더 컴파일 버전을 받고 DXVK_ASYNC=1을 켬")
     var dxvkVersion: String?
 
     @Flag(help: "wined3d로 되돌릴 때 백업한 원본 DLL도 복원")

@@ -5,16 +5,16 @@ public struct ExecutableTarget: Sendable, Equatable {
     public enum Location: Sendable, Equatable {
         /// macOS 절대 경로
         case mac(String)
-        /// C:\ 처럼 드라이브 문자로 시작하는 Windows 경로 (그대로 Wine에 넘긴다)
+        /// C:\ 처럼 드라이브 문자로 시작하는 Windows 경로 (그대로 Wine에 넘김)
         case windows(String)
     }
 
     public enum Kind: Sendable, Equatable {
-        /// .exe 등 — `wine <path>`
+        /// .exe 등: `wine <path>`
         case program
-        /// .msi — `wine msiexec /i <path>`
+        /// .msi: `wine msiexec /i <path>`
         case installer
-        /// .bat/.cmd — `wine cmd /c <path>`
+        /// .bat/.cmd: `wine cmd /c <path>`
         case batch
     }
 
@@ -33,7 +33,7 @@ public struct ExecutableTarget: Sendable, Equatable {
         return path.split(whereSeparator: { separators.contains($0) }).last.map(String.init) ?? path
     }
 
-    /// 확장자를 뺀 이름. 로그 파일 이름에 쓴다.
+    /// 확장자를 뺀 이름. 로그 파일 이름에 씀
     public var baseName: String {
         let name = fileName
         guard let dot = name.lastIndex(of: "."), dot != name.startIndex else { return name }
@@ -53,7 +53,7 @@ public struct ExecutableTarget: Sendable, Equatable {
         return .program
     }
 
-    /// 입력 문자열을 분류한다. macOS 경로는 절대 경로로 바꾸고, 파일이 없으면 사용자 오류.
+    /// 입력 문자열을 분류함. macOS 경로는 절대 경로로 바꾸고, 파일이 없으면 사용자 오류.
     public static func classify(
         _ input: String,
         currentDirectory: String,

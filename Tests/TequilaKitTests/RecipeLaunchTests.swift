@@ -49,7 +49,7 @@ struct RecipeLaunchTests {
         #expect(env["VKD3D_CAPS_OVERRIDE"] == "feature_level=12.0")
     }
 
-    /// 값을 직접 넣어 쓰던 지금의 엘든링과 레시피로 켠 엘든링이 같은 환경을 받는다
+    /// 값을 직접 넣어 쓰던 지금의 엘든링과 레시피로 켠 엘든링이 같은 환경을 받음
     @Test func eldenRingEnvironmentIsUnchanged() throws {
         let byRecipe = try Self.makeHome()
         let byHand = try Self.makeHome(env: [
@@ -98,7 +98,7 @@ struct RecipeLaunchTests {
         let (env, launch) = try Self.environment(home)
         #expect(env["VKD3D_CAPS_OVERRIDE"] == nil)
         #expect(launch.warnings.contains { $0.contains("recipe-state.json") })
-        // 깨진 파일을 덮어쓰지 않는다
+        // 깨진 파일을 덮어쓰지 않음
         #expect(throws: (any Error).self) { try RecipeStateStore(paths: home.paths).update { $0.dismissed = [] } }
         #expect(try Data(contentsOf: home.paths.recipeStateFile) == Data("{".utf8))
     }

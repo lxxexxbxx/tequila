@@ -7,11 +7,11 @@ extension GameLauncher: ExpressibleByArgument {}
 struct NWJSCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "nwjs",
-        abstract: "맥용 NW.js 관리. RPG Maker MV/MZ 등 NW.js 게임을 Wine 없이 실행할 때 쓴다",
+        abstract: "맥용 NW.js 관리. RPG Maker MV/MZ 등 NW.js 게임을 Wine 없이 실행할 때 씀",
         discussion: """
-        윈도우판 RPG Maker MV/MZ 게임에 든 32비트 NW.js는 Wine에서 시작하자마자 죽는다.
-        게임 본체(www/, js/)는 HTML5라서 맥용 NW.js로 게임 폴더를 열면 그대로 돌아간다.
-        nw.dll과 package.json이 있는 게임은 import·game add 때 자동으로 NW.js 실행으로 등록된다.
+        윈도우용 RPG Maker MV/MZ 게임에 든 32비트 NW.js는 Wine에서 시작하자마자 죽음
+        게임 본체(www/, js/)는 HTML5라서 맥용 NW.js로 게임 폴더를 열면 그대로 돌아감
+        nw.dll과 package.json이 있는 게임은 import·game add 때 자동으로 NW.js 실행으로 등록됨
         """,
         subcommands: [Install.self, List.self]
     )

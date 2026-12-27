@@ -60,7 +60,7 @@ extension Library {
         }
     }
 
-    /// 휴지통으로 옮긴다. 쓰는 보틀이 있으면 거부된다
+    /// 휴지통으로 옮김. 쓰는 보틀이 있으면 거부됨
     func removeRuntime(_ id: String) {
         do {
             try RuntimeManager(paths: paths, runner: runner).remove(id)
@@ -87,7 +87,7 @@ extension Library {
 
     var steamcmdInstalled: Bool { steam.isInstalled }
 
-    /// 받고(없으면) 자체 업데이트한다. 로그인은 하지 않는다
+    /// 받고(없으면) 자체 업데이트함. 로그인은 하지 않음
     func updateSteamCMD() {
         let steam = steam, paths = paths
         runBottleTask(Self.steamcmdTask, title: steam.isInstalled ? "steamcmd 업데이트" : "steamcmd 설치", keepOnSuccess: true) { r in
@@ -129,7 +129,7 @@ extension Library {
         ArchiveExtractor.availableDestination(for: archive, gamesDirectory: paths.gamesDir)
     }
 
-    /// 압축을 풀고 제목 후보와 실행 파일 후보를 돌려준다
+    /// 압축을 풀고 제목 후보와 실행 파일 후보를 돌려줌
     func extractArchive(_ archive: URL, to destination: URL, encoding: String) async throws -> (title: String, candidates: [ExeFinder.Candidate]) {
         let paths = paths, runner = runner
         return try await Task.detached {
@@ -140,7 +140,7 @@ extension Library {
         }.value
     }
 
-    /// 다른 인코딩으로 다시 풀려고 방금 푼 폴더를 휴지통으로 보낸다
+    /// 다른 인코딩으로 다시 풀려고 방금 푼 폴더를 휴지통으로 보냄
     func trashExtracted(_ destination: URL) {
         do {
             _ = try FileOps.trash(destination)

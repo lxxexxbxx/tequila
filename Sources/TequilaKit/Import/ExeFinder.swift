@@ -1,6 +1,6 @@
 import Foundation
 
-/// 게임 폴더에서 실행할 exe를 고른다. 크래시 핸들러, 설치·재배포 프로그램 등은 뺀다.
+/// 게임 폴더에서 실행할 exe를 고름. 크래시 핸들러, 설치·재배포 프로그램 등은 뺌
 public enum ExeFinder {
     public struct Candidate: Equatable, Sendable {
         /// 게임 폴더 기준 경로 (/ 구분)
@@ -20,7 +20,7 @@ public enum ExeFinder {
     static let penalizedWords = ["config", "setup", "launcher", "setting", "editor", "tool", "updater", "patch", "server", "benchmark"]
     static let maxDepth = 5
 
-    /// 점수가 높은 순. 경로가 얕을수록, Unity(<이름>_Data가 옆에 있음)·RPG Maker/울프(Game.exe)·폴더 이름과 같은 exe일수록 높다.
+    /// 점수가 높은 순. 경로가 얕을수록, Unity(<이름>_Data가 옆에 있음)·RPG Maker/울프(Game.exe)·폴더 이름과 같은 exe일수록 높음
     public static func candidates(in dir: URL, title: String? = nil) -> [Candidate] {
         let fm = FileManager.default
         guard let enumerator = fm.enumerator(at: dir, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey], options: [.skipsHiddenFiles]) else {
@@ -58,7 +58,7 @@ public enum ExeFinder {
         return result.sorted { $0.score != $1.score ? $0.score > $1.score : $0.relativePath < $1.relativePath }
     }
 
-    /// 1, 2위 점수가 가까우면 사람이 골라야 한다.
+    /// 1, 2위 점수가 가까우면 사람이 골라야 함
     public static func isAmbiguous(_ candidates: [Candidate]) -> Bool {
         candidates.count > 1 && candidates[0].score - candidates[1].score < 20
     }

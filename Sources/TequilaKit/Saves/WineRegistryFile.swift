@@ -1,7 +1,7 @@
 import Foundation
 
-/// Wine 레지스트리 파일(user.reg) 텍스트를 키(섹션) 단위로 다룬다.
-/// 값 형식은 건드리지 않고 섹션 텍스트를 그대로 옮기므로 변환 손실이 없다.
+/// Wine 레지스트리 파일(user.reg) 텍스트를 키(섹션) 단위로 다룸
+/// 값 형식은 건드리지 않고 섹션 텍스트를 그대로 옮기므로 변환 손실이 없음
 public struct WineRegistryFile: Sendable, Equatable {
     public struct Section: Sendable, Equatable {
         /// 파일에 적힌 그대로의 키 이름 (예: `Software\\SampleDev\\Game`, 백슬래시가 두 개씩)
@@ -60,7 +60,7 @@ public struct WineRegistryFile: Sendable, Equatable {
 
         let pieces = text.split(separator: "\n", omittingEmptySubsequences: false)
         for (idx, piece) in pieces.enumerated() {
-            // 마지막 조각 뒤에는 줄바꿈이 없다
+            // 마지막 조각 뒤에는 줄바꿈이 없음
             let line = idx == pieces.count - 1 ? piece : Substring(piece + "\n")
             if let header = Self.parseHeader(line) {
                 close()
@@ -93,7 +93,7 @@ public struct WineRegistryFile: Sendable, Equatable {
         sections.first { $0.name == name }
     }
 
-    /// 없거나 더 새로운 섹션만 넣는다 (키 단위로 나중에 쓴 쪽이 이긴다). 바뀐 섹션 이름을 돌려준다.
+    /// 없거나 더 새로운 섹션만 넣음 (키 단위로 나중에 쓴 쪽이 이김). 바뀐 섹션 이름을 돌려줌
     @discardableResult
     public mutating func merge(_ incoming: [Section]) -> [String] {
         var changed: [String] = []
@@ -111,7 +111,7 @@ public struct WineRegistryFile: Sendable, Equatable {
         return changed
     }
 
-    /// 섹션 텍스트가 빈 줄로 끝나게 한다
+    /// 섹션 텍스트가 빈 줄로 끝나게 함
     static func normalized(_ text: String) -> String {
         if text.hasSuffix("\n\n") { return text }
         if text.hasSuffix("\n") { return text + "\n" }
@@ -120,7 +120,7 @@ public struct WineRegistryFile: Sendable, Equatable {
 
     // MARK: - 게임 키 판별
 
-    /// HKCU\Software 아래에서 Wine/Windows가 쓰는 키. 이 밖의 회사 키를 게임 데이터로 본다.
+    /// HKCU\Software 아래에서 Wine/Windows가 쓰는 키. 이 밖의 회사 키를 게임 데이터로 봄
     static let systemVendors: Set<String> = [
         "classes", "microsoft", "wine", "policies", "wow6432node", "clients", "registeredapplications",
     ]

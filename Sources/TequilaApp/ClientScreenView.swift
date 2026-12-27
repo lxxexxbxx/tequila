@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import TequilaKit
 
-/// 클라이언트 창 화면 하나. 캡처한 화면을 그리고, 마우스·휠·키보드·입력기(한글) 입력을 라이브러리 소켓으로 Wine 창에 보낸다
+/// 클라이언트 창 화면 하나. 캡처한 화면을 그리고, 마우스·휠·키보드·입력기(한글) 입력을 라이브러리 소켓으로 Wine 창에 보냄
 struct ClientScreenView: NSViewRepresentable {
     let window: ClientWindow
     /// 누르면 이 창을 앞으로
@@ -33,7 +33,7 @@ final class ClientScreenNSView: NSView, @preconcurrency NSTextInputClient {
         super.init(frame: frame)
         wantsLayer = true
         layer?.contentsGravity = .resize
-        // 메뉴·말풍선 창은 둘레가 투명하다: 검게 깔지 않는다
+        // 메뉴·말풍선 창은 둘레가 투명함: 검게 깔지 않음
         layer?.isOpaque = false
         layer?.backgroundColor = NSColor.clear.cgColor
         layer?.magnificationFilter = .linear
@@ -43,7 +43,7 @@ final class ClientScreenNSView: NSView, @preconcurrency NSTextInputClient {
     required init?(coder: NSCoder) { fatalError() }
 
     func show(_ surface: IOSurfaceRef?) {
-        // 캡처는 같은 IOSurface를 돌려 가며 쓰므로 같은 것이어도 다시 넣는다
+        // 캡처는 같은 IOSurface를 돌려 가며 쓰므로 같은 것이어도 다시 넣음
         if let surface { layer?.contents = surface }
     }
 
@@ -125,7 +125,7 @@ final class ClientScreenNSView: NSView, @preconcurrency NSTextInputClient {
     static let specialKeys: Set<UInt16> = [36, 76, 48, 51, 117, 53, 123, 124, 125, 126, 115, 119, 116, 121,
                                             122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111]
 
-    /// 누르고 떼기. 수정키를 쥔 채였으면 끝에 수정키를 모두 놓는다 (Wine은 이벤트의 수정키 상태를 따라간다)
+    /// 누르고 떼기. 수정키를 쥔 채였으면 끝에 수정키를 모두 놓음 (Wine은 이벤트의 수정키 상태를 따라감)
     private func sendKey(_ code: UInt16, flags: UInt) {
         guard let window = window_ else { return }
         window.send(ClientCapture.key(window: window.id, down: true, keyCode: code, flags: flags))
@@ -139,7 +139,7 @@ final class ClientScreenNSView: NSView, @preconcurrency NSTextInputClient {
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        // ⌘ 단축키는 앱 메뉴보다 클라이언트가 먼저 받는다 (⌘Q·⌘W·⌘H·⌘M·⌘`·⌘,는 맥 것으로 둔다)
+        // ⌘ 단축키는 앱 메뉴보다 클라이언트가 먼저 받음 (⌘Q·⌘W·⌘H·⌘M·⌘`·⌘,는 맥 것으로 둠)
         guard self.window?.firstResponder === self, event.type == .keyDown,
               event.modifierFlags.contains(.command) else { return super.performKeyEquivalent(with: event) }
         let reserved: Set<String> = ["q", "w", "h", "m", "`", ","]
@@ -153,7 +153,7 @@ final class ClientScreenNSView: NSView, @preconcurrency NSTextInputClient {
     override func keyDown(with event: NSEvent) {
         let flags = event.modifierFlags
         if flags.contains(.command) || flags.contains(.control), !hasMarkedText() {
-            // ⌘V는 맥 클립보드의 글자를 그대로 넣는다. 다른 ⌘ 단축키는 윈도우처럼 Ctrl로
+            // ⌘V는 맥 클립보드의 글자를 그대로 넣음. 다른 ⌘ 단축키는 윈도우처럼 Ctrl로
             if flags.contains(.command), event.charactersIgnoringModifiers?.lowercased() == "v",
                let text = NSPasteboard.general.string(forType: .string) {
                 sendText(text)
@@ -168,7 +168,7 @@ final class ClientScreenNSView: NSView, @preconcurrency NSTextInputClient {
             sendKey(event.keyCode, flags: flags.intersection([.shift, .option]).rawValue)
             return
         }
-        // 글자는 입력기를 거친다: 조합이 끝난 글자는 insertText로, 조합 중 Enter·방향키 등은 doCommand로 온다
+        // 글자는 입력기를 거침: 조합이 끝난 글자는 insertText로, 조합 중 Enter·방향키 등은 doCommand로 옴
         inputContext?.handleEvent(event)
     }
 
@@ -218,7 +218,7 @@ final class ClientScreenNSView: NSView, @preconcurrency NSTextInputClient {
 }
 
 /// 바탕화면 위 클라이언트 창 하나: Wine 창 자리 그대로 (바탕화면 왼쪽 위 = 화면 왼쪽 위).
-/// 클라이언트가 스스로 그리는 제목 막대·단추를 그대로 쓴다 (Wine이 맥 제목 막대를 붙인 창이면 그것도 화면에 같이 온다)
+/// 클라이언트가 스스로 그리는 제목 막대·단추를 그대로 씀 (Wine이 맥 제목 막대를 붙인 창이면 그것도 화면에 같이 옴)
 struct ClientWindowView: View {
     let window: ClientWindow
     let activate: () -> Void

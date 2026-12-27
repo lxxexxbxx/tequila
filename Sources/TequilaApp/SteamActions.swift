@@ -8,7 +8,7 @@ struct SteamDownload: Identifiable {
     var id: Int { appid }
     var name: String
     let account: String
-    /// 받은 뒤 등록할 보틀. nil이면 받기만 한다
+    /// 받은 뒤 등록할 보틀. nil이면 받기만 함
     let bottle: String?
     let validate: Bool
     var target: URL?
@@ -17,7 +17,7 @@ struct SteamDownload: Identifiable {
     var progress: SteamProgress?
     var running = true
     var failure: String?
-    /// 비밀번호·Steam Guard가 필요해 멈췄다 (터미널에서 로그인 후 다시 받기)
+    /// 비밀번호·Steam Guard가 필요해 멈췄음 (터미널에서 로그인 후 다시 받기)
     var loginNeeded: String?
     var cancelled = false
     /// 끝났을 때 보여 줄 결과
@@ -34,7 +34,7 @@ struct SteamDownload: Identifiable {
     }
 }
 
-/// 백그라운드 받기에서 메인 스레드로 상태를 보낸다
+/// 백그라운드 받기에서 메인 스레드로 상태를 보냄
 private final class DownloadReporter: Sendable {
     let appid: Int
     let library: Library
@@ -76,7 +76,7 @@ extension Library {
 
     func savedSteamAccount() -> String? { (try? Settings.load(paths))?.steamAccount }
 
-    /// 상점 정보와 받을 폴더를 미리 본다 (네트워크)
+    /// 상점 정보와 받을 폴더를 미리 봄 (네트워크)
     func steamPlan(appid: Int) async -> Result<SteamDownloadPlan, Error> {
         let steam = steam
         return await Task.detached { Result { try steam.plan(appid: appid) } }.value
@@ -137,7 +137,7 @@ extension Library {
         }
     }
 
-    /// steamcmd가 끝난 뒤의 처리 (백그라운드). 상태에 적용할 변경을 돌려준다
+    /// steamcmd가 끝난 뒤의 처리 (백그라운드). 상태에 적용할 변경을 돌려줌
     nonisolated private static func finishSteamDownload(
         steam: SteamCMD, plan: SteamDownloadPlan, outcome: SteamRunResult, bottle: String?
     ) -> @MainActor (inout SteamDownload) -> Void {
@@ -170,9 +170,9 @@ extension Library {
                     message = "받기 완료\(build). \(bottle) 보틀에 등록했습니다: \(game.displayTitle)"
                     gameID = game.id
                 case .noExecutable:
-                    message = "받기 완료\(build). 실행 파일(.exe)을 찾지 못해 등록하지 않았습니다 — 게임 추가로 직접 등록하세요"
+                    message = "받기 완료\(build). 실행 파일(.exe)을 찾지 못해 등록하지 않았습니다. 게임 추가로 직접 등록하세요"
                 case .ambiguous(let candidates):
-                    message = "받기 완료\(build). 실행 파일 후보가 여러 개라 등록하지 않았습니다 — 게임 추가로 직접 고르세요:\n"
+                    message = "받기 완료\(build). 실행 파일 후보가 여러 개라 등록하지 않았습니다. 게임 추가로 직접 고르세요:\n"
                         + candidates.joined(separator: "\n")
                 }
             } catch {
@@ -203,7 +203,7 @@ extension Library {
         downloads[appid] = nil
     }
 
-    /// 터미널을 열어 사용자가 직접 로그인하게 한다 (비밀번호·Steam Guard는 앱을 거치지 않는다)
+    /// 터미널을 열어 사용자가 직접 로그인하게 함 (비밀번호·Steam Guard는 앱을 거치지 않음)
     func openSteamLogin(account: String) {
         let steam = steam, paths = paths
         Task.detached {

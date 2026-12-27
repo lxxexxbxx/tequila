@@ -1,6 +1,6 @@
 import Foundation
 
-/// 보틀에서 지금 돌고 있는 게임. 앱이 켠 것만이 아니라 Steam이나 STOVE에서 켠 것도 본다
+/// 보틀에서 지금 돌고 있는 게임. 앱이 켠 것만이 아니라 Steam이나 STOVE에서 켠 것도 봄
 public struct BottleActivity: Sendable {
     let paths: Paths
     let runner: any ProcessRunner
@@ -10,7 +10,7 @@ public struct BottleActivity: Sendable {
         self.runner = runner
     }
 
-    /// 끄기 전에 켜져 있던 것. 일이 끝난 뒤 다시 켜는 데 쓴다
+    /// 끄기 전에 켜져 있던 것. 일이 끝난 뒤 다시 켜는 데 씀
     public struct Stopped: Equatable, Sendable {
         public var steam = false
         public var clients: [ClientApp] = []
@@ -21,7 +21,7 @@ public struct BottleActivity: Sendable {
         }
     }
 
-    /// 돌고 있는 게임의 실행 파일 이름. Windows 자체, Steam, 클라이언트, WebView2, 충돌 보고 도구는 세지 않는다
+    /// 돌고 있는 게임의 실행 파일 이름. Windows 자체, Steam, 클라이언트, WebView2, 충돌 보고 도구는 세지 않음
     public func games(in bottle: String) throws -> [String] {
         var names: [String] = []
         for exe in try found(in: bottle, Self.gameExe) {
@@ -54,7 +54,7 @@ public struct BottleActivity: Sendable {
               ClientApp.owner(ofCommand: command) == nil else { return nil }
         let exe = String(command[..<end.upperBound]), lower = exe.lowercased()
         if lower.dropFirst(2).hasPrefix(#"\windows\"#) || lower.contains(#"\microsoft\"#) { return nil }
-        // Steam 자신만 뺀다. steamcmd로 받은 게임도 ~/games/steam 아래에 있어 폴더 이름만으로는 모른다
+        // Steam 자신만 뺌. steamcmd로 받은 게임도 ~/games/steam 아래에 있어 폴더 이름만으로는 모름
         let folder = lower.dropFirst(2)
         let steamFolders = [#"\program files (x86)\steam\"#, #"\program files\steam\"#, #"\program files (x86)\common files\steam\"#, #"\program files\common files\steam\"#]
         if steamFolders.contains(where: folder.hasPrefix), !lower.contains(#"\steamapps\"#) { return nil }
@@ -62,13 +62,13 @@ public struct BottleActivity: Sendable {
         return ["crashreport", "crashpad", "crashhandler"].contains { name.contains($0) } ? nil : exe
     }
 
-    /// Wine 프로세스는 자기 보틀의 파일을 열어 둔다. 알아낼 수 없으면 이 보틀의 것일 수 있다고 본다
+    /// Wine 프로세스는 자기 보틀의 파일을 열어 둠. 알아낼 수 없으면 이 보틀의 것일 수 있다고 봄
     private func belongs(_ pid: String, to bottle: String) -> Bool {
         let files = (try? runner.run(ProcessRequest(executable: "/usr/sbin/lsof", arguments: ["-Fn", "-p", pid])))?.stdout ?? ""
         return files.contains(paths.prefixDir(bottle).path + "/") || !files.contains(paths.bottlesDir.path + "/")
     }
 
-    /// 보틀의 프로그램을 모두 끈다. Steam에는 먼저 정상 종료를 부탁한다
+    /// 보틀의 프로그램을 모두 끔. Steam에는 먼저 정상 종료를 부탁함
     @discardableResult
     public func stop(_ bottle: String) throws -> Stopped {
         let steam = SteamClient(bottle: bottle, paths: paths, runner: runner)

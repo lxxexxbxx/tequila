@@ -2,9 +2,9 @@ import Foundation
 
 /// components/kosmickrisp/<버전>/component.json
 ///
-/// KosmicKrisp는 Metal 위에서 도는 Mesa의 Vulkan 드라이버다. Gcenx가 Sikarugir-App/dxvk에 내는 DXVK 2.x 이후는
-/// Vulkan 1.3과 `shaderCullDistance`를 요구해 런타임의 MoltenVK로는 어댑터를 못 찾고(`No adapters found`) 시작하지 못한다.
-/// 런타임에 들어 있는 Vulkan 로더(libvulkan.1.dylib)에 `VK_DRIVER_FILES`로 이 드라이버의 ICD를 알려 보틀마다 바꿔 쓴다
+/// KosmicKrisp는 Metal 위에서 도는 Mesa의 Vulkan 드라이버임. Gcenx가 Sikarugir-App/dxvk에 내는 DXVK 2.x 이후는
+/// Vulkan 1.3과 `shaderCullDistance`를 요구해 런타임의 MoltenVK로는 어댑터를 못 찾고(`No adapters found`) 시작하지 못함
+/// 런타임에 들어 있는 Vulkan 로더(libvulkan.1.dylib)에 `VK_DRIVER_FILES`로 이 드라이버의 ICD를 알려 보틀마다 바꿔 씀
 public struct KosmicKrispComponent: Codable, Equatable, Sendable {
     /// 릴리스 태그 (예: 20261128_1)
     public var version: String
@@ -20,7 +20,7 @@ public struct KosmicKrispComponent: Codable, Equatable, Sendable {
 public final class KosmicKrispManager: Sendable {
     public static let owner = "Sikarugir-App"
     public static let repo = "mesa-kosmickrisp"
-    /// Wine이 x86_64(Rosetta)로 돌므로 x86_64판을 쓴다
+    /// Wine이 x86_64(Rosetta)로 돌므로 x86_64 버전을 씀
     public static let assetName = "kosmickrisp-x86_64.zip"
 
     let paths: Paths
@@ -33,7 +33,7 @@ public final class KosmicKrispManager: Sendable {
         self.github = github
     }
 
-    /// 설치된 것 중 가장 새 버전 (받지 않는다)
+    /// 설치된 것 중 가장 새 버전 (받지 않음)
     public static func newestInstalled(paths: Paths) -> String? {
         guard let entries = try? FileManager.default.contentsOfDirectory(atPath: paths.kosmicKrispRoot.path) else { return nil }
         return entries.filter { FileOps.exists(paths.kosmicKrispICD($0)) }
@@ -49,7 +49,7 @@ public final class KosmicKrispManager: Sendable {
             .sorted { VersionOrder.compare($0.version, $1.version) > 0 }
     }
 
-    /// 설치된 최신을 쓰고, 없으면 검증한 판(`Pinned.kosmicKrisp`), 그것이 GitHub에 없으면 최신 릴리스를 받는다
+    /// 설치된 최신을 쓰고, 없으면 검증한 버전(`Pinned.kosmicKrisp`), 그것이 GitHub에 없으면 최신 릴리스를 받음
     public func ensure(events: @escaping @Sendable (RendererEvent) -> Void) throws -> KosmicKrispComponent {
         if let newest = installed().first {
             events(.usingKosmicKrisp(newest, downloaded: false))
@@ -90,7 +90,7 @@ public final class KosmicKrispManager: Sendable {
         guard FileOps.exists(staging.appendingPathComponent(KosmicKrispComponent.icdFileName)), FileOps.exists(library) else {
             throw TequilaError.environment("KosmicKrisp 압축 안에 \(KosmicKrispComponent.icdFileName)·\(KosmicKrispComponent.libraryName)이 없습니다")
         }
-        // 배포본은 서명이 없다. 다른 dylib처럼 ad-hoc 서명해 둔다
+        // 배포본은 서명이 없음. 다른 dylib처럼 ad-hoc 서명해 둠
         let sign = try runner.run(ProcessRequest(executable: "/usr/bin/codesign", arguments: ["-s", "-", "-f", library.path]))
         guard sign.exitCode == 0 else {
             throw TequilaError.environment("KosmicKrisp 서명(ad-hoc)에 실패했습니다: \(sign.stderr)")
@@ -106,9 +106,9 @@ public final class KosmicKrispManager: Sendable {
         return component
     }
 
-    /// 받을 릴리스: x86_64판이 있는 정식 릴리스 중 가장 늦게 낸 것. 목록 API는 발행 순이 아니다
-    /// (같은 날짜의 수정판 `20261128_1`이 `20261128`보다 뒤에 나온다)
-    /// 검증한 판이 있으면 그것, 없으면 최신
+    /// 받을 릴리스: x86_64 버전이 있는 정식 릴리스 중 가장 늦게 낸 것. 목록 API는 발행 순이 아님
+    /// (같은 날짜의 수정 버전 `20261128_1`이 `20261128`보다 뒤에 나옴)
+    /// 검증한 버전이 있으면 그것, 없으면 최신
     static func pick(_ releases: [GitHubRelease]) -> GitHubRelease? {
         releases.first { $0.tagName == Pinned.kosmicKrisp && $0.assets.contains { $0.name == assetName } } ?? latest(releases)
     }
@@ -122,7 +122,7 @@ public final class KosmicKrispManager: Sendable {
             }
     }
 
-    /// 런타임 번들 안의 Vulkan 로더. 이것이 `VK_DRIVER_FILES`를 읽어 드라이버를 고른다
+    /// 런타임 번들 안의 Vulkan 로더. 이것이 `VK_DRIVER_FILES`를 읽어 드라이버를 고름
     public static func vulkanLoader(in bundle: URL) -> URL? {
         let loader = bundle.appendingPathComponent("Contents/Resources/wine/lib/libvulkan.1.dylib")
         return FileOps.exists(loader) ? loader : nil
@@ -130,6 +130,6 @@ public final class KosmicKrispManager: Sendable {
 }
 
 extension DXVKComponent {
-    /// Sikarugir-App/dxvk의 2.x 이후는 KosmicKrisp가 있어야 한다 (MoltenVK에서는 어댑터를 못 찾는다)
+    /// Sikarugir-App/dxvk의 2.x 이후는 KosmicKrisp가 있어야 함 (MoltenVK에서는 어댑터를 못 찾음)
     public var needsKosmicKrisp: Bool { VersionOrder.compare(version, "2") >= 0 }
 }

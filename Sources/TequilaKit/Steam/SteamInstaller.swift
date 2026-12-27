@@ -1,8 +1,8 @@
 import Foundation
 
-/// 보틀에 윈도우용 Steam 클라이언트를 설치한다 (Valve 공식 설치 프로그램 SteamSetup.exe를 조용히 실행).
+/// 보틀에 윈도우용 Steam 클라이언트를 설치함 (Valve 공식 설치 프로그램 SteamSetup.exe를 조용히 실행).
 ///
-/// 설치 프로그램(약 2 MB)은 캐시에 받아 두고 다시 쓴다. Steam 본체는 처음 켤 때 Steam이 스스로 받는다 (수백 MB)
+/// 설치 프로그램(약 2 MB)은 캐시에 받아 두고 다시 씀. Steam 본체는 처음 켤 때 Steam이 스스로 받음 (수백 MB)
 public struct SteamInstaller: Sendable {
     public static let setupURL = URL(string: "https://cdn.cloudflare.steamstatic.com/client/installer/SteamSetup.exe")!
     public static let setupName = "SteamSetup.exe"
@@ -17,10 +17,10 @@ public struct SteamInstaller: Sendable {
         self.runner = runner
     }
 
-    /// 설치 프로그램 실행 인자. NSIS 설치 프로그램이라 `/S`면 묻지 않고 기본 위치(C:\Program Files (x86)\Steam)에 설치한다
+    /// 설치 프로그램 실행 인자. NSIS 설치 프로그램이라 `/S`면 묻지 않고 기본 위치(C:\Program Files (x86)\Steam)에 설치함
     static let setupArguments = ["/S"]
 
-    /// 설치하고 steam.exe가 생겼는지 확인한다. 이미 있으면 아무것도 하지 않는다. 새로 설치했으면 true
+    /// 설치하고 steam.exe가 생겼는지 확인함. 이미 있으면 아무것도 하지 않음. 새로 설치했으면 true
     @discardableResult
     public func install(
         bottle name: String,
@@ -44,7 +44,7 @@ public struct SteamInstaller: Sendable {
             executable: resolved.wine.path, arguments: [setup.path] + Self.setupArguments,
             environment: resolved.environment.variables, currentDirectory: paths.downloadsDir.path
         ))
-        // 설치 프로그램이 끝나도 파일이 늦게 보일 수 있어 잠깐 기다린다
+        // 설치 프로그램이 끝나도 파일이 늦게 보일 수 있어 잠깐 기다림
         let deadline = Date().addingTimeInterval(settleTime)
         while !client.isInstalled, Date() < deadline { Thread.sleep(forTimeInterval: 0.5) }
         guard client.isInstalled else {

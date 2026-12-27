@@ -12,9 +12,9 @@ struct ImportCommand: ParsableCommand {
         맥에서:
           tequila import /Volumes/<드라이브>/tequila-transfer --bottle jp
 
-        게임 폴더는 ~/games/<이름>으로, 세이브는 ~/games/saves/<보틀>/ 아래 원래 위치(AppData/... 등)로 복사한다.
-        이미 있는 파일은 덮어쓰지 않는다. --update를 주면 윈도우 쪽이 더 새로운 파일만 바꾸고 기존 파일은 휴지통으로 보낸다.
-        여러 번 실행해도 안전하다.
+        게임 폴더는 ~/games/<이름>으로, 세이브는 ~/games/saves/<보틀>/ 아래 원래 위치(AppData/... 등)로 복사함
+        이미 있는 파일은 덮어쓰지 않음. --update를 주면 윈도우 쪽이 더 새로운 파일만 바꾸고 기존 파일은 휴지통으로 보냄
+        여러 번 실행해도 안전함
         """
     )
 
@@ -24,13 +24,13 @@ struct ImportCommand: ParsableCommand {
     @Option(help: "게임을 넣을 보틀. 보틀이 하나뿐이면 생략 가능")
     var bottle: String?
 
-    @Flag(help: "이미 있는 파일 중 윈도우 쪽이 더 새로운 것은 바꾼다 (기존 파일은 휴지통으로)")
+    @Flag(help: "이미 있는 파일 중 윈도우 쪽이 더 새로운 것은 바꿈 (기존 파일은 휴지통으로)")
     var update = false
 
     @Flag(help: "복사하지 않고 무엇을 어디로 옮길지만 출력")
     var dryRun = false
 
-    @Flag(name: .shortAndLong, help: "실행 파일을 묻지 않고 가장 그럴듯한 것으로 고른다")
+    @Flag(name: .shortAndLong, help: "실행 파일을 묻지 않고 가장 그럴듯한 것으로 고름")
     var yes = false
 
     func run() throws {
@@ -60,11 +60,11 @@ struct ImportCommand: ParsableCommand {
                     Console.print("  게임 폴더: \(short(dest)) (\(nested ? "찾음" : "이미 있음"))")
                     printCandidates(ExeFinder.candidates(in: dest, title: game.title))
                 } else {
-                    Console.print(Console.paint("  게임 폴더: 못 찾음 — \(short(dest)) 또는 ~/games/<아무 폴더>/\(game.name)에 두면 등록됩니다", .yellow))
+                    Console.print(Console.paint("  게임 폴더: 못 찾음, \(short(dest)) 또는 ~/games/<아무 폴더>/\(game.name)에 두면 등록됩니다", .yellow))
                 }
                 for save in game.saves {
                     let found = LenientPath.resolve(packageURL, save.package) != nil
-                    let line = "  세이브 → \(short(savesDir.appendingPathComponent(save.profilePath)))\(save.reason.map { "  — \($0)" } ?? "")"
+                    let line = "  세이브 → \(short(savesDir.appendingPathComponent(save.profilePath)))\(save.reason.map { ": \($0)" } ?? "")"
                     Console.print(found ? line : Console.paint(line + " (전송 폴더에 없음)", .yellow))
                 }
                 for save in game.gameSaves {
@@ -126,7 +126,7 @@ struct ImportCommand: ParsableCommand {
         let store = BottleStore(paths: ctx.paths)
         if let bottle {
             guard store.exists(bottle) else {
-                throw TequilaError.user("보틀 없음: \(bottle) — 먼저 만드세요: tequila create \(bottle) --jp")
+                throw TequilaError.user("보틀 없음: \(bottle), 먼저 만드세요: tequila create \(bottle) --jp")
             }
             return bottle
         }
@@ -141,7 +141,7 @@ struct ImportCommand: ParsableCommand {
             Console.print("  실행 파일: 찾지 못함")
             return
         }
-        Console.print("  실행 파일: \(first.relativePath)\(ExeFinder.isAmbiguous(candidates) ? " (후보 여럿 — 가져올 때 묻습니다)" : "")")
+        Console.print("  실행 파일: \(first.relativePath)\(ExeFinder.isAmbiguous(candidates) ? " (후보 여럿, 가져올 때 묻습니다)" : "")")
         for other in candidates.dropFirst().prefix(3) { Console.print(Console.paint("    후보: \(other.relativePath)", .dim)) }
     }
 

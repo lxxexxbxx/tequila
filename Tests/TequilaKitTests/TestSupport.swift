@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import TequilaKit
 
-/// 임시 디렉터리를 TEQUILA_HOME으로 쓴다. 실제 데이터 디렉터리를 건드리지 않는다.
+/// 임시 디렉터리를 TEQUILA_HOME으로 씀. 실제 데이터 디렉터리를 건드리지 않음
 final class TempHome {
     let url: URL
     let paths: Paths
@@ -11,7 +11,7 @@ final class TempHome {
         url = FileManager.default.temporaryDirectory
             .appendingPathComponent("tequila-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        // 게임 폴더와 홈도 임시 디렉터리 안으로 — 실제 ~/games를 건드리지 않는다
+        // 게임 폴더와 홈도 임시 디렉터리 안으로: 실제 ~/games를 건드리지 않음
         paths = Paths(home: url, gamesDir: url.appendingPathComponent("user/games"), userHome: url.appendingPathComponent("user"))
     }
 
@@ -36,7 +36,7 @@ enum Fixtures {
 final class FakeProcessRunner: ProcessRunner, @unchecked Sendable {
     private let lock = NSLock()
     private(set) var requests: [ProcessRequest] = []
-    /// 요청을 보고 결과를 정한다. nil이면 성공(0).
+    /// 요청을 보고 결과를 정함. nil이면 성공(0).
     var responder: (ProcessRequest) -> ProcessResult? = { _ in nil }
 
     func run(_ request: ProcessRequest) throws -> ProcessResult {

@@ -204,7 +204,7 @@ struct RuntimeStoreTests {
         try makeExecutable(w64.appendingPathComponent("Contents/Resources/wine/bin/wineserver"))
         #expect(WineBinaryLocator.locate(in: w64)?.wine.lastPathComponent == "wine64")
 
-        // 다른 구조 — 재귀 탐색
+        // 다른 구조: 재귀 탐색
         let odd = home.url.appendingPathComponent("C.app")
         try makeExecutable(odd.appendingPathComponent("Contents/SharedSupport/bin/wine"))
         try makeExecutable(odd.appendingPathComponent("Contents/SharedSupport/bin/wineserver"))

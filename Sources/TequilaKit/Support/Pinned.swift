@@ -1,9 +1,9 @@
 import Foundation
 
-/// 이 tequila로 검증한 판.
+/// 이 tequila로 검증한 버전.
 ///
-/// 버전을 고르지 않으면 GitHub 최신 대신 이 판을 받는다. 그래서 새 기기마다 다른 판이 깔리지 않는다.
-/// 받은 파일은 GitHub API의 digest가 없어도 아래 sha256과 대조한다. 값은 Mac mini M2(macOS 26.2)에서
+/// 버전을 고르지 않으면 GitHub 최신 대신 이 버전을 받음. 그래서 새 기기마다 다른 버전이 깔리지 않음
+/// 받은 파일은 GitHub API의 digest가 없어도 아래 sha256과 대조함. 값은 Mac mini M2(macOS 26.2)에서
 /// 설치하고 게임으로 확인한 파일의 것 (2026-12-09).
 public enum Pinned {
     /// Gcenx/macOS_Wine_builds wine-staging
@@ -35,11 +35,11 @@ public enum Pinned {
             "d377683937340f914823dbb2e1252b329cbf834ff58907d0293db8cebf0e392e",
     ]
 
-    /// 대조할 sha256: GitHub가 준 digest, 없으면 검증한 판의 값
+    /// 대조할 sha256: GitHub가 준 digest, 없으면 검증한 버전의 값
     public static func expectedSHA256(for asset: GitHubAsset) -> String? {
         asset.sha256 ?? checksums[asset.browserDownloadURL]
     }
 
-    /// 사용자가 `latest`를 주면 버전을 고정하지 않고 최신을 받는다
+    /// 사용자가 `latest`를 주면 버전을 고정하지 않고 최신을 받음
     public static let latestKeyword = "latest"
 }

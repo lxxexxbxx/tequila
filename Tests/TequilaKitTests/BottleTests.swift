@@ -77,7 +77,7 @@ struct EnvironmentBuilderTests {
         #expect(result.variables["WINEDLLOVERRIDES"] == "d3d11=n,b;mscoree=")
         #expect(result.warnings.isEmpty)
 
-        // --env가 같은 DLL은 덮어쓰고 나머지 설정은 남긴다
+        // --env가 같은 DLL은 덮어쓰고 나머지 설정은 남김
         let cli = EnvironmentBuilder.build(EnvironmentLayers(
             inherited: [:], prefix: "/p",
             rendererDllOverrides: ["d3d11": "n,b", "dxgi": "n,b"],
@@ -420,7 +420,7 @@ struct WineLauncherTests {
     @Test func missingPrefixIsEnvironmentError() throws {
         let home = try Self.makeHome()
         try FileManager.default.removeItem(at: home.paths.prefixDir("jp"))
-        #expect(throws: TequilaError.environment("보틀 jp에 prefix가 없습니다 — `tequila reset jp`으로 다시 만드세요")) {
+        #expect(throws: TequilaError.environment("보틀 jp에 prefix가 없습니다. `tequila reset jp`으로 다시 만드세요")) {
             try WineLauncher(paths: home.paths, runner: FakeProcessRunner()).prepare(LaunchOptions(bottle: "jp", command: .tool(.winecfg)))
         }
     }
@@ -441,7 +441,7 @@ struct WineLauncherTests {
     @Test func createRunsWinebootThenWineserverWait() throws {
         let home = try Self.makeHome()
         let fake = FakeProcessRunner()
-        // wineboot가 prefix를 만든 것처럼 흉내 낸다
+        // wineboot가 prefix를 만든 것처럼 흉내 냄
         let paths = home.paths
         fake.responder = { req in
             if req.arguments == ["wineboot", "--init"] {

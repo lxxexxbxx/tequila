@@ -2,9 +2,9 @@ import Foundation
 import SwiftUI
 import TequilaKit
 
-/// Steam 창 보기 (`SteamViewer`): 보틀 안 Steam을 원격 디버깅을 켠 채로 켜고 다시 켠다
+/// Steam 창 보기 (`SteamViewer`): 보틀 안 Steam을 원격 디버깅을 켠 채로 켜고 다시 켬
 extension Library {
-    /// Windows 화면에서 이 보틀의 Steam을 보인다: Tequila 창은 작업 표시줄로 내린다.
+    /// Windows 화면에서 이 보틀의 Steam을 보임: Tequila 창은 작업 표시줄로 내림
     /// `bottle`이 nil이면 지금 보는 보틀(없으면 Steam이 있는 첫 보틀)
     func openSteamViewer(_ bottle: String?) {
         steamViewerBottle = bottle ?? steamViewerBottle ?? steamBottles.first
@@ -23,10 +23,10 @@ extension Library {
         SteamViewer.isEnabled(steamProfile(bottle), steamDirectory: steamClient(bottle).directory)
     }
 
-    /// 등록된 Steam 프로필에 창 보기 인자를 넣거나 뺀다. 다음에 Steam을 켤 때부터 적용
+    /// 등록된 Steam 프로필에 창 보기 인자를 넣거나 뺌. 다음에 Steam을 켤 때부터 적용
     func setSteamViewer(_ bottle: String, enabled: Bool) {
         updateSteamProfile(bottle) { profile in
-            // Steam 폴더의 플래그 파일이 남아 있으면 인자를 빼도 포트가 열린다
+            // Steam 폴더의 플래그 파일이 남아 있으면 인자를 빼도 포트가 열림
             if !enabled { try SteamViewer.removeFlagFile(in: steamClient(bottle).directory) }
             return SteamViewer.setEnabled(enabled, on: profile)
         }
@@ -39,7 +39,7 @@ extension Library {
         updateSteamProfile(bottle) { $0.settingArgument(SteamClient.silentArgument, enabled) }
     }
 
-    /// 등록된 Steam 프로필을 고친다. 등록된 프로필이 없으면 기본 프로필을 고쳐 새로 등록한다
+    /// 등록된 Steam 프로필을 고침. 등록된 프로필이 없으면 기본 프로필을 고쳐 새로 등록함
     private func updateSteamProfile(_ bottle: String, _ change: (GameProfile) throws -> GameProfile) {
         do {
             let store = GameStore(paths: paths)
@@ -59,7 +59,7 @@ extension Library {
         }
     }
 
-    /// 켜져 있는 Steam의 메인 창을 연다 (`steam://open/main`)
+    /// 켜져 있는 Steam의 메인 창 열기 (`steam://open/main`)
     func openSteamMainWindow(_ bottle: String) {
         do {
             _ = try GameLaunch.start(steamClient(bottle).openMainProfile(among: games), paths: paths, runner: runner, options: .init(detach: true))
@@ -71,7 +71,7 @@ extension Library {
     /// Steam을 설치할 보틀: 이미 Steam이 있는 보틀, 없으면 `steam`
     var steamInstallBottle: String { steamBottles.first ?? "steam" }
 
-    /// `steam` 보틀(없으면 DXVK로 새로 만든다)에 윈도우 Steam을 설치하고, 창 보기를 켠 채로 켠다
+    /// `steam` 보틀(없으면 DXVK로 새로 만듦)에 윈도우 Steam을 설치하고, 창 보기를 켠 채로 켬
     func installSteam() {
         guard !runtimes.isEmpty else {
             errorMessage = "Wine 런타임이 없습니다. 처음 설정을 먼저 하세요"
@@ -99,7 +99,7 @@ extension Library {
         })
     }
 
-    /// 켜져 있는 Steam에 `steam://` 주소를 넘긴다 (꺼져 있으면 그 주소로 켜진다)
+    /// 켜져 있는 Steam에 `steam://` 주소를 넘김 (꺼져 있으면 그 주소로 켜짐)
     func openSteamURL(_ bottle: String, _ url: String) {
         do {
             _ = try GameLaunch.start(steamClient(bottle).openURLProfile(url, among: games), paths: paths, runner: runner, options: .init(detach: true))
@@ -108,7 +108,7 @@ extension Library {
         }
     }
 
-    /// 켜져 있는 Steam에 정상 종료(`steam.exe -shutdown`)를 요청한다
+    /// 켜져 있는 Steam에 정상 종료(`steam.exe -shutdown`)를 요청함
     func stopSteam(_ bottle: String) {
         do {
             _ = try GameLaunch.start(steamClient(bottle).shutdownProfile(among: games), paths: paths, runner: runner, options: .init(detach: true))
@@ -117,7 +117,7 @@ extension Library {
         }
     }
 
-    /// 이 보틀에서 Steam 말고 돌고 있는 게임이 있나 (Steam을 다시 켜면 게임이 Steam과 끊긴다)
+    /// 이 보틀에서 Steam 말고 돌고 있는 게임이 있나 (Steam을 다시 켜면 게임이 Steam과 끊김)
     func isSteamGameRunning(_ bottle: String) -> Bool {
         running.keys.contains { id in
             guard let game = game(id), game.bottle == bottle else { return false }
@@ -125,20 +125,20 @@ extension Library {
         }
     }
 
-    /// 보틀마다 설치된 클라이언트 (STOVE 등). 바탕화면 아이콘이 된다
+    /// 보틀마다 설치된 클라이언트 (STOVE 등). 바탕화면 아이콘이 됨
     var installedClients: [InstalledClient] {
         bottles.flatMap { bottle in
             ClientApp.known.filter { $0.isInstalled(in: bottle.name, paths: paths) }.map { InstalledClient(client: $0, bottle: bottle.name) }
         }
         .map { entry in
             var entry = entry
-            // 같은 클라이언트가 여러 보틀에 있으면 보틀 이름을 붙인다
+            // 같은 클라이언트가 여러 보틀에 있으면 보틀 이름을 붙임
             if bottles.filter({ entry.client.isInstalled(in: $0.name, paths: paths) }).count > 1 { entry.showBottle = true }
             return entry
         }
     }
 
-    /// 클라이언트를 Windows 화면 안에 보이게 켠다. 이미 켜져 있으면 클라이언트가 스스로 창을 다시 띄운다
+    /// 클라이언트를 Windows 화면 안에 보이게 켬. 이미 켜져 있으면 클라이언트가 스스로 창을 다시 띄움
     func openClient(_ client: ClientApp, bottle: String) {
         let env = ClientCapture.environment(for: client, paths: paths)
         do {
@@ -149,7 +149,7 @@ extension Library {
         }
     }
 
-    /// Steam 프로필로 Steam을 켠다 (등록된 프로필이면 실행 중으로 보인다)
+    /// Steam 프로필로 Steam을 켬 (등록된 프로필이면 실행 중으로 보임)
     func startSteam(_ bottle: String) {
         let profile = steamProfile(bottle)
         do {
@@ -160,7 +160,7 @@ extension Library {
         }
     }
 
-    /// 켜져 있는 Steam에 정상 종료(`steam.exe -shutdown`)를 요청하고, 꺼지면 지금 프로필로 다시 켠다
+    /// 켜져 있는 Steam에 정상 종료(`steam.exe -shutdown`)를 요청하고, 꺼지면 지금 프로필로 다시 켬
     func restartSteam(_ bottle: String) {
         guard !steamRestarting.contains(bottle) else { return }
         let client = steamClient(bottle)

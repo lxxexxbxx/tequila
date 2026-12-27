@@ -4,7 +4,7 @@ import Foundation
 public enum GameLauncher: String, Codable, Sendable, CaseIterable {
     /// 보틀의 Wine으로 exe 실행
     case wine
-    /// 맥용 NW.js로 게임 폴더(package.json) 실행. Wine을 거치지 않는다 (RPG Maker MV/MZ 등)
+    /// 맥용 NW.js로 게임 폴더(package.json) 실행. Wine을 거치지 않음 (RPG Maker MV/MZ 등)
     case nwjs
 }
 

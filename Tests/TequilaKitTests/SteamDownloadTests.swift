@@ -52,7 +52,7 @@ struct SteamDownloadTests {
         #expect(update.target.lastPathComponent == "old-name")
         #expect(update.isUpdate)
 
-        // steamcmd가 소문자로 바꾼 폴더는 제목 대소문자로 받는다
+        // steamcmd가 소문자로 바꾼 폴더는 제목 대소문자로 받음
         try FileManager.default.moveItem(at: old.deletingLastPathComponent(), to: steam.libraryDir.appendingPathComponent("some game"))
         let lower = try steam.plan(appid: 77)
         #expect(lower.target.lastPathComponent == "Some Game")
@@ -117,7 +117,7 @@ struct SteamDownloadTests {
 
     @Test func runLoggedStopsAtPasswordPrompt() throws {
         let home = try TempHome()
-        // 줄바꿈 없는 프롬프트를 내고 입력을 기다리는 척한다
+        // 줄바꿈 없는 프롬프트를 내고 입력을 기다리는 척함
         try installFakeSteamCMD(home, body: "printf 'password: '\nsleep 30")
         let started = Date()
         let result = try steam(home, runner: LiveProcessRunner(scratchDirectory: home.paths.tmpDir))

@@ -1,9 +1,9 @@
 import Foundation
 
-/// 게임 프로필 하나를 실행한 상태. CLI(`tequila play`)와 GUI가 함께 쓴다.
+/// 게임 프로필 하나를 실행한 상태. CLI(`tequila play`)와 GUI가 함께 씀
 ///
-/// `start`가 실행 방식(Wine / 맥용 NW.js)에 맞게 시작하고 마지막 실행 시각을 갱신한다.
-/// 끝나면 `finish(exitCode:)`로 로그를 마무리하고 (Wine이면) 레지스트리 세이브를 내보낸다.
+/// `start`가 실행 방식(Wine / 맥용 NW.js)에 맞게 시작하고 마지막 실행 시각을 갱신함
+/// 끝나면 `finish(exitCode:)`로 로그를 마무리하고 (Wine이면) 레지스트리 세이브를 내보냄
 public final class GameLaunch: Sendable {
     public let game: GameProfile
     public let handle: any ProcessHandle
@@ -33,11 +33,11 @@ public final class GameLaunch: Sendable {
     public struct Options: Sendable {
         public var extraEnv: [String: String]
         public var debug: Bool
-        /// 시작한 쪽(터미널, 앱)이 끝나도 게임이 계속 돌게 새 세션으로 띄운다
+        /// 시작한 쪽(터미널, 앱)이 끝나도 게임이 계속 돌게 새 세션으로 띄움
         public var detach: Bool
-        /// 로그를 터미널에도 보여 준다 (CLI 전용)
+        /// 로그를 터미널에도 보여 줌 (CLI 전용)
         public var verbose: Bool
-        /// 게임의 레시피 값을 합친다. false면 이번 실행만 빼고 켠다
+        /// 게임의 레시피 값을 합침. false면 이번 실행만 빼고 켬
         public var useRecipe: Bool
 
         public init(extraEnv: [String: String] = [:], debug: Bool = false, detach: Bool = false, verbose: Bool = false, useRecipe: Bool = true) {
@@ -49,7 +49,7 @@ public final class GameLaunch: Sendable {
         }
     }
 
-    /// 게임을 시작하고 games.json의 마지막 실행 시각을 갱신한다
+    /// 게임을 시작하고 games.json의 마지막 실행 시각을 갱신함
     public static func start(_ game: GameProfile, paths: Paths, runner: any ProcessRunner, options: Options = .init()) throws -> GameLaunch {
         let launch: GameLaunch
         switch game.launcher {
@@ -65,14 +65,14 @@ public final class GameLaunch: Sendable {
         var warnings: [String] = []
         var recipe: RecipeLayer?
         if options.useRecipe {
-            // 상태 파일이 깨졌다고 레시피와 상관없는 게임까지 막지 않는다
+            // 상태 파일이 깨졌다고 레시피와 상관없는 게임까지 막지 않음
             if (try? RecipeStateStore(paths: paths).load()) == nil {
                 warnings.append("\(paths.recipeStateFile.lastPathComponent)을 읽지 못해 레시피 없이 켭니다: \(paths.recipeStateFile.path)")
             } else {
                 recipe = try RecipeLayer.active(for: game, paths: paths)
             }
         }
-        // Windows 화면에 보이는 Steam은 Dock 아이콘 없이 (SteamNoDock). 직접 넣은 값이 있으면 그대로 둔다
+        // Windows 화면에 보이는 Steam은 Dock 아이콘 없이 (SteamNoDock). 직접 넣은 값이 있으면 그대로 둠
         let extraEnv = SteamNoDock.environment(for: game, paths: paths).merging(options.extraEnv) { _, mine in mine }
         let prepared = try launcher.prepare(LaunchOptions(
             bottle: game.bottle, command: .executable(game.exe), arguments: SteamViewer.launchArguments(for: game),
@@ -92,7 +92,7 @@ public final class GameLaunch: Sendable {
         }
         let exe = HomePath.expand(game.exe, home: paths.userHome.path)
         guard let appDir = NWJSApp.appDirectory(forExe: exe) else {
-            throw TequilaError.user("NW.js 게임 폴더가 아닙니다 (exe 옆에 nw.dll, package.json 필요): \(game.exe) — Wine으로 실행하려면 tequila game launcher \(game.id) wine")
+            throw TequilaError.user("NW.js 게임 폴더가 아닙니다 (exe 옆에 nw.dll, package.json 필요): \(game.exe), Wine으로 실행하려면 tequila game launcher \(game.id) wine")
         }
         let work = paths.nwjsGameDir(game.id)
         let runDir = try NWJSApp.runDirectory(appDir: appDir, id: game.id, workDir: work)
@@ -117,8 +117,8 @@ public final class GameLaunch: Sendable {
         )
     }
 
-    /// 게임이 끝난 뒤: 로그에 종료 코드를 적고, Wine이면 레지스트리 세이브를 세이브 폴더로 내보낸다.
-    /// 사람에게 알릴 문장들을 돌려준다
+    /// 게임이 끝난 뒤: 로그에 종료 코드를 적고, Wine이면 레지스트리 세이브를 세이브 폴더로 내보냄
+    /// 사람에게 알릴 문장들을 돌려줌
     @discardableResult
     public func finish(exitCode: Int32) -> [String] {
         guard let wine else {
@@ -126,7 +126,7 @@ public final class GameLaunch: Sendable {
             return []
         }
         wine.launcher.finish(wine.prepared, exitCode: exitCode)
-        // wineserver가 끝나면서 user.reg를 쓰므로 잠깐(최대 10초) 기다린다
+        // wineserver가 끝나면서 user.reg를 쓰므로 잠깐(최대 10초) 기다림
         let bottles = BottleManager(paths: paths, runner: runner)
         if let config = try? bottles.store.load(game.bottle) {
             _ = try? bottles.waitForServer(config, timeout: 10)

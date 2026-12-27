@@ -4,7 +4,7 @@ import Testing
 
 @Suite("DXVK 2.x 이후와 KosmicKrisp")
 struct KosmicKrispTests {
-    /// RendererManagerTests의 홈에 DXVK 3.2, (선택) Vulkan 로더, 받아 둔 KosmicKrisp를 더한다
+    /// RendererManagerTests의 홈에 DXVK 3.2, (선택) Vulkan 로더, 받아 둔 KosmicKrisp를 더함
     static func makeHome(loader: Bool = true, driver: Bool = true) throws -> TempHome {
         let home = try RendererManagerTests.makeHome()
         let fm = FileManager.default
@@ -57,7 +57,7 @@ struct KosmicKrispTests {
 
         let resolved = try BottleManager(paths: home.paths, runner: FakeProcessRunner()).resolve(config, inherited: [:])
         #expect(resolved.environment.variables["VK_DRIVER_FILES"] == home.paths.kosmicKrispICD("20261128_1").path)
-        // MoltenVK를 안 쓰니 MoltenVK 설정도 넣지 않는다
+        // MoltenVK를 안 쓰니 MoltenVK 설정도 넣지 않음
         #expect(resolved.environment.variables["MVK_CONFIG_LOG_LEVEL"] == nil)
         #expect(resolved.environment.variables["WINEDLLOVERRIDES"]?.contains("dxgi=n,b") == true)
     }
@@ -97,7 +97,7 @@ struct KosmicKrispTests {
         }
     }
 
-    /// 받아 둔 3.2-gplasync 컴포넌트를 더한다
+    /// 받아 둔 3.2-gplasync 컴포넌트를 더함
     static func addGPLAsync(_ home: TempHome) throws {
         let comp = home.paths.dxvkDir("3.2-gplasync")
         for arch in ["x64", "x32"] {
@@ -123,7 +123,7 @@ struct KosmicKrispTests {
         let env = RendererOverrides.environment(for: config, paths: home.paths)
         #expect(env == ["DXVK_ASYNC": "1", "VK_DRIVER_FILES": home.paths.kosmicKrispICD("20261128_1").path])
 
-        // 기본판으로 돌아가면 DXVK_ASYNC를 끈다
+        // 기본 버전으로 돌아가면 DXVK_ASYNC를 끔
         let plain = try manager.switchRenderer(bottle: "jp", to: .dxvk, dxvkVersion: "3.2")
         #expect(RendererOverrides.environment(for: plain, paths: home.paths)["DXVK_ASYNC"] == nil)
         #expect(try Self.readPrefix(home, "drive_c/windows/system32/dxgi.dll") == "dxvk32-x64-dxgi.dll")
@@ -149,7 +149,7 @@ struct KosmicKrispTests {
             KosmicKrispComponent(version: "20270101_1", assetURL: "", sha256: "", installedAt: Date()),
             to: broken.appendingPathComponent("component.json")
         )
-        // ICD가 없는 새 버전은 건너뛰고 쓸 수 있는 것을 고른다
+        // ICD가 없는 새 버전은 건너뛰고 쓸 수 있는 것을 고름
         let manager = KosmicKrispManager(paths: home.paths, runner: FakeProcessRunner())
         #expect(manager.installed().map(\.version) == ["20261128_1"])
     }

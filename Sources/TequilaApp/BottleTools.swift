@@ -31,14 +31,14 @@ extension Library {
         }.value
     }
 
-    /// `tequila saves`와 같다: 링크를 바로잡고 레지스트리 세이브를 가져온 뒤 다시 내보낸다
+    /// `tequila saves`와 같음: 링크를 바로잡고 레지스트리 세이브를 가져온 뒤 다시 내보냄
     func syncSaves(_ bottle: String) {
         let paths = paths, runner = runner
         runBottleTask(bottle, title: "세이브 확인·동기화", keepOnSuccess: true) { r in
             let manager = BottleManager(paths: paths, runner: runner)
             let saves = SaveManager(paths: paths)
             guard saves.profileDir(bottle) != nil else {
-                throw TequilaError.environment("보틀 \(bottle)에 prefix가 없습니다 — prefix를 초기화하세요")
+                throw TequilaError.environment("보틀 \(bottle)에 prefix가 없습니다. prefix를 초기화하세요")
             }
             let attached = try manager.attachSaves(bottle)
             let exported = try saves.exportRegistry(bottle: bottle)
@@ -57,7 +57,7 @@ extension Library {
         }
     }
 
-    /// 보틀 환경을 적용한 셸이나 cmd를 터미널 앱에서 연다
+    /// 보틀 환경을 적용한 셸이나 cmd를 터미널 앱에서 열기
     func openTerminal(_ bottle: String, _ command: TerminalCommand) {
         do {
             let script = try BottleManager(paths: paths, runner: runner).terminalScript(bottle: bottle, command: command)
@@ -98,7 +98,7 @@ struct SavesSection: View {
                         Text(s.folder)
                     }
                 }
-                .help(s.linked ? "prefix의 \(s.folder)가 세이브 폴더로 연결돼 있습니다" : "연결이 끊겼습니다 — 연결 확인을 누르세요")
+                .help(s.linked ? "prefix의 \(s.folder)가 세이브 폴더로 연결돼 있습니다" : "연결이 끊겼습니다. 연결 확인을 누르세요")
             }
             HStack {
                 Button("세이브 폴더 열기") { library.open(library.savesDir(bottle)) }

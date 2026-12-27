@@ -53,7 +53,7 @@ public struct LaunchOptions: Sendable {
 
 public struct PreparedLaunch: Sendable {
     public var request: ProcessRequest
-    /// 로그 파일. 터미널을 그대로 쓰는 cmd에는 없다.
+    /// 로그 파일. 터미널을 그대로 쓰는 cmd에는 없음
     public var logFile: URL?
     public var warnings: [String]
     public var resolved: ResolvedBottle
@@ -62,7 +62,7 @@ public struct PreparedLaunch: Sendable {
     public var notes: [String] = []
 }
 
-/// exe 실행 명령을 조합하고 로그를 남긴다.
+/// exe 실행 명령을 조합하고 로그를 남김
 public final class WineLauncher: Sendable {
     public let paths: Paths
     let runner: any ProcessRunner
@@ -78,9 +78,9 @@ public final class WineLauncher: Sendable {
         let config = try bottles.store.load(options.bottle)
         let prefix = paths.prefixDir(config.name)
         guard FileOps.isDirectory(prefix) else {
-            throw TequilaError.environment("보틀 \(config.name)에 prefix가 없습니다 — `tequila reset \(config.name)`으로 다시 만드세요")
+            throw TequilaError.environment("보틀 \(config.name)에 prefix가 없습니다. `tequila reset \(config.name)`으로 다시 만드세요")
         }
-        // 세이브 폴더 연결을 확인한다 (Wine이 prefix를 갱신하면서 Documents 링크를 되돌릴 수 있다)
+        // 세이브 폴더 연결을 확인함 (Wine이 prefix를 갱신하면서 Documents 링크를 되돌릴 수 있음)
         var saveWarnings: [String] = []
         do {
             let links = try SaveManager(paths: paths).ensureLinks(bottle: config.name)
@@ -94,7 +94,7 @@ public final class WineLauncher: Sendable {
         if case .executable(let input) = options.command {
             target = try ExecutableTarget.classify(input, currentDirectory: options.currentDirectory, homeDirectory: paths.userHome.path)
         }
-        // 실행 파일 폴더의 MSVC 런타임을 쓰게 한다 (Wine은 내장 런타임을 먼저 쓴다)
+        // 실행 파일 폴더의 MSVC 런타임을 쓰게 함 (Wine은 내장 런타임을 먼저 씀)
         let appLocal = target.flatMap { AppLocalRuntime.directory(of: $0, prefix: prefix) }
             .map(AppLocalRuntime.overrides(inDirectory:)) ?? [:]
         let resolved = try bottles.resolve(
@@ -118,7 +118,7 @@ public final class WineLauncher: Sendable {
                 workingDirectory = unixPath(forWindows: t.windowsDirectory ?? "C:\\", resolved: resolved)
             }
             logName = t.baseName
-            output = .file(URL(fileURLWithPath: "/dev/null")) // 아래에서 로그 파일로 바꾼다
+            output = .file(URL(fileURLWithPath: "/dev/null")) // 아래에서 로그 파일로 바꿈
         case .tool(let tool):
             wineArgs = [tool.rawValue] + options.arguments
             workingDirectory = prefix.appendingPathComponent("drive_c").path
@@ -171,14 +171,14 @@ public final class WineLauncher: Sendable {
         try runner.start(prepared.request)
     }
 
-    /// 로그 끝에 종료 시각과 종료 코드를 적는다.
+    /// 로그 끝에 종료 시각과 종료 코드를 적음
     public func finish(_ prepared: PreparedLaunch, exitCode: Int32) {
         if let log = prepared.logFile {
             LogWriter.appendFooter(to: log, end: Date(), exitCode: exitCode)
         }
     }
 
-    /// 보틀의 wineserver를 끝낸다 (Ctrl+C 후 5초 안에 끝나지 않을 때).
+    /// 보틀의 wineserver를 끝냄 (Ctrl+C 후 5초 안에 끝나지 않을 때).
     public func killServer(_ prepared: PreparedLaunch) {
         _ = try? runner.run(ProcessRequest(
             executable: prepared.resolved.wineserver.path, arguments: ["-k"],
@@ -186,7 +186,7 @@ public final class WineLauncher: Sendable {
         ))
     }
 
-    /// `wine winepath -u`로 Windows 경로를 macOS 경로로 바꾼다. 실패하면 dosdevices 경로로 계산한다.
+    /// `wine winepath -u`로 Windows 경로를 macOS 경로로 바꿈. 실패하면 dosdevices 경로로 계산함
     func unixPath(forWindows path: String, resolved: ResolvedBottle) -> String {
         if let result = try? runner.run(ProcessRequest(
             executable: resolved.wine.path, arguments: ["winepath", "-u", path],

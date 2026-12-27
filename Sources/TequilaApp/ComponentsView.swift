@@ -64,9 +64,9 @@ private struct RuntimeTab: View {
                     }
                     .frame(maxWidth: 220)
                     Spacer()
-                    Button(flavor == .staging ? "검증판 \(Pinned.wineStaging) 설치" : "최신 설치") { library.installRuntime(version: nil, flavor: flavor) }
+                    Button(flavor == .staging ? "검증 버전 \(Pinned.wineStaging) 설치" : "최신 설치") { library.installRuntime(version: nil, flavor: flavor) }
                         .disabled(busy)
-                        .help(flavor == .staging ? "이 tequila로 확인한 판입니다. 다른 판은 목록 불러오기에서 고르세요" : "GitHub의 최신 정식 릴리스")
+                        .help(flavor == .staging ? "이 tequila로 확인한 버전입니다. 다른 버전은 목록 불러오기에서 고르세요" : "GitHub의 최신 정식 릴리스")
                     Button("목록 불러오기", action: load).disabled(loading)
                 }
                 if loading {
@@ -86,7 +86,7 @@ private struct RuntimeTab: View {
                         if library.runtimes.contains(where: { $0.id == id }) {
                             Text("설치됨").foregroundStyle(.secondary)
                         } else if item.match.asset == nil {
-                            Text("파일 후보가 여럿 — CLI에서 --asset").font(.caption).foregroundStyle(.secondary)
+                            Text("파일 후보가 여럿, CLI에서 --asset").font(.caption).foregroundStyle(.secondary)
                         } else {
                             Button("설치") { library.installRuntime(version: item.version, flavor: flavor) }.disabled(busy)
                         }

@@ -2,15 +2,15 @@ import Foundation
 
 /// 터미널에서 보틀 환경으로 여는 것 (GUI의 "터미널에서 셸 열기"·"cmd")
 public enum TerminalCommand: Sendable {
-    /// $SHELL (tequila shell과 같다)
+    /// $SHELL (tequila shell과 같음)
     case shell
-    /// wine cmd (tequila tool cmd와 같다)
+    /// wine cmd (tequila tool cmd와 같음)
     case cmd
 }
 
 extension BottleManager {
     /// 보틀 환경을 적용해 셸이나 cmd를 띄우는 .command 스크립트.
-    /// 터미널 자신의 환경 위에 tequila가 정하는 변수만 덮어쓴다 (WINE로 시작하는 변수는 먼저 지운다)
+    /// 터미널 자신의 환경 위에 tequila가 정하는 변수만 덮어씀 (WINE로 시작하는 변수는 먼저 지움)
     public func terminalScript(bottle: String, command: TerminalCommand) throws -> String {
         let config = try store.load(bottle)
         let resolved = try resolve(config, inherited: [:])
