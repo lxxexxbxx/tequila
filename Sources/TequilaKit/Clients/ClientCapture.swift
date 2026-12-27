@@ -37,7 +37,7 @@ public struct ClientApp: Sendable, Hashable, Identifiable {
             url: URL(string: "https://sgs-live-dl.game.playstove.com/game/lcs/STOVESetup.exe")!, fileName: "STOVESetup.exe",
             size: 69_576_248, sha256: "8601472b811706591d0bb34c402c38488db8844f8d15e3d8540ae530bfe1daa1",
             bottle: "stove", locale: "ko_KR.UTF-8",
-            // 설치 도우미와 STOVE 모두 제 폴더의 MS 정품 런타임을 써야 한다 (docs/NOTES.md 2026-12-09)
+            // 설치 도우미와 STOVE 모두 제 폴더의 MS 정품 런타임을 써야 한다
             dllOverrides: ["concrt140": "n,b", "msvcp140": "n,b", "msvcp140_1": "n,b", "vcruntime140": "n,b", "vcruntime140_1": "n,b"],
             processNames: ["STOVESetup.exe", "LauncherSetup.exe"]
         )

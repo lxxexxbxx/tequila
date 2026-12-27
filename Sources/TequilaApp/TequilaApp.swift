@@ -16,6 +16,9 @@ struct TequilaApp: App {
         }
         .defaultSize(width: 1440, height: 900)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("새 판 확인…") { Task { await library.checkForUpdate(asked: true) } }
+            }
             CommandGroup(replacing: .newItem) {
                 Button("게임 추가…") { library.sheet = .addGame }
                     .keyboardShortcut("n")
@@ -90,6 +93,7 @@ struct MainView: View {
         .frame(minWidth: 960, minHeight: 640)
         .task { await steam.run(library: library) }
         .task { await clients.run(library: library) }
+        .task { await library.checkForUpdateDaily() }
         .task {
             // 새로 받은 게임을 바탕화면에. 창이 보이는 동안만 30초마다
             while !Task.isCancelled {

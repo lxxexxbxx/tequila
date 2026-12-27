@@ -2,15 +2,16 @@
 
 macOS(Apple Silicon)에서 Windows 게임을 돌리기 위한 Wine 런처. CLI(`tequila`)와 GUI 앱(`Tequila.app`)이 같은 데이터를 쓴다.
 Wine은 [Gcenx/macOS_Wine_builds](https://github.com/Gcenx/macOS_Wine_builds) 빌드를 받아 쓰고,
-게임마다 보틀(WINEPREFIX)을 나눠 관리한다. 명세는 [docs/SPEC.md](docs/SPEC.md), 구현 중 확인한 사실은 [docs/NOTES.md](docs/NOTES.md).
+게임마다 보틀(WINEPREFIX)을 나눠 관리한다. 명세는 [docs/SPEC.md](docs/SPEC.md).
 
 ## 설치
 
 ### 배포판 (개발 도구 없이)
 
-`./scripts/package.sh`가 만든 `dist/Tequila-<버전>-arm64.zip`을 받아 `Tequila.app`을 응용 프로그램 폴더로 옮기고 연다.
+[최신 판](https://github.com/lxxexxbxx/tequila/releases/latest)에서 `Tequila-<버전>-arm64.zip`을 받아 `Tequila.app`을 응용 프로그램 폴더로 옮기고 연다.
+새 판이 나오면 앱이 알려 준다: 켤 때 하루 한 번 GitHub에서 판 번호를 확인하고, 메뉴 Tequila > [새 판 확인…]으로도 볼 수 있다. 받는 것은 직접 한다.
 처음 열면 "처음 설정" 창이 Rosetta 2 → Wine(검증한 판) → 보틀 → (선택) 명령줄 도구 순서로 준비한다.
-받는 사람용 안내는 [docs/INSTALL-client.md](docs/INSTALL-client.md) (zip에 `설치 안내.md`로 들어간다).
+배포용 zip은 `./scripts/package.sh`가 `dist/`에 만든다. 받는 사람용 안내는 [docs/INSTALL-client.md](docs/INSTALL-client.md) (zip에 `설치 안내.md`로 들어간다).
 ad-hoc 서명이라 받은 맥에서는 Gatekeeper가 처음 한 번 막는다. Developer ID가 있으면
 `TEQUILA_SIGN_IDENTITY`·`TEQUILA_NOTARY_PROFILE`을 주어 서명·공증한다 (`scripts/package.sh` 머리말).
 
@@ -117,7 +118,7 @@ Electron 게임(예: `resources/app.asar`)은 Wine으로 실행하되, 창이 �
 
 ## Steam 게임 (steamcmd로 받기)
 
-윈도우 Steam 클라이언트는 Wine에서 창이 빈 화면이라 쓸 수 없다 (docs/NOTES.md). 대신 Valve의 맥용 steamcmd로
+윈도우 Steam 클라이언트는 Wine에서 창이 빈 화면이라 쓸 수 없다. 대신 Valve의 맥용 steamcmd로
 윈도우 빌드를 받아 tequila로 실행한다.
 
 ```sh
@@ -137,7 +138,7 @@ tequila play <id>
 ### 윈도우 Steam 클라이언트가 필요한 게임 (SteamAPI)
 
 Ready or Not처럼 Steam 클라이언트가 없으면 바로 끝나는 게임은 같은 보틀(steam)에 윈도우 Steam을 설치해 두고 로그인한다.
-로그인 창은 Wine에서 빈 화면으로 보이지만 CEF 원격 디버깅(`-cef-enable-debugging`, 127.0.0.1:8080)으로 보고 조작할 수 있다 (docs/NOTES.md).
+로그인 창은 Wine에서 빈 화면으로 보이지만 CEF 원격 디버깅(`-cef-enable-debugging`, 127.0.0.1:8080)으로 보고 조작할 수 있다.
 QR이나 저장된 계정으로 한 번 로그인하면 이후에는 저장된 로그인으로 들어간다.
 
 - `tequila play`(GUI의 실행 버튼도)는 Steam 게임이면(게임 폴더에 `steamapps/appmanifest_*.acf`나 `steam_appid.txt`)

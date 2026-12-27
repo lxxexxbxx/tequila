@@ -168,6 +168,7 @@ private struct InstallClientSheet: View {
 /// 바탕화면 오른쪽 아래에 쌓이는 알림
 struct DesktopNotices: View {
     @Environment(Library.self) private var library
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 8) {
@@ -179,6 +180,11 @@ struct DesktopNotices: View {
                             .fixedSize(horizontal: false, vertical: true)
                         if let game = notice.prepare {
                             Button("준비하기") { library.dismissNotice(notice.id); library.askToPrepare(game) }
+                                .controlSize(.small)
+                                .padding(.top, 4)
+                        }
+                        if let link = notice.link {
+                            Button("받기") { library.dismissNotice(notice.id); openURL(link) }
                                 .controlSize(.small)
                                 .padding(.top, 4)
                         }

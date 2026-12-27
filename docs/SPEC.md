@@ -1,4 +1,4 @@
-> 이 명세의 CLI 이름 `bottle`은 구현에서 `tequila`로 바뀌었다 (환경 변수 `BOTTLE_HOME` → `TEQUILA_HOME`). [NOTES.md](NOTES.md) 참고.
+> 이 명세의 CLI 이름 `bottle`은 구현에서 `tequila`로 바뀌었다 (환경 변수 `BOTTLE_HOME` → `TEQUILA_HOME`).
 
 # bottle CLI 구현 명세 (Wine 런처 for macOS)
 
@@ -98,7 +98,7 @@ $BOTTLE_HOME/
 
 1. `GET https://api.github.com/repos/Gcenx/macOS_Wine_builds/releases`로 릴리스 목록을 받는다. 인증 없이 호출하고, 환경변수 `GITHUB_TOKEN`이 있으면 헤더에 붙인다.
 2. 사용자가 고른 태그(기본: 최신)와 flavor(`staging` 기본, `devel`, `stable`)에 맞는 asset을 고른다. asset 파일명 규칙은 문서에 확정하지 않는다. 첫 구현 때 API 응답의 `assets[].name`을 출력해 확인하고, flavor 이름이 들어간 `.tar.xz` 파일을 고르는 매칭 규칙을 코드와 이 문서에 기록한다.
-   - (2026-12-06 확정) 파일명은 `wine-<flavor>-<태그>-macos-x64.tar.xz`. 규칙: `wine-<flavor>-`로 시작하고 `.tar.xz`로 끝나는 것이 후보, 여럿이면 `macos`/`osx` 포함 → `x64`/`x86_64` 포함 순으로 좁히고, 그래도 여럿이면 `--asset`으로 고르게 한다. 자세한 내용은 docs/NOTES.md.
+   - (2026-12-06 확정) 파일명은 `wine-<flavor>-<태그>-macos-x64.tar.xz`. 규칙: `wine-<flavor>-`로 시작하고 `.tar.xz`로 끝나는 것이 후보, 여럿이면 `macos`/`osx` 포함 → `x64`/`x86_64` 포함 순으로 좁히고, 그래도 여럿이면 `--asset`으로 고르게 한다.
 3. `cache/downloads/`에 받는다. 이미 같은 파일이 있고 크기가 같으면 다시 받지 않는다.
 4. API 응답에 asset `digest`(sha256)가 있으면 받은 파일과 대조하고, 다르면 설치를 중단한다. 없으면 직접 계산한 sha256만 `runtime.json`에 기록한다.
 5. 임시 디렉터리에 `/usr/bin/tar -xf`로 풀고, 결과물에서 `*.app` 번들을 찾는다.
@@ -268,7 +268,7 @@ DLL 오버라이드는 4\~8단계의 딕셔너리를 합친 뒤 한 번에 `WINE
 
 ### 게임별 레시피
 
-실제로 켜 본 설정을 `support/recipes/<id>.json`에 두고 앱에 넣는다. 설계는 `docs/superpowers/specs/2026-12-27-game-recipes-design.md`.
+실제로 켜 본 설정을 `support/recipes/<id>.json`에 두고 앱에 넣는다.
 
 - 찾기: 보틀의 `steamapps/appmanifest_<appid>.acf`(StateFlags의 4)와 실행 파일, 클라이언트 게임은 정해진 실행 파일 경로로 설치를 알아보고 게임을 등록한다
 - 켜는 방법 `launch`: `exe`(바로), `steam`(`steam://rungameid`), `client`(클라이언트를 연다). 뒤의 둘은 게임이 클라이언트 환경을 물려받아 게임별 환경변수가 닿지 않는다
@@ -427,7 +427,7 @@ Wine이 필요 없는 로직은 전부 단위 테스트로 덮고, Wine이 필�
 
 - 작업은 개발용 맥에서 한다. 레포 위치는 시작 전에 사용자에게 확인한다.
 - Phase마다 완료 기준을 확인한 뒤 커밋한다. 커밋 메시지는 `phase N: <요약>` 형식.
-- 이 문서에서 "확인해 기록"하라고 한 항목(asset 파일명, MoltenVK 포함 여부, SSH GUI 실행, 폰트 방식, macOS 버전)은 레포의 `docs/NOTES.md`에 결과와 날짜를 적는다.
+- 이 문서에서 "확인해 기록"하라고 한 항목(asset 파일명, MoltenVK 포함 여부, SSH GUI 실행, 폰트 방식, macOS 버전)은 결과와 날짜를 적어 둔다.
 - `sudo`를 쓰지 않는다. Rosetta 설치처럼 권한이 필요한 작업은 명령을 안내하고 사용자가 실행하게 한다.
 - Homebrew 등 외부 패키지를 설치해야 하면 먼저 묻는다.
 - 영구 삭제(`rm -rf`)를 코드와 작업 중 모두 쓰지 않는다. 예외는 임시 디렉터리와 이 도구가 만든 로그 정리뿐이다.

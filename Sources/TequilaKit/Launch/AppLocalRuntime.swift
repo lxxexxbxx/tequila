@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Wine은 앱이 자기 폴더에 넣어 둔 `vcruntime140.dll` 등이 있어도 내장(builtin) 런타임을 먼저 쓴다.
 /// 내장 ucrtbase는 중첩 C++ 예외 재던지기(“collided unwind”)에서 죽어, STOVE 설치 도우미(LauncherSetup.exe)가
-/// `ucrtbase.dll+00025b73`에서 꺼졌다 (docs/NOTES.md STOVE 절). 앱의 런타임을 쓰게 하면(`n,b`) 넘어간다.
+/// `ucrtbase.dll+00025b73`에서 꺼졌다. 앱의 런타임을 쓰게 하면(`n,b`) 넘어간다.
 /// `n,b`는 앱 폴더에 파일이 없으면 내장으로 돌아가므로, 이 값이 자식 프로세스로 이어져도 해가 없다
 public enum AppLocalRuntime {
     /// 앱 폴더에 있으면 native를 먼저 쓰게 할 DLL (확장자 없음, 소문자)

@@ -2,7 +2,7 @@ import Foundation
 
 /// Valve의 맥용 steamcmd로 Steam 게임의 윈도우 빌드를 받는다.
 ///
-/// 윈도우 Steam 클라이언트는 Wine(맥 드라이버)에서 창이 빈 화면이라 쓸 수 없다 (docs/NOTES.md).
+/// 윈도우 Steam 클라이언트는 Wine(맥 드라이버)에서 창이 빈 화면이라 쓸 수 없다.
 /// steamcmd는 x86_64 맥 프로그램(Rosetta)이고, `+@sSteamCmdForcePlatformType windows`를 주면 윈도우 depot을 받는다.
 /// 로그인(비밀번호·Steam Guard)은 사용자가 터미널에서 직접 한다. 한 번 로그인하면 steamcmd가
 /// `~/Library/Application Support/Steam`에 로그인 정보를 남겨 다음부터는 계정 이름만으로 된다.

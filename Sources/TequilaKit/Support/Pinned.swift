@@ -4,7 +4,7 @@ import Foundation
 ///
 /// 버전을 고르지 않으면 GitHub 최신 대신 이 판을 받는다. 그래서 새 기기마다 다른 판이 깔리지 않는다.
 /// 받은 파일은 GitHub API의 digest가 없어도 아래 sha256과 대조한다. 값은 Mac mini M2(macOS 26.2)에서
-/// 설치하고 게임으로 확인한 파일의 것 (2026-12-09, docs/NOTES.md).
+/// 설치하고 게임으로 확인한 파일의 것 (2026-12-09).
 public enum Pinned {
     /// Gcenx/macOS_Wine_builds wine-staging
     public static let wineStaging = "11.23"

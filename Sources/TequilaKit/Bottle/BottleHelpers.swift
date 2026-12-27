@@ -54,7 +54,7 @@ public struct CrashDialogSetting: Sendable {
 /// Microsoft Edge WebView2 런타임 (STOVE 등 웹 화면을 쓰는 런처가 요구한다).
 ///
 /// 런처들은 보통 `powershell Start-Process`로 설치 프로그램을 부르는데, Wine의 powershell은 빈 껍데기라
-/// 아무 일도 일어나지 않고 런처가 조용히 꺼진다. 설치 프로그램(부트스트래퍼)을 직접 돌리면 설치된다 (docs/NOTES.md STOVE 절)
+/// 아무 일도 일어나지 않고 런처가 조용히 꺼진다. 설치 프로그램(부트스트래퍼)을 직접 돌리면 설치된다
 public struct WebView2Installer: Sendable {
     /// Microsoft의 상시(Evergreen) 부트스트래퍼 주소
     public static let bootstrapperURL = URL(string: "https://go.microsoft.com/fwlink/p/?LinkId=2124703")!

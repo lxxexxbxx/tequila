@@ -87,7 +87,7 @@ extension Library {
                     name: name, runtime: nil, locale: nil, renderer: .dxvk, log: r.log, rendererEvents: r.renderer
                 )
             }
-            // Steam이 켜질 때 가끔 죽는 하위 프로세스가 오류 창을 띄우지 않게 (docs/NOTES.md)
+            // Steam이 켜질 때 가끔 죽는 하위 프로세스가 오류 창을 띄우지 않게
             try? CrashDialogSetting(paths: paths, runner: runner).set(bottle: name, shown: false)
             try SteamInstaller(paths: paths, runner: runner).install(bottle: name, log: r.log) { received, total in
                 r.progress(message: "SteamSetup.exe 받는 중", fraction: total > 0 ? Double(received) / Double(total) : nil)

@@ -38,6 +38,8 @@ struct DesktopNotice: Identifiable {
     var text: String
     /// 준비할 것이 있는 게임. 버튼이 보이고 저절로 사라지지 않는다
     var prepare: String?
+    /// 받는 페이지. 버튼이 보이고 저절로 사라지지 않는다
+    var link: URL?
 }
 
 /// 설치 파일이 확인한 것과 다를 때의 질문. 설치하는 스레드가 답을 기다린다
@@ -115,7 +117,7 @@ extension Library {
 
     func notify(_ notice: DesktopNotice) {
         notices.append(notice)
-        guard notice.prepare == nil else { return }
+        guard notice.prepare == nil, notice.link == nil else { return }
         Task {
             try? await Task.sleep(for: .seconds(12))
             dismissNotice(notice.id)
