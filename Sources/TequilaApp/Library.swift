@@ -92,7 +92,7 @@ final class Library {
         if let bundled = Bundle.main.resourceURL?.appendingPathComponent("lib/\(SteamNoDock.fileName)"), FileOps.exists(bundled) {
             _ = try? SteamNoDock.install(from: bundled, paths: paths)
         }
-        // 엘든링용 중계 Vulkan 드라이버
+        // DirectX 12 게임용 중계 Vulkan 드라이버
         if let bundled = Bundle.main.resourceURL?.appendingPathComponent("lib/\(VulkanShim.fileName)"), FileOps.exists(bundled) {
             _ = try? VulkanShim.install(from: bundled, paths: paths)
         }

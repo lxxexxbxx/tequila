@@ -2,7 +2,7 @@ import Foundation
 
 /// 보틀 안 윈도우용 Steam 클라이언트의 상태.
 ///
-/// SteamAPI를 쓰는 게임(Ready or Not 등)은 Steam이 로그인을 끝낸 뒤(`SetLoginState: Success`)에 켜야
+/// SteamAPI를 쓰는 게임은 Steam이 로그인을 끝낸 뒤(`SetLoginState: Success`)에 켜야
 /// `connect to global user failed` 없이 붙음. 그 전에 켜면 게임이 곧바로 끝남
 public struct SteamClient: Sendable {
     public let bottle: String

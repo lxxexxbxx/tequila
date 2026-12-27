@@ -1,6 +1,6 @@
 import Foundation
 
-/// 엘든링(DirectX 12)이 KosmicKrisp에서 켜지게 하는 중계 Vulkan 드라이버(support/vkshim/vkshim.c).
+/// DirectX 12 게임이 KosmicKrisp에서 켜지게 하는 중계 Vulkan 드라이버(support/vkshim/vkshim.c).
 ///
 /// 앱이 켜질 때 번들에서 데이터 폴더(components/vkshim)로 복사함. 레시피(`RecipeLayer`)의 `VK_DRIVER_FILES`가 여기의 icd.json을,
 /// `TEQUILA_VK_DRIVER`가 진짜 드라이버를 가리킬 때만 쓰이므로 다른 게임에는 영향이 없음

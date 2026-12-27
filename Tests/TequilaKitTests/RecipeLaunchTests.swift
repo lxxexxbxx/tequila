@@ -4,7 +4,7 @@ import Testing
 
 @Suite("레시피를 켤 때 합치기")
 struct RecipeLaunchTests {
-    /// KosmicKrisp와 중계 드라이버가 있고, 엘든링이 레시피로 등록된 임시 홈
+    /// KosmicKrisp와 중계 드라이버가 있고, DX12 게임이 레시피로 등록된 임시 홈
     static func makeHome(env: [String: String] = [:], dll: [String: String] = [:], entry: Bool = true, enabled: Bool = true) throws -> TempHome {
         let home = try KosmicKrispTests.makeHome()
         try BundledRecipes.install(into: home)
@@ -49,8 +49,8 @@ struct RecipeLaunchTests {
         #expect(env["VKD3D_CAPS_OVERRIDE"] == "feature_level=12.0")
     }
 
-    /// 값을 직접 넣어 쓰던 지금의 엘든링과 레시피로 켠 엘든링이 같은 환경을 받음
-    @Test func eldenRingEnvironmentIsUnchanged() throws {
+    /// 값을 직접 넣어 쓰던 게임과 레시피로 켠 게임이 같은 환경을 받음
+    @Test func manualValuesEnvironmentIsUnchanged() throws {
         let byRecipe = try Self.makeHome()
         let byHand = try Self.makeHome(env: [
             "MESA_KK_GPU_CAPTURE": "1", "SteamAppId": "1245620", "SteamGameId": "1245620",

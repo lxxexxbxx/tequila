@@ -194,7 +194,7 @@ struct RecipePreparerTests {
     }
 
     /// steamcmd로 받은 게임은 ~/games/steam 아래에 있음. Steam 자신으로 보고 끄면 안 됨
-    @Test(arguments: [#"Z:\Users\me\games\steam\Ready or Not\ReadyOrNot.exe"#, #"D:\Steam\Game\Game.exe"#])
+    @Test(arguments: [#"Z:\Users\me\games\steam\Sample Game\SampleGame.exe"#, #"D:\Steam\Game\Game.exe"#])
     func gamesInAFolderNamedSteamCount(exe: String) throws {
         let home = try Self.makeHome(), fake = Self.runner(home, processes: [(exe + " -x", "jp")])
         #expect(throws: TequilaError.self) {
@@ -213,7 +213,7 @@ struct RecipePreparerTests {
             (#"C:\Program Files (x86)\Common Files\Steam\steamservice.exe /RunAsService"#, "jp"),
             (#"C:\ProgramData\Smilegate\STOVE\STOVE.exe"#, "jp"),
             (#"C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe /c"#, "jp"),
-            (#"C:\Program Files (x86)\Steam\steamapps\common\Ready Or Not\CrashReporter.exe"#, "jp"),
+            (#"C:\Program Files (x86)\Steam\steamapps\common\Sample Game\CrashReporter.exe"#, "jp"),
             ("/usr/bin/vim Game.exe", "jp"),
         ])
         #expect(try BottleActivity(paths: home.paths, runner: fake).games(in: "jp") == [])

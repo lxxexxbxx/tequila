@@ -48,7 +48,7 @@ CLI="$BIN_PATH/tequila"
 NODOCK="$BIN_PATH/libtequila-nodock.dylib"
 clang -arch x86_64 -dynamiclib -O2 -fobjc-arc -framework AppKit -framework Carbon -framework AudioToolbox -framework CoreAudio \
   -o "$NODOCK" "$REPO/support/nodock/nodock.m" "$REPO/support/nodock/audiofollow.m"
-# 엘든링용 중계 Vulkan 드라이버 (support/vkshim/vkshim.c)
+# DirectX 12 게임용 중계 Vulkan 드라이버 (support/vkshim/vkshim.c)
 VKSHIM="$BIN_PATH/libtequila-vkshim.dylib"
 clang -arch x86_64 -dynamiclib -O2 -Wall -fvisibility=hidden -o "$VKSHIM" "$REPO/support/vkshim/vkshim.c"
 

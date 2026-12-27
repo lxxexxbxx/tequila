@@ -3,7 +3,7 @@ import Foundation
 /// components/mesa/<버전>/component.json, x64/·x86/에 opengl32.dll·libgallium_wgl.dll
 ///
 /// Wine이 macOS에서 주는 OpenGL은 낡은 2.1 컨텍스트라 GLSL 330을 못 씀. OpenGL 3.3 이상이 필요한 게임
-/// (카오스 제로 나이트메어: “version '330' is not supported” 뒤 종료)은 윈도우용 Mesa(pal1000/mesa-dist-win)의
+/// (“version '330' is not supported” 뒤 종료)은 윈도우용 Mesa(pal1000/mesa-dist-win)의
 /// opengl32를 native로 쓰고 zink(OpenGL → Vulkan)로 돌리면 KosmicKrisp 위에서 OpenGL 4.5가 됨
 public struct MesaComponent: Codable, Equatable, Sendable {
     /// 릴리스 태그 (예: 26.3.1)

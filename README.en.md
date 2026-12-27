@@ -50,22 +50,19 @@ git clone https://github.com/lxxexxbxx/tequila.git && cd tequila
 - Installs the CLI to `~/.local/bin/tequila` and the app to `~/Applications/Tequila.app`
 - Tests: `./scripts/test.sh`
 
-## Tested games
+## Tested games (recipes)
 
-| Game | Client | Tested on | Notes |
-| --- | --- | --- | --- |
-| ELDEN RING | Steam | M6, macOS 27.3 | Offline only. Mostly 30 to 35 fps at 1920x1080, Low. Long sessions and boss fights not tested. Start it from the Tequila desktop icon, not from Steam |
-| Ready or Not | Steam | M6, macOS 27.3 / M2, macOS 26.2 | Use borderless mode in the game settings. Exclusive fullscreen is blurry and misplaces the mouse |
-| Chaos Zero Nightmare | STOVE | M6, macOS 27.3 / M2, macOS 26.2 | Press the start button in the STOVE window. Downloads about 7 GB more on first launch |
-
-- All three need macOS 26 or later
+- Some Steam and STOVE games come with settings that have been tested on real Macs
+- Full list with the tested chips and macOS versions: `tequila recipe list`
+- Known limits of each game: **레시피** (Recipe) section of the game's page in the app, or `tequila recipe show <id>`
+- Current recipes need macOS 26 or later
 - Results on other Macs may differ
 - Most online games with anti-cheat do not work
 
 How to use a recipe:
 
 1. Download the game in Steam or STOVE inside the Tequila window (STOVE: start menu → **STOVE 설치…**, Install STOVE)
-2. Double-click the icon that appears on the Tequila desktop
+2. Double-click the icon that appears on the Tequila desktop (some games do not start from Steam's own Play button)
 3. If something is missing, the app lists what it will download. Press **준비하기** (Prepare) to continue
 
 ## Add your own game

@@ -39,7 +39,7 @@ enum RecipeHome {
     static func games(_ home: TempHome) throws -> [GameProfile] { try GameStore(paths: home.paths).all() }
     static func state(_ home: TempHome) throws -> RecipeState { try RecipeStateStore(paths: home.paths).load() }
 
-    /// 값을 직접 넣어 쓰던 엘든링. root는 그 값을 넣은 맥의 데이터 폴더
+    /// 값을 직접 넣어 쓰던 게임. root는 그 값을 넣은 맥의 데이터 폴더
     static func handMade(root: String) -> GameProfile {
         GameProfile(id: "elden", title: "ELDEN RING", bottle: "jp", exe: eldenExe, env: [
             "MESA_KK_GPU_CAPTURE": "1", "SteamAppId": "1245620", "SteamGameId": "1245620", "VKD3D_CAPS_OVERRIDE": "feature_level=12.0",
@@ -122,7 +122,7 @@ struct RecipeSyncTests {
         #expect(try run(home).added.map(\.id) == ["eldenring-2"])
     }
 
-    @Test func newReadyOrNotUsesSteam() throws {
+    @Test func newSteamLaunchGameUsesSteam() throws {
         let home = try RecipeHome.make()
         try RecipeHome.installRoN(home)
         try run(home)

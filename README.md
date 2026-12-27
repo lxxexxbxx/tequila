@@ -141,7 +141,7 @@ tequila play <id>
 
 ### 윈도우 Steam 클라이언트가 필요한 게임 (SteamAPI)
 
-- Ready or Not처럼 Steam 클라이언트가 없으면 바로 끝나는 게임은 같은 보틀(steam)에 윈도우 Steam을 설치해 두고 로그인함
+- Steam 클라이언트가 없으면 바로 끝나는 게임은 같은 보틀(steam)에 윈도우 Steam을 설치해 두고 로그인함
 - 로그인 창은 Wine에서 빈 화면으로 보이지만 CEF 원격 디버깅(`-cef-enable-debugging`, 127.0.0.1:8080)으로 보고 조작할 수 있음
 - QR이나 저장된 계정으로 한 번 로그인하면 이후에는 저장된 로그인으로 들어감
 - `tequila play`(GUI의 실행 버튼도)는 Steam 게임이면(게임 폴더에 `steamapps/appmanifest_*.acf`나 `steam_appid.txt`) Steam이 꺼져 있을 때 보틀의 Steam 프로필로 켜고, 로그인이 끝날 때(`steamui_login.txt`의 `Success`)까지 최대 5분 기다린 뒤 실행함
@@ -152,7 +152,7 @@ tequila play <id>
 ## 게임별 레시피
 
 - 실제로 켜 본 게임 설정이 앱에 들어 있음
-- 지금은 ELDEN RING, Ready or Not, 카오스 제로 나이트메어(STOVE)
+- 준비된 게임 목록: `tequila recipe list`
 - Steam이나 STOVE에서 게임을 받으면 바탕화면에 아이콘이 생기고, 아이콘으로 켤 때 확인된 설정을 합침
   - 직접 넣은 값이 레시피보다 우선함
 - 그래픽 드라이버·DXVK·Mesa·WebView2처럼 빠진 것이 있으면 켜기 전에 무엇을 얼마나 받는지 보여 주고 물음

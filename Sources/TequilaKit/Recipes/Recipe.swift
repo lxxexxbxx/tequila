@@ -214,7 +214,7 @@ extension Recipe {
     }
 }
 
-/// 이 게임을 켜는 방법. 등록할 때 정하고, 레시피를 꺼도 그대로 둠. 파일에는 "exe", "steam:1144200", "client:stove"로 씀
+/// 이 게임을 켜는 방법. 등록할 때 정하고, 레시피를 꺼도 그대로 둠. 파일에는 "exe", "steam:<appid>", "client:stove"로 씀
 public enum LaunchMethod: Codable, Equatable, Sendable {
     case exe
     case steam(Int)

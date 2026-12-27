@@ -73,15 +73,15 @@ struct SteamClientTests {
 
     @Test func needsClientForSteamGamesOnly() throws {
         let f = try Fixture()
-        let games = f.home.paths.gamesDir.appendingPathComponent("steam/Ready or Not")
-        let exeDir = games.appendingPathComponent("ReadyOrNot/Binaries/Win64")
+        let games = f.home.paths.gamesDir.appendingPathComponent("steam/Sample Game")
+        let exeDir = games.appendingPathComponent("SampleGame/Binaries/Win64")
         try FileManager.default.createDirectory(at: exeDir, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: games.appendingPathComponent("steamapps"), withIntermediateDirectories: true)
-        let exe = games.appendingPathComponent("ReadyOrNot.exe").path
+        let exe = games.appendingPathComponent("SampleGame.exe").path
         let game = GameProfile(id: "ron", bottle: "steam", exe: exe)
         // 매니페스트가 없으면 Steam 게임으로 보지 않음
         #expect(!SteamClient.needsClient(game, paths: f.home.paths))
-        FileManager.default.createFile(atPath: games.appendingPathComponent("steamapps/appmanifest_1144200.acf").path, contents: Data())
+        FileManager.default.createFile(atPath: games.appendingPathComponent("steamapps/appmanifest_1234560.acf").path, contents: Data())
         #expect(SteamClient.needsClient(game, paths: f.home.paths))
         // 하위 폴더의 exe도 위로 올라가며 찾음
         #expect(SteamClient.needsClient(GameProfile(id: "x", bottle: "steam", exe: exeDir.appendingPathComponent("a.exe").path), paths: f.home.paths))
