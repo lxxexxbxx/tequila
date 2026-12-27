@@ -60,6 +60,22 @@ final class Library {
     /// appid → Steam 받기 진행 상태
     var downloads: [Int: SteamDownload] = [:]
     @ObservationIgnored var steamCancels: [Int: SteamCancel] = [:]
+    /// 앱에 든 레시피와, 게임마다 쓰는 레시피 (`RecipeActions`)
+    private(set) var recipes: [Recipe] = []
+    private(set) var recipeState = RecipeState()
+    /// 레시피가 있지만 직접 넣은 값이 달라 켜지 않은 게임 → 레시피 id
+    var recipeOffers: [String: String] = [:]
+    /// Steam이나 클라이언트에서 지워 아이콘을 숨기는 게임
+    var uninstalledGames: Set<String> = []
+    var recipeSheet: RecipeSheet?
+    var fileQuestion: FileQuestion?
+    var notices: [DesktopNotice] = []
+    /// 준비 중이거나 준비에 실패한 게임
+    var preparing: String?
+    /// Steam이나 클라이언트를 열기 전에 "나중에"를 고른 게임 (앱을 다시 켤 때까지)
+    @ObservationIgnored var postponedGames: Set<String> = []
+    @ObservationIgnored var scanningRecipes = false
+    @ObservationIgnored var recipeFailure: String?
 
     /// Windows 화면 안에 Tequila 창을 열어 앞으로. `item`을 주면 그것을 고른다
     func showManager(_ item: SidebarItem? = nil) {
@@ -74,7 +90,15 @@ final class Library {
         runner = LiveProcessRunner(scratchDirectory: paths.tmpDir)
         // Windows 화면의 Steam을 Dock 아이콘 없이 켜는 라이브러리를 데이터 폴더에 둔다 (CLI로 켠 Steam도 쓰게)
         if let bundled = Bundle.main.resourceURL?.appendingPathComponent("lib/\(SteamNoDock.fileName)"), FileOps.exists(bundled) {
-            try? SteamNoDock.install(from: bundled, paths: paths)
+            _ = try? SteamNoDock.install(from: bundled, paths: paths)
+        }
+        // 엘든링용 중계 Vulkan 드라이버
+        if let bundled = Bundle.main.resourceURL?.appendingPathComponent("lib/\(VulkanShim.fileName)"), FileOps.exists(bundled) {
+            _ = try? VulkanShim.install(from: bundled, paths: paths)
+        }
+        // 확인된 게임 설정. CLI도 데이터 폴더의 것을 읽는다
+        if let bundled = Bundle.main.resourceURL?.appendingPathComponent("recipes"), FileOps.exists(bundled) {
+            _ = try? RecipeStore.install(from: bundled, paths: paths)
         }
         reload()
     }
@@ -90,6 +114,9 @@ final class Library {
             report(error)
         }
         bottles = BottleStore(paths: paths).all().sorted { $0.name < $1.name }
+        recipes = RecipeStore(paths: paths).load().recipes
+        // 읽을 수 없으면 켤 때 GameLaunch가 알린다
+        recipeState = (try? RecipeStateStore(paths: paths).load()) ?? RecipeState()
         let store = RuntimeStore(paths: paths)
         runtimes = store.installed().sorted { $0.id < $1.id }
         defaultRuntimeID = store.defaultRuntimeID()
@@ -112,19 +139,34 @@ final class Library {
 
     func play(_ game: GameProfile) {
         guard running[game.id] == nil, steamWaits[game.id] == nil else { return }
-        // SteamAPI 게임은 Steam 클라이언트 로그인이 끝난 뒤에 켜야 붙는다
-        if SteamClient.needsClient(game, paths: paths) {
-            playAfterSteam(game)
-        } else {
-            launch(game)
+        // 앱이 켜져 있는 동안 CLI로 바꾼 프로필(환경변수 등)이 빠지지 않게 저장된 것을 다시 읽는다
+        reload()
+        let game = self.game(game.id) ?? game
+        do {
+            guard try recipeAllowsPlaying(game) else { return }
+            // SteamAPI 게임은 Steam 클라이언트 로그인이 끝난 뒤에 켜야 붙는다
+            if try LaunchTarget.resolve(game, among: games, paths: paths, runner: runner).waitsForSteam {
+                playAfterSteam(game)
+            } else {
+                launch(game)
+            }
+        } catch {
+            report(error)
         }
     }
 
     private func launch(_ game: GameProfile) {
         do {
+            let target = try LaunchTarget.resolve(game, among: games, paths: paths, runner: runner)
             // 앱을 꺼도 게임은 계속 돌도록 새 세션으로 띄운다
-            let launch = try GameLaunch.start(game, paths: paths, runner: runner, options: .init(detach: true))
-            track(game, launch)
+            let launch = try GameLaunch.start(target.profile, paths: paths, runner: runner, options: .init(extraEnv: target.extraEnv, detach: true))
+            if target.profile.id == game.id {
+                track(game, launch)
+            } else {
+                // Steam이나 클라이언트가 켜는 게임: 여기서 켠 것은 게임이 아니라 실행 중으로 볼 수 없다
+                try? GameStore(paths: paths).markPlayed(game.id)
+                notify(DesktopNotice(title: game.displayTitle, text: target.notice ?? "Steam에서 켜는 중입니다"))
+            }
             if !launch.warnings.isEmpty { errorMessage = launch.warnings.joined(separator: "\n") }
             reload()
         } catch {

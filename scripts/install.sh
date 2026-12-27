@@ -57,5 +57,11 @@ fi
 step "GUI 앱: ~/Applications/Tequila.app"
 TEQUILA_SKIP_CLI=1 "$REPO/scripts/build-app.sh"
 
+step "레시피 (확인된 게임 설정)"
+# 앱을 한 번도 열지 않아도 CLI가 읽을 수 있게 넣는다. 앱은 켜질 때마다 스스로 맞춘다
+RECIPES="${TEQUILA_HOME:-$HOME/Library/Application Support/tequila}/recipes"
+mkdir -p "$RECIPES"
+rsync -a --delete --include='*.json' --exclude='*' "$REPO/support/recipes/" "$RECIPES/"
+
 step "tequila init"
 "$BIN_DIR/tequila" init "$@"

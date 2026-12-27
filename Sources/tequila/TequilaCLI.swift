@@ -31,6 +31,8 @@ struct TequilaCLI: ParsableCommand {
             WebView2Command.self,
             GameCommand.self,
             PlayCommand.self,
+            RecipeCommand.self,
+            ClientCommand.self,
             SavesCommand.self,
             FontsCommand.self,
             ExtractCommand.self,

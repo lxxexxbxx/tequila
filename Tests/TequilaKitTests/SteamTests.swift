@@ -37,7 +37,7 @@ struct SteamTests {
 
     @Test func parsesManifestTopLevelOnly() {
         let m = SteamCMD.parseManifest(Self.acf(appid: 1234560, name: "Sample-Game", flags: 4), appid: 1234560)
-        #expect(m == SteamCMD.AppManifest(appid: 1234560, name: "Sample-Game", stateFlags: 4, buildID: "20000001"))
+        #expect(m == SteamCMD.AppManifest(appid: 1234560, name: "Sample-Game", stateFlags: 4, buildID: "20000001", installDir: "Sample-Game"))
         #expect(m?.isFullyInstalled == true)
         #expect(SteamCMD.parseManifest(Self.acf(appid: 1, name: "X", flags: 6), appid: 1)?.isFullyInstalled == false)
         #expect(SteamCMD.parseManifest(Self.acf(appid: 1, name: "X", flags: 4), appid: 2) == nil)

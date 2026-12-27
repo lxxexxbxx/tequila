@@ -53,6 +53,8 @@ struct GameDetailView: View {
                 }
             }
 
+            RecipeSection(game: game)
+
             Section("설정") {
                 LabeledContent("id", value: game.id).textSelection(.enabled)
                 TitleField(game: game)
@@ -86,8 +88,10 @@ struct GameDetailView: View {
                         Button("바꾸기…", action: chooseExe)
                     }
                 }
-                ArgumentsField(args: game.args) { args in
-                    edit { $0.args = args }
+                if launchedBy == nil {
+                    ArgumentsField(args: game.args) { args in
+                        edit { $0.args = args }
+                    }
                 }
                 HStack {
                     if let folder = library.gameFolder(game) {
@@ -98,16 +102,23 @@ struct GameDetailView: View {
                 }
             }
 
-            Section {
-                EnvEditor(env: game.env) { env in edit { $0.env = env } }
-            } header: {
-                Text("게임 환경변수")
-            } footer: {
-                Text("보틀 환경변수보다 우선합니다.").font(.caption).foregroundStyle(.secondary)
-            }
-            if game.launcher == .wine {
+            if let launchedBy {
+                Section("게임 환경변수·DLL·실행 인자") {
+                    Text("\(launchedBy)에서 켜지는 게임에는 적용되지 않습니다. 보틀 설정을 쓰세요").foregroundStyle(.secondary)
+                    Button("보틀 설정 열기") { library.showManager(.bottle(game.bottle)) }
+                }
+            } else {
                 Section {
-                    DllEditor(overrides: game.dllOverrides) { dlls in edit { $0.dllOverrides = dlls } }
+                    EnvEditor(env: game.env, recipe: recipeValues.env) { env in edit { $0.env = env } }
+                } header: {
+                    Text("게임 환경변수")
+                } footer: {
+                    Text("보틀 환경변수보다 우선합니다.").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if game.launcher == .wine, launchedBy == nil {
+                Section {
+                    DllEditor(overrides: game.dllOverrides, recipe: recipeValues.dll) { dlls in edit { $0.dllOverrides = dlls } }
                 } header: {
                     Text("게임 DLL 오버라이드")
                 } footer: {
@@ -138,6 +149,23 @@ struct GameDetailView: View {
             Text("게임 목록에서만 지웁니다. 게임 파일과 세이브는 그대로 둡니다.")
         }
         .sheet(item: $selectedLog) { url in LogView(url: url) }
+    }
+
+    /// Steam이나 클라이언트가 켜는 게임이면 그 이름. 게임은 그쪽 환경을 물려받아 게임별 값이 닿지 않는다
+    private var launchedBy: String? {
+        switch library.recipeState.games[game.id]?.launch {
+        case .steam: return "Steam"
+        case .client(let id): return ClientApp.known.first { $0.id == id }?.name ?? id
+        case .exe, nil: return nil
+        }
+    }
+
+    /// 켤 때 합칠 레시피의 값. 드라이버가 아직 없으면 경로를 뺀 값만
+    private var recipeValues: (env: [String: String], dll: [String: String]) {
+        guard let entry = library.recipeState.games[game.id], entry.enabled, let recipe = library.recipe(entry.recipe),
+              let bottle = library.bottle(game.bottle) else { return ([:], [:]) }
+        let layer = try? RecipeLayer.values(of: recipe, bottle: bottle, paths: library.paths)
+        return (layer?.env ?? recipe.env, DllOverrides.merge([recipe.dllOverrides]))
     }
 
     private func statusText(_ running: RunningGame?) -> String {

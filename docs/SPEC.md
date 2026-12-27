@@ -83,6 +83,8 @@ $BOTTLE_HOME/
       prefix/                  # 실제 WINEPREFIX (drive_c 등)
       logs/                    # 실행 로그
   games.json                   # 게임 프로필 목록
+  recipes/<id>.json            # 앱에 든 게임별 레시피의 사본 (앱·install.sh가 똑같이 맞춘다)
+  recipe-state.json            # 게임마다 쓰는 레시피·켬/끔·켜는 방법, 등록 해제한 것, 그대로 쓰기로 한 DXVK 판
   cache/downloads/             # 받은 압축 파일
 ```
 
@@ -175,10 +177,11 @@ Phase 4부터는 `rendererDlls`(DXVK 전환 때 복사한 DLL 이름 배열)와 
 3. 로케일: `locale`이 있으면 `LANG`, `LC_ALL`
 4. 렌더러가 요구하는 DLL 오버라이드 (Mesa를 켠 보틀이면 `opengl32=n,b`와 zink 환경변수도), 그다음 실행 파일 폴더에 든 MSVC 런타임(`vcruntime140` 등)의 `n,b`
 5. 보틀 `env`, `dllOverrides`
-6. 게임 프로필의 `env`, `dllOverrides`
-7. CLI 인자 `--env KEY=VALUE`, `--debug`(이때 `WINEDEBUG=err+all,warn+module`)
+6. 게임 레시피의 값 (`recipes/<id>.json`의 `env`, `dllOverrides`, 드라이버 경로). `games.json`에 복사하지 않고 켤 때 합친다
+7. 게임 프로필의 `env`, `dllOverrides` (사용자가 직접 넣은 값)
+8. CLI 인자 `--env KEY=VALUE`, `--debug`(이때 `WINEDEBUG=err+all,warn+module`)
 
-DLL 오버라이드는 4\~7단계의 딕셔너리를 합친 뒤 한 번에 `WINEDLLOVERRIDES` 문자열로 만든다. 직렬화 형식은 `이름=모드`를 `;`로 이은 것이고, 같은 모드끼리 묶지 않으며 이름 순으로 정렬해 결과가 항상 같게 한다. 보틀·게임 `env`나 `--env`에 `WINEDLLOVERRIDES`를 직접 적으면 Wine 형식(`a,b=n,b;c=`)으로 읽어 그 단계의 오버라이드로 합친다. 통째로 바꾸지 않으므로 `--env WINEDLLOVERRIDES=x=n`을 줘도 렌더러·보틀 오버라이드는 남는다.
+DLL 오버라이드는 4\~8단계의 딕셔너리를 합친 뒤 한 번에 `WINEDLLOVERRIDES` 문자열로 만든다. 직렬화 형식은 `이름=모드`를 `;`로 이은 것이고, 같은 모드끼리 묶지 않으며 이름 순으로 정렬해 결과가 항상 같게 한다. 보틀·게임 `env`나 `--env`에 `WINEDLLOVERRIDES`를 직접 적으면 Wine 형식(`a,b=n,b;c=`)으로 읽어 그 단계의 오버라이드로 합친다. 통째로 바꾸지 않으므로 `--env WINEDLLOVERRIDES=x=n`을 줘도 렌더러·보틀 오버라이드는 남는다.
 
 ### prefix 초기화
 
@@ -262,6 +265,24 @@ DLL 오버라이드는 4\~7단계의 딕셔너리를 합친 뒤 한 번에 `WINE
   }
 ]
 ```
+
+### 게임별 레시피
+
+실제로 켜 본 설정을 `support/recipes/<id>.json`에 두고 앱에 넣는다. 설계는 `docs/superpowers/specs/2026-12-27-game-recipes-design.md`.
+
+- 찾기: 보틀의 `steamapps/appmanifest_<appid>.acf`(StateFlags의 4)와 실행 파일, 클라이언트 게임은 정해진 실행 파일 경로로 설치를 알아보고 게임을 등록한다
+- 켜는 방법 `launch`: `exe`(바로), `steam`(`steam://rungameid`), `client`(클라이언트를 연다). 뒤의 둘은 게임이 클라이언트 환경을 물려받아 게임별 환경변수가 닿지 않는다
+- `needs`: 최소 macOS, KosmicKrisp, DXVK, Mesa, WebView2, 보틀 언어, 보틀 DLL 오버라이드. 빠지면 켜기 전에 묻고, 준비할 때 받기 → 보틀 끄기 → 적용 순서로 한다
+- 절대 경로는 적지 않는다. 드라이버 경로는 `vulkanDriver`를 보고 켤 때 채운다
+- `verified`에는 직접 켜 본 기기만 적는다
+
+| 명령 | 동작 |
+| --- | --- |
+| `tequila recipe list` / `show <id>` | 레시피와 설치 여부 / 필요한 것, 알아 둘 것, 확인한 기기 |
+| `tequila recipe prepare <게임 id> [--yes]` | 빠진 것을 받아 적용. `--yes`는 확인한 DXVK 판으로도 바꾼다 |
+| `tequila game recipe <게임 id> on\|off` | 레시피 켜고 끄기 |
+| `tequila play <id> --no-recipe` | 이번만 레시피와 준비 확인 없이 |
+| `tequila client install stove [--yes]` | STOVE 설치 |
 
 ### 점검
 
@@ -419,5 +440,5 @@ Wine이 필요 없는 로직은 전부 단위 테스트로 덮고, Wine이 필�
 - 처음 설정(GUI): 런타임이나 보틀이 없으면 창이 뜬다. Rosetta 2(관리자 암호 창) → wine-staging 검증판 → 보틀(macOS 26 이상이면 DXVK 3.2) → (선택) CLI를 `~/.local/bin`에 연결하고 `~/.zprofile`에 PATH
 - 검증한 판 고정(`Pinned`): 버전을 고르지 않으면 wine-staging 11.23, DXVK 3.2(macOS 26 미만은 1.10.3-20230507-repack), KosmicKrisp 20261128_1, Mesa 26.3.1. 받은 파일은 GitHub digest가 없어도 고정한 sha256과 대조한다. `tequila runtime install latest`는 최신
 - gptk(애플 GPTK) 런타임은 라이선스가 개발·테스트용이라 GUI에서 기본으로 숨긴다 (설정 `showGPTK`, 런타임 탭의 체크박스)
-- 서명: 기본 ad-hoc. Developer ID와 공증 프로필이 있으면 `TEQUILA_SIGN_IDENTITY`, `TEQUILA_NOTARY_PROFILE`로 hardened runtime 서명·공증·staple (계정이 없어 아직 실행해 보지 않음)
+- 서명: 기본 ad-hoc. `scripts/make-signing-cert.sh`로 만든 이 맥 전용 인증서가 있으면 `build-app.sh`가 그것을 쓴다(배포 zip에는 쓰지 않음). Developer ID와 공증 프로필이 있으면 `TEQUILA_SIGN_IDENTITY`, `TEQUILA_NOTARY_PROFILE`로 hardened runtime 서명·공증·staple (계정이 없어 아직 실행해 보지 않음)
 

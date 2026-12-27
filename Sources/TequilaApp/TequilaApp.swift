@@ -82,12 +82,25 @@ struct MainView: View {
     @Environment(Library.self) private var library
     @Environment(\.scenePhase) private var scenePhase
     @State private var steam = SteamDesktop()
+    @State private var clients = ClientDesktop()
 
     var body: some View {
         @Bindable var library = library
-        WindowsDesktopView(steam: steam)
+        WindowsDesktopView(steam: steam, clients: clients)
         .frame(minWidth: 960, minHeight: 640)
         .task { await steam.run(library: library) }
+        .task { await clients.run(library: library) }
+        .task {
+            // 새로 받은 게임을 바탕화면에. 창이 보이는 동안만 30초마다
+            while !Task.isCancelled {
+                if NSApp.occlusionState.contains(.visible) { await library.scanRecipes() }
+                try? await Task.sleep(for: .seconds(30))
+            }
+        }
+        .background {
+            // 시트 하나에 두 개를 붙이지 않는다
+            Color.clear.sheet(item: $library.recipeSheet) { RecipeSheetView(sheet: $0).environment(library) }
+        }
         .onChange(of: library.steamViewerBottle) { _, bottle in if let bottle { steam.bottle = bottle } }
         .sheet(item: $library.sheet) { sheet in
             switch sheet {
@@ -111,7 +124,10 @@ struct MainView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             // 터미널에서 CLI로 바꾼 내용도 앱으로 돌아오면 반영한다
-            if phase == .active { library.reload() }
+            if phase == .active {
+                library.reload()
+                Task { await library.scanRecipes() }
+            }
         }
         .onAppear {
             if library.managerSelection == nil, let first = library.games.first { library.managerSelection = .game(first.id) }

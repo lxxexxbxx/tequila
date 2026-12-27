@@ -40,6 +40,7 @@ public struct GameStore: Sendable {
         }
         games.append(game)
         try save(games)
+        forgetDismissal(of: game)
     }
 
     public func update(_ game: GameProfile) throws {
@@ -51,6 +52,13 @@ public struct GameStore: Sendable {
         try save(games)
     }
 
+    /// 마지막 실행 시각을 지금으로
+    public func markPlayed(_ id: String) throws {
+        var game = try get(id)
+        game.lastPlayedAt = Date()
+        try update(game)
+    }
+
     /// 프로필만 지운다. 게임 파일은 건드리지 않는다.
     public func remove(_ ids: [String]) throws {
         let set = Set(ids)
@@ -59,7 +67,33 @@ public struct GameStore: Sendable {
         guard missing.isEmpty else {
             throw TequilaError.user("게임 프로필 없음: \(missing.sorted().joined(separator: ", "))")
         }
+        rememberRemoval(of: games.filter { set.contains($0.id) })
         try save(games.filter { !set.contains($0.id) })
+    }
+
+    // MARK: 레시피 (recipe-state.json을 읽을 수 없으면 건너뛴다. 게임 등록·해제까지 막지 않는다)
+
+    /// 사용자가 등록을 해제한 게임은 자동으로 다시 등록하지 않는다. 보틀째 지웠으면 기억할 것이 없다
+    private func rememberRemoval(of games: [GameProfile]) {
+        let recipes = RecipeStore(paths: paths).load().recipes
+        let scanner = RecipeScanner(paths: paths), bottles = BottleStore(paths: paths)
+        try? RecipeStateStore(paths: paths).update { state in
+            for game in games {
+                let entry = state.games.removeValue(forKey: game.id)
+                state.accepted[game.id] = nil
+                guard bottles.exists(game.bottle), let recipe = entry?.recipe ?? scanner.recipe(for: game, in: recipes)?.id else { continue }
+                let dismissal = RecipeState.Dismissal(recipe: recipe, bottle: game.bottle)
+                if !state.dismissed.contains(dismissal) { state.dismissed.append(dismissal) }
+            }
+        }
+    }
+
+    /// 사용자가 직접 다시 등록했다
+    private func forgetDismissal(of game: GameProfile) {
+        let store = RecipeStateStore(paths: paths)
+        guard let state = try? store.load(), state.dismissed.contains(where: { $0.bottle == game.bottle }),
+              let recipe = RecipeScanner(paths: paths).recipe(for: game, in: RecipeStore(paths: paths).load().recipes) else { return }
+        try? store.update { $0.dismissed.removeAll { $0 == .init(recipe: recipe.id, bottle: game.bottle) } }
     }
 
     public func using(bottle: String) throws -> [GameProfile] {

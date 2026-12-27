@@ -59,6 +59,10 @@ public struct Paths: Sendable, Equatable {
 
     public var settingsFile: URL { home.appendingPathComponent("settings.json") }
     public var gamesFile: URL { home.appendingPathComponent("games.json") }
+    /// 레시피로 옮기며 값을 빼기 전의 games.json
+    public var gamesBackupFile: URL { home.appendingPathComponent("games.json.before-recipes") }
+    public var recipesDir: URL { home.appendingPathComponent("recipes", isDirectory: true) }
+    public var recipeStateFile: URL { home.appendingPathComponent("recipe-state.json") }
 
     // MARK: 런타임
 

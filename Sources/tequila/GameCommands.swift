@@ -6,7 +6,7 @@ struct GameCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "game",
         abstract: "게임 프로필 관리 (games.json)",
-        subcommands: [Add.self, List.self, Remove.self, Launcher.self]
+        subcommands: [Add.self, List.self, Remove.self, Launcher.self, RecipeSwitch.self]
     )
 
     struct Add: ParsableCommand {
@@ -158,11 +158,28 @@ struct PlayCommand: ParsableCommand {
     @Flag(name: .customLong("no-steam-wait"), help: "Steam 게임이어도 Steam 클라이언트 로그인을 기다리지 않는다")
     var noSteamWait = false
 
+    @Flag(name: .customLong("no-recipe"), help: "이번 한 번만 레시피의 값과 준비 확인 없이 켠다 (켜는 방법은 그대로)")
+    var noRecipe = false
+
     func run() throws {
         let ctx = AppContext.make()
         let store = GameStore(paths: ctx.paths)
         let game = try store.get(id)
-        if !noSteamWait, SteamClient.needsClient(game, paths: ctx.paths) {
+        if !noRecipe, let (_, check) = try RecipeNeeds(paths: ctx.paths).check(game) {
+            if let minimum = check.unsupportedMacOS {
+                throw TequilaError.user("이 레시피에는 macOS \(minimum) 이상이 필요합니다. 레시피 없이 켜려면 --no-recipe")
+            }
+            guard check.missing.isEmpty else {
+                throw TequilaError.user("빠진 것이 있어 켜지 않았습니다: \(check.missing.map(\.title).joined(separator: ", "))\n준비하려면: tequila recipe prepare \(id)")
+            }
+            if let dxvk = check.differentDXVK {
+                Console.print(Console.paint("확인한 판은 DXVK \(dxvk.verified), 지금은 \(dxvk.current)입니다 (바꾸려면 tequila recipe prepare \(id))", .dim))
+            }
+        }
+        let target = try LaunchTarget.resolve(
+            game, among: (try? store.all()) ?? [], extraEnv: try EnvironmentKey.parseAssignments(env), paths: ctx.paths, runner: ctx.runner
+        )
+        if !noSteamWait, target.waitsForSteam {
             try SteamClient(bottle: game.bottle, paths: ctx.paths, runner: ctx.runner).prepare(
                 among: (try? store.all()) ?? [],
                 start: { steam in
@@ -174,12 +191,14 @@ struct PlayCommand: ParsableCommand {
                 }
             )
         }
-        let launch = try GameLaunch.start(game, paths: ctx.paths, runner: ctx.runner, options: .init(
-            extraEnv: try EnvironmentKey.parseAssignments(env), debug: debug, detach: detach, verbose: verbose
+        let launch = try GameLaunch.start(target.profile, paths: ctx.paths, runner: ctx.runner, options: .init(
+            extraEnv: target.extraEnv, debug: debug, detach: detach, verbose: verbose, useRecipe: !noRecipe
         ))
+        if target.profile.id != game.id { try? store.markPlayed(game.id) }
         Console.print("\(game.displayTitle) (\(launch.runnerDescription))")
         for w in launch.warnings { Console.warning(w) }
         for n in launch.notes { Console.print(n) }
+        if let notice = target.notice { Console.print(notice) }
         if detach {
             Console.print("PID \(launch.handle.pid)")
             if let log = launch.logFile { Console.print("로그: \(log.path)") }

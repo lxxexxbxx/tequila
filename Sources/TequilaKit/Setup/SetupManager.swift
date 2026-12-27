@@ -87,8 +87,11 @@ public struct SetupFile: Codable, Equatable, Sendable {
         public var env: [String: String]
         public var dllOverrides: [String: String]
         public var launcher: GameLauncher
+        /// 쓰는 레시피와 켜는 방법. 레시피의 값은 넣지 않는다
+        public var recipe: RecipeState.Entry?
 
-        public init(id: String, title: String? = nil, bottle: String, exe: String, args: [String] = [], env: [String: String] = [:], dllOverrides: [String: String] = [:], launcher: GameLauncher = .wine) {
+        public init(id: String, title: String? = nil, bottle: String, exe: String, args: [String] = [], env: [String: String] = [:], dllOverrides: [String: String] = [:], launcher: GameLauncher = .wine, recipe: RecipeState.Entry? = nil) {
+            self.recipe = recipe
             self.launcher = launcher
             self.id = id
             self.title = title
@@ -99,7 +102,7 @@ public struct SetupFile: Codable, Equatable, Sendable {
             self.dllOverrides = dllOverrides
         }
 
-        enum CodingKeys: String, CodingKey { case id, title, bottle, exe, args, env, dllOverrides, launcher }
+        enum CodingKeys: String, CodingKey { case id, title, bottle, exe, args, env, dllOverrides, launcher, recipe }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -111,6 +114,7 @@ public struct SetupFile: Codable, Equatable, Sendable {
             env = try c.decodeIfPresent([String: String].self, forKey: .env) ?? [:]
             dllOverrides = try c.decodeIfPresent([String: String].self, forKey: .dllOverrides) ?? [:]
             launcher = try c.decodeIfPresent(GameLauncher.self, forKey: .launcher) ?? .wine
+            recipe = try c.decodeIfPresent(RecipeState.Entry.self, forKey: .recipe)
         }
 
         public func encode(to encoder: Encoder) throws {
@@ -123,6 +127,7 @@ public struct SetupFile: Codable, Equatable, Sendable {
             try c.encode(env, forKey: .env)
             try c.encode(dllOverrides, forKey: .dllOverrides)
             if launcher != .wine { try c.encode(launcher, forKey: .launcher) }
+            try c.encodeIfPresent(recipe, forKey: .recipe)
         }
     }
 
@@ -235,10 +240,12 @@ public final class SetupManager: Sendable {
             )
         }
         let home = paths.userHome.path
+        // 깨진 상태 파일로 내보내면 옮긴 맥에서 레시피가 빠진다. 던져서 옛 설정 파일을 남긴다
+        let recipes = try RecipeStateStore(paths: paths).load().games
         let games = try GameStore(paths: paths).all().map { g in
             SetupFile.GameSetup(
                 id: g.id, title: g.title, bottle: g.bottle, exe: HomePath.abbreviate(g.exe, home: home),
-                args: g.args, env: g.env, dllOverrides: g.dllOverrides, launcher: g.launcher
+                args: g.args, env: g.env, dllOverrides: g.dllOverrides, launcher: g.launcher, recipe: recipes[g.id]
             )
         }
         return SetupFile(
@@ -436,6 +443,12 @@ public final class SetupManager: Sendable {
             }
         }
         try games.save(profiles)
+        // 레시피를 쓰던 게임은 레시피를 잇고, 옛 설정 파일에 든 같은 값(다른 맥의 경로 포함)은 뺀다
+        let applied = (setup?.games ?? []).filter { bottles.store.exists($0.bottle) }
+        try RecipeStateStore(paths: paths).update { state in
+            for g in applied { if let recipe = g.recipe { state.games[g.id] = recipe } }
+        }
+        try RecipeSync(paths: paths).stripEqualValues(applied.map(\.id))
 
         // 4. 맥용 NW.js (NW.js로 실행하는 게임이 있을 때만)
         if profiles.contains(where: { $0.launcher == .nwjs }) {

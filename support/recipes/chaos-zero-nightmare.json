@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "chaos-zero-nightmare",
+  "title": "카오스 제로 나이트메어",
+  "match": {
+    "client": "stove",
+    "exe": "C:\\ProgramData\\Smilegate\\Games\\ChaosZeroNightmare\\bin\\ssr-stove-shield.exe"
+  },
+  "launch": "client",
+  "needs": {
+    "minimumMacOS": 26,
+    "kosmicKrisp": "20261128_1",
+    "mesa": "26.3.1",
+    "webView2": true,
+    "locale": "ko_KR.UTF-8",
+    "dllOverrides": {
+      "concrt140": "n,b",
+      "msvcp140": "n,b",
+      "msvcp140_1": "n,b",
+      "vcruntime140": "n,b",
+      "vcruntime140_1": "n,b"
+    }
+  },
+  "notices": [
+    { "kind": "info", "text": "STOVE 창에서 게임 시작을 눌러야 켜집니다." },
+    { "kind": "info", "text": "처음 켜면 게임이 약 7GB를 더 받습니다." }
+  ],
+  "verified": [
+    { "chip": "M6", "macOS": "27.3", "date": "2026-12-26" },
+    { "chip": "M2", "macOS": "26.2", "date": "2026-12-09", "note": "Mesa를 보틀이 아니라 게임 폴더에 넣어 확인함" }
+  ]
+}

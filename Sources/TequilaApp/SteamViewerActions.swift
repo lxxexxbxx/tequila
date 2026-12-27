@@ -125,6 +125,30 @@ extension Library {
         }
     }
 
+    /// 보틀마다 설치된 클라이언트 (STOVE 등). 바탕화면 아이콘이 된다
+    var installedClients: [InstalledClient] {
+        bottles.flatMap { bottle in
+            ClientApp.known.filter { $0.isInstalled(in: bottle.name, paths: paths) }.map { InstalledClient(client: $0, bottle: bottle.name) }
+        }
+        .map { entry in
+            var entry = entry
+            // 같은 클라이언트가 여러 보틀에 있으면 보틀 이름을 붙인다
+            if bottles.filter({ entry.client.isInstalled(in: $0.name, paths: paths) }).count > 1 { entry.showBottle = true }
+            return entry
+        }
+    }
+
+    /// 클라이언트를 Windows 화면 안에 보이게 켠다. 이미 켜져 있으면 클라이언트가 스스로 창을 다시 띄운다
+    func openClient(_ client: ClientApp, bottle: String) {
+        let env = ClientCapture.environment(for: client, paths: paths)
+        do {
+            _ = try GameLaunch.start(client.profile(bottle: bottle), paths: paths, runner: runner,
+                                     options: .init(extraEnv: env, detach: true))
+        } catch {
+            report(error)
+        }
+    }
+
     /// Steam 프로필로 Steam을 켠다 (등록된 프로필이면 실행 중으로 보인다)
     func startSteam(_ bottle: String) {
         let profile = steamProfile(bottle)
@@ -161,4 +185,12 @@ extension Library {
         }
         startSteam(bottle)
     }
+}
+
+struct InstalledClient: Identifiable {
+    let client: ClientApp
+    let bottle: String
+    var showBottle = false
+    var id: String { "\(client.id)@\(bottle)" }
+    var title: String { showBottle ? "\(client.name) (\(bottle))" : client.name }
 }

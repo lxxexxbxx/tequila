@@ -12,14 +12,16 @@ public enum LogWriter {
         public var workingDirectory: String?
         public var environment: [(key: String, value: String)]
         public var start: Date
+        public var recipe: RecipeLayer?
 
-        public init(command: [String], runtimeID: String, renderer: Renderer, workingDirectory: String?, environment: [(key: String, value: String)], start: Date) {
+        public init(command: [String], runtimeID: String, renderer: Renderer, workingDirectory: String?, environment: [(key: String, value: String)], start: Date, recipe: RecipeLayer? = nil) {
             self.command = command
             self.runtimeID = runtimeID
             self.renderer = renderer
             self.workingDirectory = workingDirectory
             self.environment = environment
             self.start = start
+            self.recipe = recipe
         }
     }
 
@@ -80,6 +82,11 @@ public enum LogWriter {
         text += "렌더러: \(header.renderer.rawValue)\n"
         if let wd = header.workingDirectory { text += "작업 디렉터리: \(wd)\n" }
         text += "시작: \(isoTime(header.start))\n"
+        if let recipe = header.recipe {
+            text += "레시피: \(recipe.recipe)\n"
+            for (k, v) in recipe.env.sorted(by: { $0.key < $1.key }) { text += "  \(k)=\(v)\n" }
+            if !recipe.dllOverrides.isEmpty { text += "  DLL \(DllOverrides.serialize(recipe.dllOverrides))\n" }
+        }
         text += "환경변수:\n"
         for (k, v) in header.environment { text += "  \(k)=\(v)\n" }
         text += "----- Wine 출력 -----\n"

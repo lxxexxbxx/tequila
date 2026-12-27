@@ -1,6 +1,7 @@
 #!/bin/zsh
 # GUI 앱 빌드: TequilaApp(release)을 Tequila.app 번들로 묶어 ~/Applications에 설치한다.
-# Xcode 없이 Command Line Tools만으로 된다. 서명은 기본 ad-hoc(이 맥에서만 실행).
+# Xcode 없이 Command Line Tools만으로 된다. 서명은 scripts/make-signing-cert.sh로 만든 인증서가 있으면 그것으로,
+# 없으면 ad-hoc (ad-hoc은 빌드할 때마다 macOS가 다른 앱으로 봐서 화면 기록 권한을 다시 줘야 한다).
 # CLI(tequila)도 함께 빌드해 앱 안(Contents/Resources/bin/tequila)에 넣고, ~/.local/bin/tequila에도 설치한다
 # (앱만 새로 깔면 CLI가 옛 버전으로 남던 것). 배포용 zip은 scripts/package.sh.
 #
@@ -9,7 +10,8 @@
 #   TEQUILA_SKIP_CLI=1 ./scripts/build-app.sh   # ~/.local/bin은 건드리지 않음 (앱 안에는 넣는다)
 #
 # 환경 변수: TEQUILA_APP_DIR (기본 ~/Applications), TEQUILA_BIN_DIR (기본 ~/.local/bin), TEQUILA_SKIP_CLI,
-#   TEQUILA_SIGN_IDENTITY (기본 "-" = ad-hoc. "Developer ID Application: …"이면 hardened runtime·타임스탬프로 서명),
+#   TEQUILA_SIGN_IDENTITY (기본: "Tequila Local Signing"이 있으면 그것, 없으면 "-" = ad-hoc.
+#   "Developer ID Application: …"이면 hardened runtime·타임스탬프로 서명),
 #   TEQUILA_BUNDLE_ID (기본 local.tequila.app)
 # 아이콘은 assets/AppIcon.icns를 쓴다. 다시 그리려면: swift scripts/make-icon.swift assets/AppIcon.icns assets/AppIcon-1024.png
 set -euo pipefail
@@ -21,7 +23,16 @@ BIN_DIR="${TEQUILA_BIN_DIR:-$HOME/.local/bin}"
 ICON="$REPO/assets/AppIcon.icns"
 VERSION="$(cat "$REPO/VERSION" 2>/dev/null || echo 0.0.0)"
 BUILD="$(git -C "$REPO" describe --always --dirty 2>/dev/null || echo dev)"
-IDENTITY="${TEQUILA_SIGN_IDENTITY:--}"
+LOCAL_IDENTITY="Tequila Local Signing"
+IDENTITY="${TEQUILA_SIGN_IDENTITY:-}"
+if [[ -z "$IDENTITY" ]]; then
+  # 신뢰 설정을 하지 않은 인증서라 -v(유효한 것만)로는 나오지 않는다
+  if [[ "$(security find-identity -p codesigning)" == *"\"$LOCAL_IDENTITY\""* ]]; then
+    IDENTITY="$LOCAL_IDENTITY"
+  else
+    IDENTITY="-"
+  fi
+fi
 BUNDLE_ID="${TEQUILA_BUNDLE_ID:-local.tequila.app}"
 
 step() { print -P "%B==> $1%b"; }
@@ -32,9 +43,14 @@ swift build -c release --product tequila --package-path "$REPO"
 BIN_PATH="$(swift build -c release --package-path "$REPO" --show-bin-path)"
 BIN="$BIN_PATH/TequilaApp"
 CLI="$BIN_PATH/tequila"
-# Windows 화면의 Steam을 Dock 아이콘 없이 켜는 라이브러리. Wine이 x86_64라 x86_64로 (support/nodock/nodock.m)
+# Windows 화면의 Steam을 Dock 아이콘 없이 켜는 라이브러리. Wine이 x86_64라 x86_64로 (support/nodock/nodock.m).
+# 맥의 소리 출력이 바뀌면 Wine 소리도 따라가게 하는 것도 여기 든다 (audiofollow.m)
 NODOCK="$BIN_PATH/libtequila-nodock.dylib"
-clang -arch x86_64 -dynamiclib -O2 -fobjc-arc -framework AppKit -o "$NODOCK" "$REPO/support/nodock/nodock.m"
+clang -arch x86_64 -dynamiclib -O2 -fobjc-arc -framework AppKit -framework Carbon -framework AudioToolbox -framework CoreAudio \
+  -o "$NODOCK" "$REPO/support/nodock/nodock.m" "$REPO/support/nodock/audiofollow.m"
+# 엘든링용 중계 Vulkan 드라이버 (support/vkshim/vkshim.c)
+VKSHIM="$BIN_PATH/libtequila-vkshim.dylib"
+clang -arch x86_64 -dynamiclib -O2 -Wall -fvisibility=hidden -o "$VKSHIM" "$REPO/support/vkshim/vkshim.c"
 
 step "번들: $APP"
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/tequila-app.XXXXXX")"
@@ -46,6 +62,11 @@ cp "$CLI" "$STAGE/Tequila.app/Contents/Resources/bin/tequila"
 # 앱이 켜질 때 데이터 폴더(components/nodock)로 복사해 쓴다 (SteamNoDock.install)
 mkdir -p "$STAGE/Tequila.app/Contents/Resources/lib"
 cp "$NODOCK" "$STAGE/Tequila.app/Contents/Resources/lib/libtequila-nodock.dylib"
+# components/vkshim으로 복사해 쓴다 (VulkanShim.install)
+cp "$VKSHIM" "$STAGE/Tequila.app/Contents/Resources/lib/libtequila-vkshim.dylib"
+# 확인된 게임 설정. 앱이 켜질 때 데이터 폴더의 recipes/를 이것과 똑같이 맞춘다 (RecipeStore.install)
+mkdir -p "$STAGE/Tequila.app/Contents/Resources/recipes"
+cp "$REPO"/support/recipes/*.json "$STAGE/Tequila.app/Contents/Resources/recipes/"
 if [[ -f "$ICON" ]]; then
   cp "$ICON" "$STAGE/Tequila.app/Contents/Resources/AppIcon.icns"
 else
@@ -70,6 +91,7 @@ cat > "$STAGE/Tequila.app/Contents/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.games</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>NSMicrophoneUsageDescription</key><string>Windows 게임의 음성 채팅에 마이크를 씁니다.</string>
   <key>CFBundleDocumentTypes</key>
   <array>
     <dict>
@@ -98,15 +120,18 @@ cat > "$STAGE/Tequila.app/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
-if [[ "$IDENTITY" == "-" ]]; then
-  codesign --force --sign - "$STAGE/Tequila.app/Contents/Resources/bin/tequila"
-  codesign --force --sign - "$STAGE/Tequila.app/Contents/Resources/lib/libtequila-nodock.dylib"
-  codesign --force --sign - "$STAGE/Tequila.app"
+if [[ "$IDENTITY" == "-" || "$IDENTITY" == "$LOCAL_IDENTITY" ]]; then
+  step "서명: $IDENTITY"
+  codesign --force --sign "$IDENTITY" "$STAGE/Tequila.app/Contents/Resources/bin/tequila"
+  codesign --force --sign "$IDENTITY" "$STAGE/Tequila.app/Contents/Resources/lib/libtequila-nodock.dylib"
+  codesign --force --sign "$IDENTITY" "$STAGE/Tequila.app/Contents/Resources/lib/libtequila-vkshim.dylib"
+  codesign --force --sign "$IDENTITY" "$STAGE/Tequila.app"
 else
   # 공증(notarytool)을 받으려면 hardened runtime과 보안 타임스탬프가 있어야 한다. 안쪽 실행 파일부터 서명
   step "서명: $IDENTITY"
   codesign --force --options runtime --timestamp --sign "$IDENTITY" "$STAGE/Tequila.app/Contents/Resources/bin/tequila"
   codesign --force --timestamp --sign "$IDENTITY" "$STAGE/Tequila.app/Contents/Resources/lib/libtequila-nodock.dylib"
+  codesign --force --timestamp --sign "$IDENTITY" "$STAGE/Tequila.app/Contents/Resources/lib/libtequila-vkshim.dylib"
   codesign --force --options runtime --timestamp --sign "$IDENTITY" "$STAGE/Tequila.app"
 fi
 codesign --verify --strict "$STAGE/Tequila.app"

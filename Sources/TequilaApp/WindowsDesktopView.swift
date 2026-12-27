@@ -6,17 +6,41 @@ import TequilaKit
 ///
 /// Wine에서 검게 나오는 Steam 창은 CEF 원격 디버깅으로 실시간 화면을 받아 이 안에 창으로 그린다 (`SteamDesktop`).
 /// 게임 화면은 Wine이 직접 그리므로 따로 맥 창으로 뜬다. Steam 연결(`steam`)은 창의 뿌리(MainView)가 붙잡고 돌린다.
-/// 게임·보틀 관리는 이 안에 뜨는 Tequila 창(`ManagerWindowFrame`)이다
+/// 게임·보틀 관리는 이 안에 뜨는 Tequila 창(`ManagerWindowFrame`)이다.
+/// STOVE 같은 다른 클라이언트는 숨긴 맥 창을 캡처해 Wine 창 자리 그대로 그린다 (`ClientDesktop`)
 struct WindowsDesktopView: View {
+    /// 겹쳐 그리는 창 무리. 누른 무리가 맨 앞으로 온다
+    enum Layer { case steam, clients, manager }
+
     static let taskbarHeight: CGFloat = 48
 
     @Environment(Library.self) private var library
     let steam: SteamDesktop
+    let clients: ClientDesktop
     @State private var startMenu = false
     @State private var confirmRestart = false
     @State private var selectedIcon: String?
-    /// Tequila 창이 Steam 창들보다 앞인가 (누른 쪽이 앞으로)
-    @State private var managerFront = true
+    /// 뒤에서 앞 순서
+    @State private var layers: [Layer] = [.steam, .clients, .manager]
+    /// Tequila 창이 맨 앞인가
+    private var managerFront: Bool { layers.last == .manager }
+
+    /// 보이는 창이 있는 무리 중 맨 앞 (숨은 Steam 창이나 닫힌 Tequila 창은 세지 않는다)
+    private var frontLayer: Layer? {
+        layers.last { layer in
+            switch layer {
+            case .steam: steam.topLevel.contains { !$0.minimized && !$0.hidden }
+            case .clients: clients.windows.contains { $0.isMain && !$0.minimized }
+            case .manager: library.managerOpen && !library.managerMinimized
+            }
+        }
+    }
+
+    private func raise(_ layer: Layer) {
+        guard layers.last != layer else { return }
+        layers.removeAll { $0 == layer }
+        layers.append(layer)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -25,15 +49,26 @@ struct WindowsDesktopView: View {
                     Wallpaper()
                         .onTapGesture { startMenu = false; selectedIcon = nil }
                     DesktopIcons(steam: steam, selected: $selectedIcon, rows: max(1, Int((geo.size.height - 16) / 100)),
-                                 openSteam: openSteam, openTequila: openTequila)
+                                 openSteam: openSteam, openTequila: openTequila, openClient: openClient)
                         .padding(8)
                     stateCard
                         .frame(width: geo.size.width, height: geo.size.height)
-                    if !managerFront { managerWindow(bounds: geo.size) }
-                    ForEach(steam.topLevel.filter { !$0.minimized && !$0.hidden }) { window in
-                        SteamWindowFrame(window: window, desktop: steam, bounds: geo.size)
+                    ForEach(layers, id: \.self) { layer in
+                        switch layer {
+                        case .steam:
+                            ForEach(steam.topLevel.filter { !$0.minimized && !$0.hidden }) { window in
+                                SteamWindowFrame(window: window, desktop: steam, bounds: geo.size)
+                            }
+                        case .clients:
+                            ForEach(clients.windows.filter { !$0.minimized }) { window in
+                                ClientWindowView(window: window) { clients.focus(window) }
+                            }
+                        case .manager:
+                            managerWindow(bounds: geo.size)
+                        }
                     }
-                    if managerFront { managerWindow(bounds: geo.size) }
+                    DesktopNotices()
+                        .frame(width: geo.size.width, height: geo.size.height, alignment: .bottomTrailing)
                     if startMenu {
                         Color.black.opacity(0.001)
                             .onTapGesture { startMenu = false }
@@ -46,16 +81,23 @@ struct WindowsDesktopView: View {
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
+                // 바탕화면보다 큰 창이 있으면 ZStack이 그만큼 커진다: 크기를 묶고 잘라야 작업 표시줄 뒤로 비치지 않는다
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
                 .clipped()
+                .contentShape(Rectangle())
+                .onAppear { clients.bounds = geo.size }
+                .onChange(of: geo.size) { _, size in clients.bounds = size }
             }
-            Taskbar(steam: steam, startMenu: $startMenu, managerFront: managerFront, openSteam: openSteam, openTequila: openTequila)
+            Taskbar(steam: steam, clients: clients, startMenu: $startMenu, front: frontLayer,
+                    openSteam: openSteam, openTequila: openTequila)
                 .frame(height: Self.taskbarHeight)
         }
         .animation(.easeOut(duration: 0.15), value: startMenu)
-        .onChange(of: library.managerRaises) { managerFront = true }
-        // Steam 창을 누르거나 Steam이 스스로 창을 앞으로 하면 Tequila 창은 그 뒤로
-        .onChange(of: steam.focusSerial) { managerFront = false }
-        .onChange(of: steam.raiseRequests) { managerFront = false }
+        .onChange(of: library.managerRaises) { raise(.manager) }
+        // Steam 창을 누르거나 Steam이 스스로 창을 앞으로 하면 그 무리가 맨 앞으로
+        .onChange(of: steam.focusSerial) { raise(.steam) }
+        .onChange(of: steam.raiseRequests) { raise(.steam) }
+        .onChange(of: clients.focusSerial) { raise(.clients) }
         .preferredColorScheme(.dark)
         .confirmationDialog("Steam을 끄고 창 보기를 켠 채로 다시 켤까요?", isPresented: $confirmRestart) {
             Button("Steam 다시 켜기") {
@@ -80,12 +122,24 @@ struct WindowsDesktopView: View {
                 library.openSteamMainWindow(bottle)
             }
         case .off:
-            library.setSteamViewer(bottle, enabled: true)
-            library.startSteam(bottle)
+            library.checkingRecipes(in: bottle) {
+                library.setSteamViewer(bottle, enabled: true)
+                library.startSteam(bottle)
+            }
         case .withoutViewer:
             confirmRestart = true
         default:
             break
+        }
+    }
+
+    /// 클라이언트 아이콘: 창이 있으면 앞으로, 없으면 켠다 (이미 켜져 있으면 클라이언트가 스스로 창을 다시 띄운다)
+    private func openClient(_ client: ClientApp, bottle: String) {
+        startMenu = false
+        if let window = clients.primaries.last(where: { $0.client == client }) {
+            clients.focus(window)
+        } else {
+            library.checkingRecipes(in: bottle) { library.openClient(client, bottle: bottle) }
         }
     }
 
@@ -97,14 +151,24 @@ struct WindowsDesktopView: View {
 
     @ViewBuilder private func managerWindow(bounds: CGSize) -> some View {
         if library.managerOpen && !library.managerMinimized {
-            ManagerWindowFrame(bounds: bounds, focused: managerFront) { managerFront = true }
+            ManagerWindowFrame(bounds: bounds, focused: managerFront) { raise(.manager) }
         }
     }
 
     /// Steam이 화면에 없을 때 바탕화면 가운데 띄우는 안내
     @ViewBuilder private var stateCard: some View {
         let restarting = steam.bottle.map { library.steamRestarting.contains($0) } ?? false
-        if restarting {
+        if clients.needsPermission {
+            DesktopCard(title: "화면 기록 권한이 필요합니다",
+                        detail: "STOVE 같은 클라이언트 창을 Windows 화면 안에 보이려면 Tequila가 그 창 화면을 받아야 합니다. 시스템 설정 › 개인정보 보호 및 보안 › 화면 및 시스템 오디오 녹음의 위쪽 목록(아래쪽 \u{2018}시스템 오디오만 녹음\u{2019}이 아님)에서 Tequila를 켠 뒤 Tequila를 다시 여세요. 이미 켜져 있으면 −로 지우고 +로 다시 추가하세요.") {
+                Button("시스템 설정 열기") {
+                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        } else if restarting {
             DesktopCard(title: "Steam을 다시 켜는 중…", detail: "꺼지기를 기다린 뒤 창 보기를 켠 채로 켭니다.", progress: true)
         } else {
             switch steam.phase {
@@ -188,6 +252,7 @@ private struct DesktopIcons: View {
     let rows: Int
     let openSteam: () -> Void
     let openTequila: () -> Void
+    let openClient: (ClientApp, String) -> Void
 
     var body: some View {
         LazyHGrid(rows: Array(repeating: GridItem(.fixed(92), spacing: 8), count: rows), alignment: .top, spacing: 8) {
@@ -195,7 +260,12 @@ private struct DesktopIcons: View {
                 icon("steam", title: "Steam", action: openSteam) { SymbolIcon(symbol: "cloud.fill", tint: .blue, size: 46) }
             }
             icon("tequila", title: "Tequila", action: openTequila) { AppIconImage(size: 46) }
-            ForEach(library.games.filter { !SteamClient.isSteamExe($0.exe) }, id: \.id) { game in
+            ForEach(library.installedClients) { entry in
+                icon(entry.id, title: entry.title, action: { openClient(entry.client, entry.bottle) }) {
+                    SymbolIcon(symbol: "flame.fill", tint: .orange, size: 46)
+                }
+            }
+            ForEach(library.desktopGames, id: \.id) { game in
                 icon(game.id, title: game.displayTitle, action: { library.play(game) }) { GameIconView(game: game, size: 46) }
             }
         }
@@ -495,6 +565,9 @@ private struct ManagerWindowFrame: View {
                 Button("Steam 게임 받기…") { library.sheet = .steamGet }
                 Button("윈도우에서 가져오기…") { library.sheet = .importTransfer }
                     .disabled(library.bottles.isEmpty)
+                ForEach(library.installableClients) { client in
+                    Button("\(client.name) 설치…") { library.askToInstall(client) }
+                }
             } label: {
                 Label("추가", systemImage: "plus")
             }
@@ -550,8 +623,9 @@ private struct ManagerWindowFrame: View {
 private struct Taskbar: View {
     @Environment(Library.self) private var library
     let steam: SteamDesktop
+    let clients: ClientDesktop
     @Binding var startMenu: Bool
-    let managerFront: Bool
+    let front: WindowsDesktopView.Layer?
     let openSteam: () -> Void
     let openTequila: () -> Void
 
@@ -574,12 +648,12 @@ private struct Taskbar: View {
                 } label: { AppIconImage(size: 24) }
                 if !steam.topLevel.isEmpty { Divider().frame(height: 24).padding(.horizontal, 4) }
                 ForEach(steam.topLevel.reversed()) { window in
-                    // 맨 앞: 이 Steam 창이 Steam 창들 중 앞이고 Tequila 창이 그 위에 떠 있지 않다
-                    let front = steam.focusedID == window.id && !window.minimized && !(managerFront && managerVisible)
-                    TaskbarButton(active: front, help: window.title) {
+                    // 맨 앞: Steam 무리가 앞이고 이 창이 Steam 창들 중 앞
+                    let isFront = front == .steam && steam.focusedID == window.id && !window.minimized && !window.hidden
+                    TaskbarButton(active: isFront, help: window.title) {
                         if window.hidden, let bottle = steam.bottle, window.title == "Steam" {
                             library.openSteamMainWindow(bottle)
-                        } else if front {
+                        } else if isFront {
                             window.minimized = true
                         } else {
                             steam.focus(window)
@@ -587,6 +661,19 @@ private struct Taskbar: View {
                     } label: {
                         Text(window.title).font(.system(size: 12)).lineLimit(1).frame(maxWidth: 140)
                             .foregroundStyle(window.hidden ? .secondary : .primary)
+                    }
+                }
+                ForEach(clients.primaries.reversed()) { window in
+                    let isFront = front == .clients && clients.isFocused(window)
+                    TaskbarButton(active: isFront, help: window.displayTitle) {
+                        // 맨 앞이면 내리고, 아니면 (되돌려) 앞으로
+                        if isFront { window.send(ClientCapture.minimize(window: window.id)) } else { clients.focus(window) }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "flame.fill").foregroundStyle(.orange)
+                            Text(window.displayTitle).font(.system(size: 12)).lineLimit(1).frame(maxWidth: 140)
+                                .foregroundStyle(window.minimized ? .secondary : .primary)
+                        }
                     }
                 }
                 ForEach(runningGames, id: \.id) { game in
@@ -611,6 +698,7 @@ private struct Taskbar: View {
     }
 
     private var managerVisible: Bool { library.managerOpen && !library.managerMinimized }
+    private var managerFront: Bool { front == .manager }
 
     private var runningGames: [GameProfile] {
         library.running.keys.sorted().compactMap(library.game).filter { !SteamClient.isSteamExe($0.exe) }
@@ -757,6 +845,9 @@ private struct StartMenu: View {
                     Label { Text("Tequila") } icon: { AppIconImage(size: 18) }
                 }
                 .buttonStyle(.plain)
+                ForEach(library.installableClients) { client in
+                    Button("\(client.name) 설치…") { close(); library.askToInstall(client) }
+                }
                 Spacer()
                 Text("게임 창은 맥 창으로 따로 뜹니다").font(.caption).foregroundStyle(.secondary)
             }
@@ -769,7 +860,7 @@ private struct StartMenu: View {
     }
 
     private var games: [GameProfile] {
-        let all = library.games.filter { !SteamClient.isSteamExe($0.exe) }
+        let all = library.desktopGames
         let q = search.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return all }
         return all.filter { $0.displayTitle.localizedCaseInsensitiveContains(q) || $0.id.localizedCaseInsensitiveContains(q) }

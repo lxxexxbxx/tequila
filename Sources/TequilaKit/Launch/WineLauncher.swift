@@ -20,6 +20,7 @@ public struct LaunchOptions: Sendable {
     public var detach: Bool
     public var verbose: Bool
     public var game: GameProfile?
+    public var recipe: RecipeLayer?
     public var currentDirectory: String
     public var inherited: [String: String]
 
@@ -32,6 +33,7 @@ public struct LaunchOptions: Sendable {
         detach: Bool = false,
         verbose: Bool = false,
         game: GameProfile? = nil,
+        recipe: RecipeLayer? = nil,
         currentDirectory: String = FileManager.default.currentDirectoryPath,
         inherited: [String: String] = ProcessInfo.processInfo.environment
     ) {
@@ -43,6 +45,7 @@ public struct LaunchOptions: Sendable {
         self.detach = detach
         self.verbose = verbose
         self.game = game
+        self.recipe = recipe
         self.currentDirectory = currentDirectory
         self.inherited = inherited
     }
@@ -96,7 +99,7 @@ public final class WineLauncher: Sendable {
             .map(AppLocalRuntime.overrides(inDirectory:)) ?? [:]
         let resolved = try bottles.resolve(
             config, game: options.game, cliEnv: options.cliEnv, debug: options.debug, inherited: options.inherited,
-            appLocalDllOverrides: appLocal
+            appLocalDllOverrides: appLocal, recipe: options.recipe
         )
         let env = resolved.environment.variables
 
@@ -137,7 +140,8 @@ public final class WineLauncher: Sendable {
                     renderer: config.renderer,
                     workingDirectory: workingDirectory,
                     environment: resolved.environment.loggedVariables,
-                    start: Date()
+                    start: Date(),
+                    recipe: options.recipe
                 )
             )
             LogWriter.prune(paths.logsDir(config.name))

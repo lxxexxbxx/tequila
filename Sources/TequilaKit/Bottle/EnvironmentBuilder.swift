@@ -76,6 +76,9 @@ public struct EnvironmentLayers: Sendable, Equatable {
     /// 5. 보틀 설정
     public var bottleEnv: [String: String]
     public var bottleDllOverrides: [String: String]
+    /// 5-1. 레시피 (`RecipeLayer`)
+    public var recipeEnv: [String: String]
+    public var recipeDllOverrides: [String: String]
     /// 6. 게임 프로필
     public var gameEnv: [String: String]
     public var gameDllOverrides: [String: String]
@@ -92,6 +95,8 @@ public struct EnvironmentLayers: Sendable, Equatable {
         appLocalDllOverrides: [String: String] = [:],
         bottleEnv: [String: String] = [:],
         bottleDllOverrides: [String: String] = [:],
+        recipeEnv: [String: String] = [:],
+        recipeDllOverrides: [String: String] = [:],
         gameEnv: [String: String] = [:],
         gameDllOverrides: [String: String] = [:],
         cliEnv: [String: String] = [:],
@@ -105,6 +110,8 @@ public struct EnvironmentLayers: Sendable, Equatable {
         self.appLocalDllOverrides = appLocalDllOverrides
         self.bottleEnv = bottleEnv
         self.bottleDllOverrides = bottleDllOverrides
+        self.recipeEnv = recipeEnv
+        self.recipeDllOverrides = recipeDllOverrides
         self.gameEnv = gameEnv
         self.gameDllOverrides = gameDllOverrides
         self.cliEnv = cliEnv
@@ -118,11 +125,11 @@ public struct ComposedEnvironment: Sendable, Equatable {
     /// 상속 환경에서 지운 WINE* 변수 이름
     public var removedInherited: [String]
 
-    /// 로그에 남길 변수: WINE*, LANG, LC_*, 렌더러 설정(DXVK_*, VK_*, MVK_*). 나머지 상속 환경은 남기지 않는다
+    /// 로그에 남길 변수: WINE*, LANG, LC_*, 렌더러 설정(DXVK_*, VK_*, VKD3D_*, MVK_* 등). 나머지 상속 환경은 남기지 않는다
     public var loggedVariables: [(key: String, value: String)] {
         variables
             .filter { key, _ in
-                key == "LANG" || ["WINE", "LC_", "DXVK_", "VK_", "MVK_", "GALLIUM_", "MESA_"].contains { key.hasPrefix($0) }
+                key == "LANG" || ["WINE", "LC_", "DXVK_", "VK_", "VKD3D_", "TEQUILA_VK_", "MVK_", "GALLIUM_", "MESA_"].contains { key.hasPrefix($0) }
             }
             .sorted { $0.key < $1.key }
             .map { ($0.key, $0.value) }
@@ -135,11 +142,11 @@ public struct ComposedEnvironment: Sendable, Equatable {
 /// 1. 상속 환경에서 WINE*로 시작하는 변수를 모두 제거
 /// 2. WINEPREFIX, WINEDEBUG=-all
 /// 3. locale → LANG, LC_ALL
-/// 4~7. 렌더러 → 앱 폴더 MSVC 런타임 → 보틀 → 게임 → --env 순으로 DLL 오버라이드를 합쳐 WINEDLLOVERRIDES 한 줄로.
+/// 4~7. 렌더러 → 앱 폴더 MSVC 런타임 → 보틀 → 레시피 → 게임 → --env 순으로 DLL 오버라이드를 합쳐 WINEDLLOVERRIDES 한 줄로.
 ///    env에 직접 쓴 WINEDLLOVERRIDES(보틀 env, 게임 env, --env)도 그 단계의 오버라이드로 읽어 합친다 (통째로 바꾸지 않는다)
 /// 4. 렌더러 env (d3dmetal의 ROSETTA_ADVERTISE_AVX)
 /// 5. 보틀 env
-/// 6. 게임 env
+/// 6. 레시피 env, 게임 env
 /// 7. --debug(WINEDEBUG=err+all,warn+module), 그다음 --env (명시한 --env가 --debug보다 우선)
 public enum EnvironmentBuilder {
     public static let defaultDebug = "-all"
@@ -169,6 +176,7 @@ public enum EnvironmentBuilder {
         let overrides = DllOverrides.merge([
             layers.rendererDllOverrides, layers.appLocalDllOverrides,
             layers.bottleDllOverrides, envOverrides(layers.bottleEnv),
+            layers.recipeDllOverrides,
             layers.gameDllOverrides, envOverrides(layers.gameEnv),
             envOverrides(layers.cliEnv),
         ])
@@ -176,6 +184,7 @@ public enum EnvironmentBuilder {
         // 4 렌더러 env, 5, 6 env
         env.merge(layers.rendererEnv) { _, new in new }
         env.merge(layers.bottleEnv) { _, new in new }
+        env.merge(layers.recipeEnv) { _, new in new }
         env.merge(layers.gameEnv) { _, new in new }
 
         // 7

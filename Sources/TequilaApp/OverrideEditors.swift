@@ -4,6 +4,8 @@ import TequilaKit
 /// 환경변수 목록 편집 (보틀·게임 공용). 같은 이름으로 다시 추가하면 값을 바꾼다
 struct EnvEditor: View {
     let env: [String: String]
+    /// 레시피가 주는 값 (흐리게 보여 주고, 같은 이름을 직접 정하면 그 값이 이긴다)
+    var recipe: [String: String] = [:]
     let onChange: ([String: String]) -> Void
     @State private var input = ""
     @State private var error: String?
@@ -18,6 +20,9 @@ struct EnvEditor: View {
                 Button { remove(item.key) } label: { Image(systemName: "minus.circle") }
                     .buttonStyle(.borderless).help("지우기")
             }
+        }
+        ForEach(recipe.sorted { $0.key < $1.key }, id: \.key) { item in
+            RecipeRow(name: item.key, value: item.value, overridden: env[item.key] != nil)
         }
         HStack {
             TextField("추가", text: $input, prompt: Text("KEY=VALUE"))
@@ -58,11 +63,31 @@ struct EnvEditor: View {
     }
 }
 
+/// 레시피에서 온 값 한 줄. 고칠 수 없다
+private struct RecipeRow: View {
+    let name: String
+    let value: String
+    let overridden: Bool
+
+    var body: some View {
+        HStack {
+            Text(name).font(.callout.monospaced())
+            Spacer()
+            Text(value).font(.callout.monospaced()).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                .strikethrough(overridden)
+            Text(overridden ? "직접 바꾼 값 사용" : "레시피").font(.caption)
+        }
+        .foregroundStyle(.secondary)
+    }
+}
+
 /// DLL 오버라이드 편집. renderer는 렌더러가 넣는 값 (흐리게 보여 주고, 같은 이름을 직접 정하면 그 값이 이긴다)
 struct DllEditor: View {
     let overrides: [String: String]
     var renderer: [String: String] = [:]
     var rendererName = ""
+    /// 레시피가 주는 값
+    var recipe: [String: String] = [:]
     let onChange: ([String: String]) -> Void
     @State private var name = ""
     @State private var mode = "n,b"
@@ -97,6 +122,9 @@ struct DllEditor: View {
                 Text("\(item.value.isEmpty ? "끔" : item.value) (렌더러 \(rendererName))").font(.callout)
             }
             .foregroundStyle(.secondary)
+        }
+        ForEach(recipe.sorted { $0.key < $1.key }, id: \.key) { item in
+            RecipeRow(name: item.key, value: item.value.isEmpty ? "끔" : item.value, overridden: DllOverrides.merge([overrides])[item.key] != nil)
         }
         HStack {
             TextField("추가", text: $name, prompt: Text("DLL 이름 (예: d3d9, xinput1_3)"))

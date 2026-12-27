@@ -33,7 +33,8 @@ public final class BottleManager: Sendable {
         cliEnv: [String: String] = [:],
         debug: Bool = false,
         inherited: [String: String] = ProcessInfo.processInfo.environment,
-        appLocalDllOverrides: [String: String] = [:]
+        appLocalDllOverrides: [String: String] = [:],
+        recipe: RecipeLayer? = nil
     ) throws -> ResolvedBottle {
         let runtime = try runtimes.resolve(config.runtime)
         guard config.renderer.isSupported(by: runtime.flavor) else {
@@ -52,6 +53,8 @@ public final class BottleManager: Sendable {
             appLocalDllOverrides: appLocalDllOverrides,
             bottleEnv: config.env,
             bottleDllOverrides: config.dllOverrides,
+            recipeEnv: recipe?.env ?? [:],
+            recipeDllOverrides: recipe?.dllOverrides ?? [:],
             gameEnv: game?.env ?? [:],
             gameDllOverrides: game?.dllOverrides ?? [:],
             cliEnv: cliEnv,
@@ -169,7 +172,8 @@ public final class BottleManager: Sendable {
             return true
         }
         let done = DispatchSemaphore(value: 0)
-        DispatchQueue.global().async {
+        // 전용 스레드: 공용 큐는 부르는 쪽(Task) 스레드가 모두 기다리는 중이면 새 스레드를 주지 않아 서로 멈춘다
+        Thread.detachNewThread {
             _ = handle.wait()
             done.signal()
         }
@@ -204,7 +208,10 @@ public final class BottleManager: Sendable {
         _ = try? killServer(config)
         _ = try? waitForServer(config, timeout: 10)
         _ = try? SaveManager(paths: paths).exportRegistry(bottle: name) // 세이브 폴더는 지우지 않는다
-        return try FileOps.trash(paths.bottleDir(name))
+        let trashed = try FileOps.trash(paths.bottleDir(name))
+        // 같은 이름으로 다시 만든 보틀은 새 보틀이다
+        try? RecipeStateStore(paths: paths).update { $0.dismissed.removeAll { $0.bottle == name } }
+        return trashed
     }
 
     // MARK: - wineserver

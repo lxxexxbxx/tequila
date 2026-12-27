@@ -161,6 +161,8 @@ public struct SteamCMD: Sendable {
         public var name: String?
         public var stateFlags: Int
         public var buildID: String?
+        /// steamapps/common 아래 폴더 이름
+        public var installDir: String?
         /// StateFlags의 4 = 설치 완료, 2 = 업데이트 필요
         public var isFullyInstalled: Bool { stateFlags & 4 != 0 && stateFlags & 2 == 0 }
     }
@@ -189,7 +191,7 @@ public struct SteamCMD: Sendable {
         }
         guard let flags = values["StateFlags"].flatMap(Int.init) else { return nil }
         if let id = values["appid"].flatMap(Int.init), id != appid { return nil }
-        return AppManifest(appid: appid, name: values["name"], stateFlags: flags, buildID: values["buildid"])
+        return AppManifest(appid: appid, name: values["name"], stateFlags: flags, buildID: values["buildid"], installDir: values["installdir"])
     }
 
     // MARK: 게임 등록

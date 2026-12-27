@@ -37,12 +37,15 @@ public final class GameLaunch: Sendable {
         public var detach: Bool
         /// 로그를 터미널에도 보여 준다 (CLI 전용)
         public var verbose: Bool
+        /// 게임의 레시피 값을 합친다. false면 이번 실행만 빼고 켠다
+        public var useRecipe: Bool
 
-        public init(extraEnv: [String: String] = [:], debug: Bool = false, detach: Bool = false, verbose: Bool = false) {
+        public init(extraEnv: [String: String] = [:], debug: Bool = false, detach: Bool = false, verbose: Bool = false, useRecipe: Bool = true) {
             self.extraEnv = extraEnv
             self.debug = debug
             self.detach = detach
             self.verbose = verbose
+            self.useRecipe = useRecipe
         }
     }
 
@@ -53,25 +56,31 @@ public final class GameLaunch: Sendable {
         case .wine: launch = try startWine(game, paths: paths, runner: runner, options: options)
         case .nwjs: launch = try startNWJS(game, paths: paths, runner: runner, options: options)
         }
-        let store = GameStore(paths: paths)
-        if var saved = try? store.get(game.id) {
-            saved.lastPlayedAt = Date()
-            try? store.update(saved)
-        }
+        try? GameStore(paths: paths).markPlayed(game.id)
         return launch
     }
 
     static func startWine(_ game: GameProfile, paths: Paths, runner: any ProcessRunner, options: Options) throws -> GameLaunch {
         let launcher = WineLauncher(paths: paths, runner: runner)
+        var warnings: [String] = []
+        var recipe: RecipeLayer?
+        if options.useRecipe {
+            // 상태 파일이 깨졌다고 레시피와 상관없는 게임까지 막지 않는다
+            if (try? RecipeStateStore(paths: paths).load()) == nil {
+                warnings.append("\(paths.recipeStateFile.lastPathComponent)을 읽지 못해 레시피 없이 켭니다: \(paths.recipeStateFile.path)")
+            } else {
+                recipe = try RecipeLayer.active(for: game, paths: paths)
+            }
+        }
         // Windows 화면에 보이는 Steam은 Dock 아이콘 없이 (SteamNoDock). 직접 넣은 값이 있으면 그대로 둔다
         let extraEnv = SteamNoDock.environment(for: game, paths: paths).merging(options.extraEnv) { _, mine in mine }
         let prepared = try launcher.prepare(LaunchOptions(
             bottle: game.bottle, command: .executable(game.exe), arguments: SteamViewer.launchArguments(for: game),
-            cliEnv: extraEnv, debug: options.debug, detach: options.detach, verbose: options.verbose, game: game
+            cliEnv: extraEnv, debug: options.debug, detach: options.detach, verbose: options.verbose, game: game, recipe: recipe
         ))
         let handle = try launcher.start(prepared)
         return GameLaunch(
-            game: game, handle: handle, logFile: prepared.logFile, warnings: prepared.warnings,
+            game: game, handle: handle, logFile: prepared.logFile, warnings: warnings + prepared.warnings,
             runnerDescription: "\(game.bottle) 보틀", paths: paths, runner: runner, wine: (launcher, prepared)
         )
     }

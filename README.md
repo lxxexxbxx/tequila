@@ -145,10 +145,23 @@ QR이나 저장된 계정으로 한 번 로그인하면 이후에는 저장된 �
   로그인 전에 켜면 `connect to global user failed`로 끝난다. 기다리지 않으려면 `--no-steam-wait`
 - `tequila steam status [보틀]`: 꺼짐 / 로그인 중 / 로그인 완료 (`--wait`이면 끝날 때까지 기다림)
 
+## 게임별 레시피
+
+실제로 켜 본 게임 설정이 앱에 들어 있다. 지금은 ELDEN RING, Ready or Not, 카오스 제로 나이트메어(STOVE).
+
+- Steam이나 STOVE에서 게임을 받으면 바탕화면에 아이콘이 생기고, 아이콘으로 켤 때 확인된 설정을 합친다.
+  직접 넣은 값이 레시피보다 우선한다
+- 그래픽 드라이버·DXVK·Mesa·WebView2처럼 빠진 것이 있으면 켜기 전에 무엇을 얼마나 받는지 보여 주고 묻는다. [나중에]를 고르면 아무것도 바꾸지 않는다
+- 게임 상세 화면의 **레시피** 칸에서 확인한 기기와 알아 둘 것을 보고, 끌 수 있다
+- STOVE는 시작 메뉴나 추가 메뉴의 [STOVE 설치…]로 `stove` 보틀에 설치한다. 로그인은 STOVE 창에서 직접 한다
+- 레시피 추가: `support/recipes/`에 json을 넣는다. 절대 경로는 쓰지 않고, `verified`에는 직접 켜 본 기기만 적는다
+
 ## GUI 앱
 
 `./scripts/install.sh`가 CLI와 함께 `~/Applications/Tequila.app`도 만든다 (앱만 다시 만들려면 `./scripts/build-app.sh`).
 Xcode 없이 Command Line Tools로 빌드하고 ad-hoc 서명한다.
+STOVE 같은 클라이언트 창은 화면 기록 권한으로 받아 Windows 화면 안에 그린다. ad-hoc 서명은 다시 빌드할 때마다 이 권한이 풀리므로,
+`./scripts/make-signing-cert.sh`를 한 번 실행해 이 맥 전용 서명 인증서를 만들어 두면 다음 빌드부터 그것으로 서명한다.
 
 - 게임 목록·검색, 실행/종료(한 번 더 누르면 강제 종료), 마지막 실행 결과와 레지스트리 세이브 저장 알림
 - 게임 설정: 제목, 보틀, 실행 방식(Wine/맥용 NW.js), 실행 파일 바꾸기, 실행 인자(공백이 든 인자는 따옴표로),
@@ -250,6 +263,9 @@ gptk 런타임에서는 DXVK를, WineHQ 런타임에서는 D3DMetal을 쓸 수 �
 | `shell <name>` | 합성 환경 + 런타임 bin이 PATH에 들어간 셸 |
 | `renderer <name> wined3d\|dxvk\|d3dmetal [--dxvk-version] [--restore]` | 렌더러 전환 (d3dmetal은 gptk 런타임만) |
 | `game add\|list\|remove\|launcher`, `play <id> [--no-steam-wait]` | 게임 프로필. `launcher <id> wine\|nwjs`로 실행 방식 전환. Steam 게임은 Steam 로그인을 기다린 뒤 실행 |
+| `recipe list\|show <id>\|prepare <게임 id> [--yes]` | 확인된 게임 설정 보기, 빠진 것 받아서 준비 |
+| `game recipe <게임 id> on\|off`, `play <id> --no-recipe` | 레시피 켜고 끄기, 이번만 레시피 없이 실행 |
+| `client install stove [--yes]` | STOVE 설치 |
 | `nwjs install [버전]\|list` | 맥용 NW.js (RPG Maker MV/MZ 등) |
 | `steam install\|login [계정]\|get <appid>\|status [보틀]` | 맥용 steamcmd로 Steam 게임 윈도우 빌드 받기·업데이트와 등록, 보틀 안 Steam 클라이언트 로그인 상태 |
 | `saves <name> [--open]` | 세이브 폴더 연결 확인과 레지스트리 세이브 동기화 |
@@ -267,7 +283,8 @@ gptk 런타임에서는 DXVK를, WineHQ 런타임에서는 D3DMetal을 쓸 수 �
 `$TEQUILA_HOME` (기본 `~/Library/Application Support/tequila/`)
 
 ```
-settings.json  games.json
+settings.json  games.json  recipe-state.json
+recipes/<id>.json                    앱에 든 게임별 레시피
 runtimes/<flavor>-<version>/{runtime.json, Wine Staging.app}
 components/dxvk/<version>/{component.json, x64/, x32/}
 components/nwjs/<version>/nwjs.app

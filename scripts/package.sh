@@ -27,7 +27,8 @@ fi
 step "앱 빌드 → $WORK"
 rm -rf "$WORK" "$ZIP"
 mkdir -p "$WORK"
-TEQUILA_APP_DIR="$WORK" TEQUILA_SKIP_CLI=1 "$REPO/scripts/build-app.sh"
+# 서명을 늘 넘긴다: 비우면 build-app.sh가 이 맥 전용 인증서를 골라 배포본에 들어간다
+TEQUILA_SIGN_IDENTITY="$IDENTITY" TEQUILA_APP_DIR="$WORK" TEQUILA_SKIP_CLI=1 "$REPO/scripts/build-app.sh"
 cp "$REPO/docs/INSTALL-client.md" "$WORK/설치 안내.md"
 
 zip_app() {
