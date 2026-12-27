@@ -1,5 +1,7 @@
 # tequila
 
+한국어 | [English](README.en.md)
+
 - macOS(Apple Silicon)에서 Windows 게임을 돌리기 위한 Wine 런처
 - CLI(`tequila`)와 GUI 앱(`Tequila.app`)이 같은 데이터를 씀
 - Wine은 [Gcenx/macOS_Wine_builds](https://github.com/Gcenx/macOS_Wine_builds) 빌드를 받아 쓰고, 게임마다 보틀(WINEPREFIX)을 나눠 관리함
