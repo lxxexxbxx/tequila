@@ -35,6 +35,8 @@ git clone <이 레포> && cd tequila
 
 - 필요: macOS 14+, Swift 6 (Command Line Tools면 충분)
 - 개발 중 테스트는 `./scripts/test.sh`
+- 글 규칙 검사는 `python3 scripts/check-text.py`
+- `main` 푸시와 PR마다 GitHub Actions가 글 규칙, 시험, 앱 빌드를 확인함 (배포는 직접)
 
 ### 다른 기기로 옮기기
 

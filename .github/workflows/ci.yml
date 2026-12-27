@@ -1,0 +1,55 @@
+# 푸시와 PR마다 글 규칙, 시험, 앱 빌드를 확인함. 배포는 하지 않음 (scripts/package.sh로 직접)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  text:
+    name: 글 규칙
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # 커밋 메시지까지 봄
+          persist-credentials: false
+      - run: python3 scripts/check-text.py
+
+  test:
+    name: 시험
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - run: ./scripts/test.sh
+
+  app:
+    name: 앱 빌드
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 앱 묶기 (ad-hoc 서명)
+        run: ./scripts/build-app.sh
+        env:
+          TEQUILA_APP_DIR: ${{ runner.temp }}/app
+          TEQUILA_SKIP_CLI: "1"
+          TEQUILA_SIGN_IDENTITY: "-"
+      - name: 앱 안의 CLI 실행
+        run: '"$RUNNER_TEMP/app/Tequila.app/Contents/Resources/bin/tequila" --help'
