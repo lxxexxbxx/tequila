@@ -138,3 +138,8 @@ tequila play <id>
 3. Keep or delete `~/games` (games and saves)
 
 - CLI, if installed: also remove `~/.local/bin/tequila`
+
+## License
+
+- Code in this repository: [MIT](LICENSE)
+- Software the app downloads separately, such as Wine, DXVK, NW.js and Steam, is covered by its own license

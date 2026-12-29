@@ -328,3 +328,8 @@ cache/downloads/  cache/tmp/
 - `Sources/tequila`: CLI (인자 파싱과 출력만)
 - `Sources/TequilaApp`: SwiftUI GUI (`scripts/build-app.sh`가 `Tequila.app`으로 묶음)
 - `Tests/TequilaKitTests`: Wine 없이 도는 단위 테스트 (가짜 `ProcessRunner`, 임시 `TEQUILA_HOME`)
+
+## 라이선스
+
+- 이 저장소의 코드: [MIT](LICENSE)
+- 앱이 따로 받는 Wine, DXVK, NW.js, Steam 등은 각자의 라이선스를 따름
