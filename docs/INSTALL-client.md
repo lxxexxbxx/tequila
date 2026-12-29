@@ -8,6 +8,7 @@
 - **macOS 26 이상 권장**
   - DirectX 11 게임(Unity, Unreal 등)을 돌리는 DXVK 3.2 + KosmicKrisp가 macOS 26부터 동작
   - macOS 14~15: 앱은 열리지만 DirectX 11 게임은 잘 안 될 수 있음
+  - **macOS 28부터는 동작이 불확실함**: Tequila에 필요한 Rosetta를 Apple이 일부 오래된 게임용으로만 남길 예정 ([Apple 안내](https://support.apple.com/ko-kr/102527))
 - 인터넷 연결 (처음 설정 때 Wine과 렌더러를 합쳐 수백 MB 다운로드)
 - 디스크 여유 공간 5GB 이상 (게임 크기 별도)
 

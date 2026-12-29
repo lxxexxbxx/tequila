@@ -8,6 +8,12 @@
 - **App, CLI messages and other docs are in Korean only.** Korean button names are shown below with their meaning
 - This page is a summary. Full details: [Korean README](README.md)
 
+![Windows-style desktop with the start menu open](docs/images/desktop.png)
+
+![Game list and bottle settings](docs/images/manage.png)
+
+- The games shown are samples
+
 ## Features
 
 - Windows-style desktop in a single Mac window: taskbar, start menu, and the Steam and STOVE windows inside it (games open in their own Mac window)
@@ -27,6 +33,7 @@
   - macOS 14 and 15: the app opens, but DirectX 11 games may not run well
 - 5 GB or more of free disk space, plus the size of the games
 - Rosetta 2 (installed during setup)
+  - **May stop working on macOS 28**: Apple plans to keep Rosetta only for certain older games from that version ([Apple Support](https://support.apple.com/en-us/102527))
 
 ## Install
 

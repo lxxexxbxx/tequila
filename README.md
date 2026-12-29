@@ -7,6 +7,19 @@
 - Wine은 [Gcenx/macOS_Wine_builds](https://github.com/Gcenx/macOS_Wine_builds) 빌드를 받아 쓰고, 게임마다 보틀(WINEPREFIX)을 나눠 관리함
 - 명세: [docs/SPEC.md](docs/SPEC.md)
 
+![윈도우처럼 생긴 바탕화면과 시작 메뉴](docs/images/desktop.png)
+
+![게임 목록과 보틀 설정](docs/images/manage.png)
+
+- 화면 속 게임은 예시
+
+## 알아 둘 점
+
+- Apple Silicon 맥 전용, macOS 26 이상 권장
+- 안티치트를 쓰는 온라인 게임은 대부분 실행 불가
+- Wine이 인텔용 프로그램이라 Rosetta 2 필요
+- **macOS 28부터는 동작이 불확실함**: Apple이 Rosetta를 일부 오래된 게임용으로만 남길 예정 ([Apple 안내](https://support.apple.com/ko-kr/102527))
+
 ## 설치
 
 ### 배포 버전 (개발 도구 없이)
