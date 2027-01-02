@@ -32,6 +32,12 @@ TEQUILA_SIGN_IDENTITY="$IDENTITY" TEQUILA_APP_DIR="$WORK" TEQUILA_SKIP_CLI=1 "$R
 cp "$REPO/docs/INSTALL-client.md" "$WORK/설치 안내.md"
 cp "$REPO/docs/INSTALL-client.en.md" "$WORK/Install Guide.md"
 
+# 빌드한 맥의 사용자 폴더 경로가 배포본에 남으면 멈춤
+if grep -rlaF "$HOME/" "$WORK"; then
+  print -P "%F{red}오류:%f 위 파일에 이 맥의 폴더 경로가 들어 있습니다" >&2
+  exit 1
+fi
+
 zip_app() {
   rm -f "$ZIP"
   # ditto는 확장 속성·심볼릭 링크를 보존함 (Finder의 "압축"과 같은 형식)

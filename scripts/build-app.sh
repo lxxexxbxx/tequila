@@ -47,10 +47,10 @@ CLI="$BIN_PATH/tequila"
 # 맥의 소리 출력이 바뀌면 Wine 소리도 따라가게 하는 것도 여기 듦 (audiofollow.m)
 NODOCK="$BIN_PATH/libtequila-nodock.dylib"
 clang -arch x86_64 -dynamiclib -O2 -fobjc-arc -framework AppKit -framework Carbon -framework AudioToolbox -framework CoreAudio \
-  -o "$NODOCK" "$REPO/support/nodock/nodock.m" "$REPO/support/nodock/audiofollow.m"
+  -install_name @rpath/libtequila-nodock.dylib -o "$NODOCK" "$REPO/support/nodock/nodock.m" "$REPO/support/nodock/audiofollow.m"
 # DirectX 12 게임용 중계 Vulkan 드라이버 (support/vkshim/vkshim.c)
 VKSHIM="$BIN_PATH/libtequila-vkshim.dylib"
-clang -arch x86_64 -dynamiclib -O2 -Wall -fvisibility=hidden -o "$VKSHIM" "$REPO/support/vkshim/vkshim.c"
+clang -arch x86_64 -dynamiclib -O2 -Wall -fvisibility=hidden -install_name @rpath/libtequila-vkshim.dylib -o "$VKSHIM" "$REPO/support/vkshim/vkshim.c"
 
 step "번들: $APP"
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/tequila-app.XXXXXX")"
@@ -59,6 +59,8 @@ mkdir -p "$STAGE/Tequila.app/Contents/MacOS" "$STAGE/Tequila.app/Contents/Resour
 cp "$BIN" "$STAGE/Tequila.app/Contents/MacOS/TequilaApp"
 # 앱의 "처음 설정 > 명령줄 도구 설치"가 ~/.local/bin/tequila를 이 파일로 연결함 (CLIInstaller.embeddedPath)
 cp "$CLI" "$STAGE/Tequila.app/Contents/Resources/bin/tequila"
+# 디버그 정보에는 빌드한 맥의 폴더 경로(사용자명)가 들어 있어 지움
+strip -S "$STAGE/Tequila.app/Contents/MacOS/TequilaApp" "$STAGE/Tequila.app/Contents/Resources/bin/tequila"
 # 앱이 켜질 때 데이터 폴더(components/nodock)로 복사해 씀 (SteamNoDock.install)
 mkdir -p "$STAGE/Tequila.app/Contents/Resources/lib"
 cp "$NODOCK" "$STAGE/Tequila.app/Contents/Resources/lib/libtequila-nodock.dylib"
