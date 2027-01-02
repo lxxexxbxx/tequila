@@ -99,14 +99,14 @@ struct WindowsDesktopView: View {
         .onChange(of: steam.raiseRequests) { raise(.steam) }
         .onChange(of: clients.focusSerial) { raise(.clients) }
         .preferredColorScheme(.dark)
-        .confirmationDialog("Steam을 끄고 창 보기를 켠 채로 다시 켤까요?", isPresented: $confirmRestart) {
-            Button("Steam 다시 켜기") {
+        .confirmationDialog(L("Steam을 끄고 창 보기를 켠 채로 다시 켤까요?"), isPresented: $confirmRestart) {
+            Button(L("Steam 다시 켜기")) {
                 guard let bottle = steam.bottle else { return }
                 library.setSteamViewer(bottle, enabled: true)
                 library.restartSteam(bottle)
             }
         } message: {
-            Text("Windows 화면에 Steam을 보이려면 Steam을 원격 디버깅을 켠 채로 켜야 합니다. Steam에 정상 종료를 요청하고, 꺼지면 바로 다시 켭니다. 로그인은 보통 자동으로 다시 됩니다.")
+            Text(L("Windows 화면에 Steam을 보이려면 Steam을 원격 디버깅을 켠 채로 켜야 합니다. Steam에 정상 종료를 요청하고, 꺼지면 바로 다시 켭니다. 로그인은 보통 자동으로 다시 됩니다."))
         }
     }
 
@@ -159,9 +159,9 @@ struct WindowsDesktopView: View {
     @ViewBuilder private var stateCard: some View {
         let restarting = steam.bottle.map { library.steamRestarting.contains($0) } ?? false
         if clients.needsPermission {
-            DesktopCard(title: "화면 기록 권한이 필요합니다",
-                        detail: "STOVE 같은 클라이언트 창을 Windows 화면 안에 보이려면 Tequila가 그 창 화면을 받아야 합니다. 시스템 설정 › 개인정보 보호 및 보안 › 화면 및 시스템 오디오 녹음의 위쪽 목록(아래쪽 \u{2018}시스템 오디오만 녹음\u{2019}이 아님)에서 Tequila를 켠 뒤 Tequila를 다시 여세요. 이미 켜져 있으면 −로 지우고 +로 다시 추가하세요.") {
-                Button("시스템 설정 열기") {
+            DesktopCard(title: L("화면 기록 권한이 필요합니다"),
+                        detail: L("STOVE 같은 클라이언트 창을 Windows 화면 안에 보이려면 Tequila가 그 창 화면을 받아야 합니다. 시스템 설정 › 개인정보 보호 및 보안 › 화면 및 시스템 오디오 녹음의 위쪽 목록(아래쪽 \u{2018}시스템 오디오만 녹음\u{2019}이 아님)에서 Tequila를 켠 뒤 Tequila를 다시 여세요. 이미 켜져 있으면 −로 지우고 +로 다시 추가하세요.")) {
+                Button(L("시스템 설정 열기")) {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
                         NSWorkspace.shared.open(url)
                     }
@@ -169,7 +169,7 @@ struct WindowsDesktopView: View {
                 .buttonStyle(.borderedProminent)
             }
         } else if restarting {
-            DesktopCard(title: "Steam을 다시 켜는 중…", detail: "꺼지기를 기다린 뒤 창 보기를 켠 채로 켭니다.", progress: true)
+            DesktopCard(title: L("Steam을 다시 켜는 중…"), detail: L("꺼지기를 기다린 뒤 창 보기를 켠 채로 켭니다."), progress: true)
         } else {
             switch steam.phase {
             case .checking:
@@ -177,49 +177,49 @@ struct WindowsDesktopView: View {
             case .noSteam:
                 let task = library.busy[library.steamInstallBottle]
                 if let task, !task.finished {
-                    DesktopCard(title: task.title, detail: task.lines.last ?? "준비 중", progress: true) {
+                    DesktopCard(title: task.title, detail: task.lines.last ?? L("준비 중"), progress: true) {
                         if let fraction = task.fraction { ProgressView(value: fraction).frame(width: 280) }
                     }
                 } else {
-                    DesktopCard(title: "Steam(윈도우)이 아직 없습니다",
-                                detail: task?.failure.map { "설치하지 못했습니다: \($0)" }
-                                    ?? "\(library.steamInstallBottle) 보틀에 Valve의 SteamSetup.exe로 윈도우용 Steam을 설치합니다. 보틀이 없으면 DXVK로 새로 만듭니다. 설치 뒤 Steam이 켜지면 여기에 로그인 창이 뜹니다.") {
+                    DesktopCard(title: L("Steam(윈도우)이 아직 없습니다"),
+                                detail: task?.failure.map { L("설치하지 못했습니다: \($0)") }
+                                    ?? L("\(library.steamInstallBottle) 보틀에 Valve의 SteamSetup.exe로 윈도우용 Steam을 설치합니다. 보틀이 없으면 DXVK로 새로 만듭니다. 설치 뒤 Steam이 켜지면 여기에 로그인 창이 뜹니다.")) {
                         HStack {
-                            Button("Steam 설치") {
+                            Button(L("Steam 설치")) {
                                 library.dismissTask(library.steamInstallBottle)
                                 library.installSteam()
                             }
                             .buttonStyle(.borderedProminent)
-                            Button("Tequila 열기", action: openTequila)
+                            Button(L("Tequila 열기"), action: openTequila)
                         }
                     }
                 }
             case .off:
-                DesktopCard(title: "Steam이 꺼져 있습니다", detail: "Steam을 켜면 로그인 창이나 라이브러리가 여기에 창으로 뜹니다.") {
-                    Button("Steam 켜기", action: openSteam).buttonStyle(.borderedProminent)
+                DesktopCard(title: L("Steam이 꺼져 있습니다"), detail: L("Steam을 켜면 로그인 창이나 라이브러리가 여기에 창으로 뜹니다.")) {
+                    Button(L("Steam 켜기"), action: openSteam).buttonStyle(.borderedProminent)
                 }
             case .withoutViewer:
                 let gameRunning = steam.bottle.map(library.isSteamGameRunning) ?? false
-                DesktopCard(title: "Steam이 창 보기 없이 켜져 있습니다",
-                            detail: gameRunning ? "이 보틀에서 게임이 실행 중입니다. 게임을 끈 뒤 Steam을 다시 켜세요."
-                                : "Steam을 원격 디버깅을 켠 채로 다시 켜야 화면이 보입니다.") {
-                    Button("Steam 다시 켜기…") { confirmRestart = true }
+                DesktopCard(title: L("Steam이 창 보기 없이 켜져 있습니다"),
+                            detail: gameRunning ? L("이 보틀에서 게임이 실행 중입니다. 게임을 끈 뒤 Steam을 다시 켜세요.")
+                                : L("Steam을 원격 디버깅을 켠 채로 다시 켜야 화면이 보입니다.")) {
+                    Button(L("Steam 다시 켜기…")) { confirmRestart = true }
                         .buttonStyle(.borderedProminent)
                         .disabled(gameRunning)
                 }
             case .updating(let update):
-                DesktopCard(title: "Steam을 업데이트하는 중", detail: update.message, progress: update.fraction == nil) {
+                DesktopCard(title: L("Steam을 업데이트하는 중"), detail: update.message, progress: update.fraction == nil) {
                     if let fraction = update.fraction {
                         ProgressView(value: fraction).frame(width: 280)
                         Text("\(Int(fraction * 100))%").font(.caption).monospacedDigit().foregroundStyle(.secondary)
                     }
                 }
             case .failed(let message):
-                DesktopCard(title: "Steam 화면을 가져오지 못했습니다", detail: message)
+                DesktopCard(title: L("Steam 화면을 가져오지 못했습니다"), detail: message)
             case .connected:
                 if !steam.topLevel.contains(where: { !$0.hidden && !$0.minimized }) {
-                    DesktopCard(title: "Steam이 창 없이 켜져 있습니다", detail: "작업 표시줄의 Steam이나 바탕화면의 Steam 아이콘으로 창을 엽니다.") {
-                        Button("Steam 열기", action: openSteam).buttonStyle(.borderedProminent)
+                    DesktopCard(title: L("Steam이 창 없이 켜져 있습니다"), detail: L("작업 표시줄의 Steam이나 바탕화면의 Steam 아이콘으로 창을 엽니다.")) {
+                        Button(L("Steam 열기"), action: openSteam).buttonStyle(.borderedProminent)
                     }
                 }
             }
@@ -413,12 +413,12 @@ private struct SteamWindowFrame: View {
                 .foregroundStyle(.blue)
             Text(window.title).font(.system(size: 12)).lineLimit(1)
             Spacer(minLength: 8)
-            titleButton("minus", help: "최소화") { window.minimized = true }
-            titleButton(window.maximized ? "square.on.square" : "square", help: window.maximized ? "이전 크기로" : "최대화") {
+            titleButton("minus", help: L("최소화")) { window.minimized = true }
+            titleButton(window.maximized ? "square.on.square" : "square", help: window.maximized ? L("이전 크기로") : L("최대화")) {
                 window.maximized.toggle()
                 desktop.focus(window)
             }
-            titleButton("xmark", help: "창 숨기기 (Steam은 계속 켜져 있습니다)", destructive: true) { window.minimized = true }
+            titleButton("xmark", help: L("창 숨기기 (Steam은 계속 켜져 있습니다)"), destructive: true) { window.minimized = true }
         }
         .padding(.leading, 10)
         .frame(height: Self.titleHeight)
@@ -464,7 +464,7 @@ private struct SteamWindowFrame: View {
                     }
                     .onEnded { _ in resizeStart = nil }
             )
-            .help("크기 조절")
+            .help(L("크기 조절"))
     }
 }
 
@@ -545,8 +545,8 @@ private struct ManagerWindowFrame: View {
     private var title: String {
         switch library.managerSelection {
         case .game(let id): return "Tequila: \(library.game(id)?.displayTitle ?? id)"
-        case .bottle(let name): return "Tequila: 보틀 \(name)"
-        case .download(let appid): return "Tequila: \(library.downloads[appid]?.name ?? "Steam 받기")"
+        case .bottle(let name): return L("Tequila: 보틀 \(name)")
+        case .download(let appid): return "Tequila: \(library.downloads[appid]?.name ?? L("Steam 받기"))"
         case nil: return "Tequila"
         }
     }
@@ -557,27 +557,27 @@ private struct ManagerWindowFrame: View {
             Text(title).font(.system(size: 12)).lineLimit(1)
             Spacer(minLength: 8)
             Menu {
-                Button("게임 추가…") { library.sheet = .addGame }
+                Button(L("게임 추가…")) { library.sheet = .addGame }
                     .disabled(library.bottles.isEmpty)
-                Button("압축 파일로 게임 추가…") { library.sheet = .addArchive }
+                Button(L("압축 파일로 게임 추가…")) { library.sheet = .addArchive }
                     .disabled(library.bottles.isEmpty)
-                Button("보틀 만들기…") { library.sheet = .createBottle }
-                Button("Steam 게임 받기…") { library.sheet = .steamGet }
-                Button("윈도우에서 가져오기…") { library.sheet = .importTransfer }
+                Button(L("보틀 만들기…")) { library.sheet = .createBottle }
+                Button(L("Steam 게임 받기…")) { library.sheet = .steamGet }
+                Button(L("윈도우에서 가져오기…")) { library.sheet = .importTransfer }
                     .disabled(library.bottles.isEmpty)
                 ForEach(library.installableClients) { client in
-                    Button("\(client.name) 설치…") { library.askToInstall(client) }
+                    Button(L("\(client.name) 설치…")) { library.askToInstall(client) }
                 }
             } label: {
-                Label("추가", systemImage: "plus")
+                Label(L("추가"), systemImage: "plus")
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .help("게임 추가 / 보틀 만들기 / Steam 게임 받기 / 윈도우에서 가져오기")
-            TitleButton(symbol: "minus", action: { library.managerMinimized = true }).help("최소화")
+            .help(L("게임 추가 / 보틀 만들기 / Steam 게임 받기 / 윈도우에서 가져오기"))
+            TitleButton(symbol: "minus", action: { library.managerMinimized = true }).help(L("최소화"))
             TitleButton(symbol: maximized ? "square.on.square" : "square", action: { maximized.toggle(); activate() })
-                .help(maximized ? "이전 크기로" : "최대화")
-            TitleButton(symbol: "xmark", destructive: true, action: { library.managerOpen = false }).help("닫기")
+                .help(maximized ? L("이전 크기로") : L("최대화"))
+            TitleButton(symbol: "xmark", destructive: true, action: { library.managerOpen = false }).help(L("닫기"))
         }
         .padding(.leading, 10)
         .frame(height: Self.titleHeight)
@@ -614,7 +614,7 @@ private struct ManagerWindowFrame: View {
                     }
                     .onEnded { _ in resizeStart = nil }
             )
-            .help("크기 조절")
+            .help(L("크기 조절"))
     }
 }
 
@@ -632,13 +632,13 @@ private struct Taskbar: View {
     var body: some View {
         ZStack {
             HStack(spacing: 4) {
-                TaskbarButton(active: startMenu, help: "시작") { startMenu.toggle() } label: {
+                TaskbarButton(active: startMenu, help: L("시작")) { startMenu.toggle() } label: {
                     Image(systemName: "wineglass.fill").font(.system(size: 18)).foregroundStyle(.cyan)
                 }
                 TaskbarButton(active: steam.topLevel.contains { !$0.minimized && !$0.hidden }, help: "Steam", action: openSteam) {
                     Image(systemName: "cloud.fill").font(.system(size: 18)).foregroundStyle(.blue)
                 }
-                TaskbarButton(active: managerVisible && managerFront, help: "Tequila (게임·보틀 관리)") {
+                TaskbarButton(active: managerVisible && managerFront, help: L("Tequila (게임·보틀 관리)")) {
                     // 맨 앞이면 내리고, 아니면 열어 앞으로
                     if managerVisible && managerFront {
                         library.managerMinimized = true
@@ -677,11 +677,11 @@ private struct Taskbar: View {
                     }
                 }
                 ForEach(runningGames, id: \.id) { game in
-                    TaskbarButton(active: true, help: "\(game.displayTitle) (실행 중: 맥 창으로 떠 있습니다)") {} label: {
+                    TaskbarButton(active: true, help: L("\(game.displayTitle) (실행 중: 맥 창으로 떠 있습니다)")) {} label: {
                         GameIconView(game: game, size: 24)
                     }
                     .contextMenu {
-                        Button("\(game.displayTitle) 끝내기") { library.stop(game.id) }
+                        Button(L("\(game.displayTitle) 끝내기")) { library.stop(game.id) }
                     }
                 }
             }
@@ -746,10 +746,10 @@ private struct SteamStatusView: View {
 
     private var text: String {
         switch steam.status {
-        case .ready: return "Steam 로그인됨"
-        case .loggingIn: return "Steam 로그인 중"
-        case .notRunning: return "Steam 꺼짐"
-        case .notInstalled: return "Steam 없음"
+        case .ready: return L("Steam 로그인됨")
+        case .loggingIn: return L("Steam 로그인 중")
+        case .notRunning: return L("Steam 꺼짐")
+        case .notInstalled: return L("Steam 없음")
         }
     }
 
@@ -789,10 +789,10 @@ private struct StartMenu: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            TextField("게임 검색", text: $search)
+            TextField(L("게임 검색"), text: $search)
                 .textFieldStyle(.roundedBorder)
                 .focused($searchFocused)
-            Text("게임").font(.headline)
+            Text(L("게임", en: "Games")).font(.headline)
             ScrollView {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 12) {
                     ForEach(games, id: \.id) { game in
@@ -813,7 +813,7 @@ private struct StartMenu: View {
                     }
                 }
                 if games.isEmpty {
-                    Text(search.isEmpty ? "등록된 게임이 없습니다. Tequila에서 게임을 추가하세요." : "찾는 게임이 없습니다")
+                    Text(search.isEmpty ? L("등록된 게임이 없습니다. Tequila에서 게임을 추가하세요.") : L("찾는 게임이 없습니다"))
                         .foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 20)
                 }
             }
@@ -821,19 +821,19 @@ private struct StartMenu: View {
                 Divider()
                 Text("Steam").font(.headline)
                 HStack(spacing: 8) {
-                    Button("열기", action: openSteam)
-                    Button("라이브러리") { close(); library.openSteamURL(bottle, "steam://open/games") }
+                    Button(L("열기"), action: openSteam)
+                    Button(L("라이브러리")) { close(); library.openSteamURL(bottle, "steam://open/games") }
                         .disabled(steam.phase != .connected)
-                    Button("상점") { close(); library.openSteamURL(bottle, "steam://store") }
+                    Button(L("상점")) { close(); library.openSteamURL(bottle, "steam://store") }
                         .disabled(steam.phase != .connected)
-                    Button("다시 켜기…") { close(); restartSteam() }
+                    Button(L("다시 켜기…")) { close(); restartSteam() }
                         .disabled(steam.phase == .off || library.isSteamGameRunning(bottle))
-                    Button("끄기") { close(); library.stopSteam(bottle) }
+                    Button(L("끄기")) { close(); library.stopSteam(bottle) }
                         .disabled(steam.phase == .off)
                 }
                 .controlSize(.regular)
                 if library.steamBottles.count > 1 {
-                    Picker("보틀", selection: Binding(get: { steam.bottle }, set: { steam.bottle = $0; steam.closeAll() })) {
+                    Picker(L("보틀"), selection: Binding(get: { steam.bottle }, set: { steam.bottle = $0; steam.closeAll() })) {
                         ForEach(library.steamBottles, id: \.self) { Text($0).tag(Optional($0)) }
                     }
                     .frame(maxWidth: 240)
@@ -846,10 +846,10 @@ private struct StartMenu: View {
                 }
                 .buttonStyle(.plain)
                 ForEach(library.installableClients) { client in
-                    Button("\(client.name) 설치…") { close(); library.askToInstall(client) }
+                    Button(L("\(client.name) 설치…")) { close(); library.askToInstall(client) }
                 }
                 Spacer()
-                Text("게임 창은 맥 창으로 따로 뜹니다").font(.caption).foregroundStyle(.secondary)
+                Text(L("게임 창은 맥 창으로 따로 뜹니다")).font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding(18)

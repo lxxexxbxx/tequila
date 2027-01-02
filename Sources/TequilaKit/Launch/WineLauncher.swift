@@ -78,17 +78,17 @@ public final class WineLauncher: Sendable {
         let config = try bottles.store.load(options.bottle)
         let prefix = paths.prefixDir(config.name)
         guard FileOps.isDirectory(prefix) else {
-            throw TequilaError.environment("보틀 \(config.name)에 prefix가 없습니다. `tequila reset \(config.name)`으로 다시 만드세요")
+            throw TequilaError.environment(L("보틀 \(config.name)에 prefix가 없습니다. `tequila reset \(config.name)`으로 다시 만드세요"))
         }
         // 세이브 폴더 연결을 확인함 (Wine이 prefix를 갱신하면서 Documents 링크를 되돌릴 수 있음)
         var saveWarnings: [String] = []
         do {
             let links = try SaveManager(paths: paths).ensureLinks(bottle: config.name)
             if !links.conflicts.isEmpty {
-                saveWarnings.append("세이브 폴더에 이미 있어 prefix 쪽을 휴지통으로 보냈습니다: \(links.conflicts.joined(separator: ", "))")
+                saveWarnings.append(L("세이브 폴더에 이미 있어 prefix 쪽을 휴지통으로 보냈습니다: \(links.conflicts.joined(separator: ", "))"))
             }
         } catch {
-            saveWarnings.append("세이브 폴더 연결 실패: \(error.localizedDescription)")
+            saveWarnings.append(L("세이브 폴더 연결 실패: \(error.localizedDescription)"))
         }
         var target: ExecutableTarget?
         if case .executable(let input) = options.command {
@@ -159,7 +159,7 @@ public final class WineLauncher: Sendable {
         )
         var notes: [String] = []
         if !appLocal.isEmpty {
-            notes.append("실행 파일 폴더의 MSVC 런타임을 씁니다: \(appLocal.keys.sorted().joined(separator: ", "))")
+            notes.append(L("실행 파일 폴더의 MSVC 런타임을 씁니다: \(appLocal.keys.sorted().joined(separator: ", "))"))
         }
         return PreparedLaunch(
             request: request, logFile: logFile, warnings: resolved.environment.warnings + saveWarnings, resolved: resolved, target: target,

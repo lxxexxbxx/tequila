@@ -26,18 +26,18 @@ struct GameDetailView: View {
                     Spacer()
                     if library.steamWaits[game.id] != nil {
                         ProgressView().controlSize(.small)
-                        Button("Windows 화면에서 Steam 보기") { library.openSteamViewer(game.bottle) }
+                        Button(L("Windows 화면에서 Steam 보기")) { library.openSteamViewer(game.bottle) }
                             .controlSize(.large)
-                            .help("검게 나오는 Steam 창을 여기서 보고 로그인합니다")
-                        Button("기다리기 취소") { library.cancelSteamWait(game.id) }
+                            .help(L("검게 나오는 Steam 창을 여기서 보고 로그인합니다"))
+                        Button(L("기다리기 취소")) { library.cancelSteamWait(game.id) }
                             .controlSize(.large)
                     } else if let running {
                         Button(role: .destructive) { library.stop(game.id) } label: {
-                            Label(running.stopping ? "강제 종료" : "종료", systemImage: "stop.fill")
+                            Label(running.stopping ? L("강제 종료") : L("종료"), systemImage: "stop.fill")
                         }
                         .controlSize(.large)
                     } else {
-                        Button { library.play(game) } label: { Label("실행", systemImage: "play.fill") }
+                        Button { library.play(game) } label: { Label(L("실행"), systemImage: "play.fill") }
                             .controlSize(.large)
                             .buttonStyle(.borderedProminent)
                             .keyboardShortcut(.return, modifiers: .command)
@@ -46,7 +46,7 @@ struct GameDetailView: View {
                 .padding(.vertical, 4)
                 if let finished = library.lastRun[game.id], running == nil {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(finished.exitCode == 0 ? "정상 종료" : "종료 코드 \(finished.exitCode)")
+                        Text(finished.exitCode == 0 ? L("정상 종료") : L("종료 코드 \(finished.exitCode)"))
                             .foregroundStyle(finished.exitCode == 0 ? Color.secondary : Color.orange)
                         ForEach(finished.notes, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
                     }
@@ -55,37 +55,37 @@ struct GameDetailView: View {
 
             RecipeSection(game: game)
 
-            Section("설정") {
+            Section(L("설정")) {
                 LabeledContent("id", value: game.id).textSelection(.enabled)
                 TitleField(game: game)
-                Picker("보틀", selection: binding(\.bottle)) {
+                Picker(L("보틀"), selection: binding(\.bottle)) {
                     ForEach(library.bottles, id: \.name) { b in
                         Text("\(b.name) (\(b.renderer.rawValue))").tag(b.name)
                     }
-                    if library.bottle(game.bottle) == nil { Text("\(game.bottle) (없음)").tag(game.bottle) }
+                    if library.bottle(game.bottle) == nil { Text(L("\(game.bottle) (없음)")).tag(game.bottle) }
                 }
-                Picker("실행 방식", selection: binding(\.launcher)) {
+                Picker(L("실행 방식"), selection: binding(\.launcher)) {
                     Text("Wine").tag(GameLauncher.wine)
-                    Text("맥용 NW.js").tag(GameLauncher.nwjs)
+                    Text(L("맥용 NW.js")).tag(GameLauncher.nwjs)
                 }
                 .disabled(game.launcher == .wine && !library.canUseNWJS(game))
-                .help("exe 옆에 nw.dll과 package.json이 있는 게임(RPG Maker MV/MZ 등)만 NW.js로 실행할 수 있습니다")
+                .help(L("exe 옆에 nw.dll과 package.json이 있는 게임(RPG Maker MV/MZ 등)만 NW.js로 실행할 수 있습니다"))
                 if game.launcher == .nwjs, !library.nwjsInstalled() {
                     HStack {
-                        Text("맥용 NW.js가 아직 없습니다").font(.caption).foregroundStyle(.orange)
+                        Text(L("맥용 NW.js가 아직 없습니다")).font(.caption).foregroundStyle(.orange)
                         Spacer()
                         if let task = library.busy[Library.nwjsTask] {
                             Text(task.failure ?? task.lines.last ?? task.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                            if task.finished { Button("닫기") { library.dismissTask(Library.nwjsTask) } }
+                            if task.finished { Button(L("닫기")) { library.dismissTask(Library.nwjsTask) } }
                         } else {
-                            Button("NW.js 설치") { library.installNWJS() }
+                            Button(L("NW.js 설치")) { library.installNWJS() }
                         }
                     }
                 }
-                LabeledContent("실행 파일") {
+                LabeledContent(L("실행 파일")) {
                     HStack {
                         Text(game.exe).lineLimit(2).truncationMode(.middle).textSelection(.enabled)
-                        Button("바꾸기…", action: chooseExe)
+                        Button(L("바꾸기…"), action: chooseExe)
                     }
                 }
                 if launchedBy == nil {
@@ -95,47 +95,47 @@ struct GameDetailView: View {
                 }
                 HStack {
                     if let folder = library.gameFolder(game) {
-                        Button("게임 폴더 열기") { library.open(folder) }
+                        Button(L("게임 폴더 열기")) { library.open(folder) }
                     }
                     Spacer()
-                    Button("등록 해제…", role: .destructive) { confirmRemove = true }
+                    Button(L("등록 해제…"), role: .destructive) { confirmRemove = true }
                 }
             }
 
             if let launchedBy {
-                Section("게임 환경변수·DLL·실행 인자") {
-                    Text("\(launchedBy)에서 켜지는 게임에는 적용되지 않습니다. 보틀 설정을 쓰세요").foregroundStyle(.secondary)
-                    Button("보틀 설정 열기") { library.showManager(.bottle(game.bottle)) }
+                Section(L("게임 환경변수·DLL·실행 인자")) {
+                    Text(L("\(launchedBy)에서 켜지는 게임에는 적용되지 않습니다. 보틀 설정을 쓰세요")).foregroundStyle(.secondary)
+                    Button(L("보틀 설정 열기")) { library.showManager(.bottle(game.bottle)) }
                 }
             } else {
                 Section {
                     EnvEditor(env: game.env, recipe: recipeValues.env) { env in edit { $0.env = env } }
                 } header: {
-                    Text("게임 환경변수")
+                    Text(L("게임 환경변수"))
                 } footer: {
-                    Text("보틀 환경변수보다 우선합니다.").font(.caption).foregroundStyle(.secondary)
+                    Text(L("보틀 환경변수보다 우선합니다.")).font(.caption).foregroundStyle(.secondary)
                 }
             }
             if game.launcher == .wine, launchedBy == nil {
                 Section {
                     DllEditor(overrides: game.dllOverrides, recipe: recipeValues.dll) { dlls in edit { $0.dllOverrides = dlls } }
                 } header: {
-                    Text("게임 DLL 오버라이드")
+                    Text(L("게임 DLL 오버라이드"))
                 } footer: {
-                    Text("보틀·렌더러 설정보다 우선합니다. 게임 폴더에 넣은 DLL(모드 등)을 쓰려면 n,b로 정하세요.").font(.caption).foregroundStyle(.secondary)
+                    Text(L("보틀·렌더러 설정보다 우선합니다. 게임 폴더에 넣은 DLL(모드 등)을 쓰려면 n,b로 정하세요.")).font(.caption).foregroundStyle(.secondary)
                 }
             }
 
-            Section("실행 로그") {
+            Section(L("실행 로그")) {
                 let logs = library.logs(game)
                 if logs.isEmpty {
-                    Text("아직 없습니다").foregroundStyle(.secondary)
+                    Text(L("아직 없습니다")).foregroundStyle(.secondary)
                 } else {
                     ForEach(logs.prefix(5), id: \.self) { log in
                         HStack {
                             Text(log.lastPathComponent).font(.callout.monospaced())
                             Spacer()
-                            Button("보기") { selectedLog = log }
+                            Button(L("보기")) { selectedLog = log }
                             Button("Finder") { library.reveal(log) }
                         }
                     }
@@ -143,10 +143,10 @@ struct GameDetailView: View {
             }
         }
         .formStyle(.grouped)
-        .confirmationDialog("\(game.displayTitle) 등록을 해제할까요?", isPresented: $confirmRemove) {
-            Button("등록 해제", role: .destructive) { library.remove(game.id) }
+        .confirmationDialog(L("\(game.displayTitle) 등록을 해제할까요?"), isPresented: $confirmRemove) {
+            Button(L("등록 해제"), role: .destructive) { library.remove(game.id) }
         } message: {
-            Text("게임 목록에서만 지웁니다. 게임 파일과 세이브는 그대로 둡니다.")
+            Text(L("게임 목록에서만 지웁니다. 게임 파일과 세이브는 그대로 둡니다."))
         }
         .sheet(item: $selectedLog) { url in LogView(url: url) }
     }
@@ -169,12 +169,12 @@ struct GameDetailView: View {
     }
 
     private func statusText(_ running: RunningGame?) -> String {
-        if let waiting = library.steamWaits[game.id] { return "Steam 로그인이 끝나면 실행합니다 · \(waiting)" }
+        if let waiting = library.steamWaits[game.id] { return L("Steam 로그인이 끝나면 실행합니다 · \(waiting)") }
         if let running {
-            return "실행 중 · \(running.launch.runnerDescription) · PID \(running.launch.handle.pid)"
+            return L("실행 중 · \(running.launch.runnerDescription) · PID \(running.launch.handle.pid)")
         }
-        guard let last = game.lastPlayedAt else { return "아직 실행하지 않음" }
-        return "마지막 실행 \(last.formatted(.relative(presentation: .named)))"
+        guard let last = game.lastPlayedAt else { return L("아직 실행하지 않음") }
+        return L("마지막 실행 \(last.formatted(.relative(presentation: .named)))")
     }
 
     /// 최신 프로필에 고쳐 저장함 (편집 도중 다른 값이 바뀌었어도 덮어쓰지 않게)
@@ -189,7 +189,7 @@ struct GameDetailView: View {
         panel.allowedContentTypes = [.item]
         panel.allowsMultipleSelection = false
         panel.directoryURL = library.gameFolder(game)
-        panel.message = "새 실행 파일(.exe, .bat, .msi)을 고르세요"
+        panel.message = L("새 실행 파일(.exe, .bat, .msi)을 고르세요")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         edit { g in
             g.exe = url.path
@@ -214,7 +214,7 @@ private struct TitleField: View {
     @State private var text = ""
 
     var body: some View {
-        TextField("제목", text: $text, prompt: Text(game.id))
+        TextField(L("제목"), text: $text, prompt: Text(game.id))
             .onAppear { text = game.title ?? "" }
             .onSubmit(save)
             .onDisappear(perform: save)
@@ -244,9 +244,9 @@ struct LogView: View {
             HStack {
                 Text(url.lastPathComponent).font(.headline)
                 Spacer()
-                Button("새로 고침") { load() }
-                Button("다른 앱으로 열기") { NSWorkspace.shared.open(url) }
-                Button("닫기") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("새로 고침")) { load() }
+                Button(L("다른 앱으로 열기")) { NSWorkspace.shared.open(url) }
+                Button(L("닫기")) { dismiss() }.keyboardShortcut(.cancelAction)
             }
             .padding(10)
             Divider()

@@ -75,6 +75,7 @@ public struct Recipe: Codable, Equatable, Sendable, Identifiable {
         }
         public var kind: Kind
         public var text: String
+        public var textEn: String?
     }
 
     /// 이 설정으로 실제로 켜 본 기기
@@ -86,11 +87,14 @@ public struct Recipe: Codable, Equatable, Sendable, Identifiable {
         /// "2026-12-27"
         public var date: String
         public var note: String?
+        public var noteEn: String?
     }
 
     public var schema: Int
     public var id: String
+    /// 화면에 보이는 제목. 영어로 켜면 `titleEn`이 있을 때 그것으로 바뀜 (`localized`)
     public var title: String
+    public var titleEn: String?
     public var match: Match
     public var launch: Launch
     public var vulkanDriver: VulkanDriver?
@@ -101,7 +105,7 @@ public struct Recipe: Codable, Equatable, Sendable, Identifiable {
     public var verified: [Verified]
 
     enum CodingKeys: String, CodingKey {
-        case schema, id, title, match, launch, vulkanDriver, env, dllOverrides, needs, notices, verified
+        case schema, id, title, titleEn, match, launch, vulkanDriver, env, dllOverrides, needs, notices, verified
     }
 
     public init(from decoder: Decoder) throws {
@@ -109,6 +113,7 @@ public struct Recipe: Codable, Equatable, Sendable, Identifiable {
         schema = try c.decode(Int.self, forKey: .schema)
         id = try c.decode(String.self, forKey: .id)
         title = try c.decode(String.self, forKey: .title)
+        titleEn = try c.decodeIfPresent(String.self, forKey: .titleEn)
         match = try c.decode(Match.self, forKey: .match)
         launch = try c.decode(Launch.self, forKey: .launch)
         vulkanDriver = try c.decodeIfPresent(VulkanDriver.self, forKey: .vulkanDriver)
@@ -138,21 +143,31 @@ public struct Recipe: Codable, Equatable, Sendable, Identifiable {
 
 extension Recipe {
     /// 레시피 한 개를 읽음. 이 버전이 다 이해하지 못하는 파일이면 던짐
-    public static func parse(_ data: Data) throws -> Recipe {
+    public static func parse(_ data: Data, language: Language = .current) throws -> Recipe {
         guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
-            throw TequilaError.environment("JSON 형식이 잘못됐습니다")
+            throw TequilaError.environment(L("JSON 형식이 잘못됐습니다"))
         }
         guard let schema = object["schema"] as? Int, schema == supportedSchema else {
-            throw TequilaError.environment("이 버전이 모르는 형식입니다 (schema \(object["schema"] ?? "없음"))")
+            throw TequilaError.environment(L("이 버전이 모르는 형식입니다 (schema \(object["schema"] ?? L("없음")))"))
         }
         try checkKeys(object)
         let recipe: Recipe
         do {
             recipe = try JSONFile.makeDecoder().decode(Recipe.self, from: data)
         } catch {
-            throw TequilaError.environment("항목이 없거나 값이 잘못됐습니다: \(error)")
+            throw TequilaError.environment(L("항목이 없거나 값이 잘못됐습니다: \(error)"))
         }
         try recipe.validate()
+        return recipe.localized(language)
+    }
+
+    /// 제목과 설명을 그 언어로 바꿈. 영문을 적지 않은 것은 그대로 둠
+    private func localized(_ language: Language) -> Recipe {
+        guard language == .english else { return self }
+        var recipe = self
+        recipe.title = titleEn ?? title
+        for i in recipe.notices.indices { recipe.notices[i].text = notices[i].textEn ?? notices[i].text }
+        for i in recipe.verified.indices { recipe.verified[i].note = verified[i].noteEn ?? verified[i].note }
         return recipe
     }
 
@@ -161,55 +176,55 @@ extension Recipe {
             let items = (value as? [String: Any]).map { [$0] } ?? (value as? [[String: Any]]) ?? []
             for item in items {
                 if let unknown = item.keys.sorted().first(where: { !allowed.contains($0) }) {
-                    throw TequilaError.environment("모르는 항목입니다: \(place)\(unknown)")
+                    throw TequilaError.environment(L("모르는 항목입니다: \(place)\(unknown)"))
                 }
             }
         }
-        try check(object, ["schema", "id", "title", "match", "launch", "vulkanDriver", "env", "dllOverrides", "needs", "notices", "verified"], "")
+        try check(object, ["schema", "id", "title", "titleEn", "match", "launch", "vulkanDriver", "env", "dllOverrides", "needs", "notices", "verified"], "")
         try check(object["match"], ["steamAppId", "client", "exe"], "match.")
         try check(object["needs"], Needs.CodingKeys.allCases.map(\.rawValue), "needs.")
-        try check(object["notices"], ["kind", "text"], "notices.")
-        try check(object["verified"], ["chip", "macOS", "date", "note"], "verified.")
+        try check(object["notices"], ["kind", "text", "textEn"], "notices.")
+        try check(object["verified"], ["chip", "macOS", "date", "note", "noteEn"], "verified.")
     }
 
     private func validate() throws {
         func require(_ condition: Bool, _ message: String) throws {
             if !condition { throw TequilaError.environment(message) }
         }
-        try Identifier.validate(id, kind: "레시피")
-        try require(!title.isEmpty, "제목이 없습니다")
+        try Identifier.validate(id, kind: L("레시피"))
+        try require(!title.isEmpty, L("제목이 없습니다"))
 
         let windowsPath = match.exe.range(of: #"^[A-Za-z]:\\"#, options: .regularExpression) != nil
         if let client = match.client {
-            try require(match.steamAppId == nil, "match에는 steamAppId와 client 중 하나만 씁니다")
-            try require(ClientApp.known.contains { $0.id == client }, "모르는 클라이언트입니다: \(client)")
-            try require(windowsPath, "match.exe는 Windows 경로여야 합니다: \(match.exe)")
+            try require(match.steamAppId == nil, L("match에는 steamAppId와 client 중 하나만 씁니다"))
+            try require(ClientApp.known.contains { $0.id == client }, L("모르는 클라이언트입니다: \(client)"))
+            try require(windowsPath, L("match.exe는 Windows 경로여야 합니다: \(match.exe)"))
         } else {
-            try require((match.steamAppId ?? 0) > 0, "match에 steamAppId나 client가 있어야 합니다")
+            try require((match.steamAppId ?? 0) > 0, L("match에 steamAppId나 client가 있어야 합니다"))
             let parts = match.exe.split(separator: "/", omittingEmptySubsequences: false)
             try require(!windowsPath && !match.exe.contains("\\") && !parts.contains("") && !parts.contains(".."),
-                        "match.exe는 게임 폴더 기준 상대 경로여야 합니다: \(match.exe)")
+                        L("match.exe는 게임 폴더 기준 상대 경로여야 합니다: \(match.exe)"))
         }
         switch launch {
         case .exe: break
-        case .steam: try require(match.steamAppId != nil, "Steam으로 켜려면 match.steamAppId가 있어야 합니다")
-        case .client: try require(match.client != nil, "클라이언트로 켜려면 match.client가 있어야 합니다")
+        case .steam: try require(match.steamAppId != nil, L("Steam으로 켜려면 match.steamAppId가 있어야 합니다"))
+        case .client: try require(match.client != nil, L("클라이언트로 켜려면 match.client가 있어야 합니다"))
         }
         // Steam과 STOVE가 켜는 게임은 클라이언트의 환경을 물려받으므로 게임별 값을 줄 수 없음
         try require(launch == .exe || (env.isEmpty && dllOverrides.isEmpty && vulkanDriver == nil),
-                    "\(launch.rawValue)로 켜는 레시피에는 env·dllOverrides·vulkanDriver를 쓸 수 없습니다")
+                    L("\(launch.rawValue)로 켜는 레시피에는 env·dllOverrides·vulkanDriver를 쓸 수 없습니다"))
 
         for (key, value) in env {
-            try require(EnvironmentKey.isValid(key), "환경변수 이름이 잘못됐습니다: \(key)")
-            try require(!["WINEPREFIX", "WINEDLLOVERRIDES"].contains(key) && !key.hasPrefix("DYLD_"), "레시피에 쓸 수 없는 환경변수입니다: \(key)")
-            try require(!value.hasPrefix("/") && !value.hasPrefix("~") && !value.contains("/Users/"), "경로는 쓸 수 없습니다: \(key)")
+            try require(EnvironmentKey.isValid(key), L("환경변수 이름이 잘못됐습니다: \(key)"))
+            try require(!["WINEPREFIX", "WINEDLLOVERRIDES"].contains(key) && !key.hasPrefix("DYLD_"), L("레시피에 쓸 수 없는 환경변수입니다: \(key)"))
+            try require(!value.hasPrefix("/") && !value.hasPrefix("~") && !value.contains("/Users/"), L("경로는 쓸 수 없습니다: \(key)"))
         }
         for (name, mode) in dllOverrides.merging(needs.dllOverrides, uniquingKeysWith: { a, _ in a }) {
             _ = try DllOverrides.parseAssignment("\(name)=\(mode)")
         }
         // 폴더 이름과 환경변수로 쓰는 값
         for value in [needs.kosmicKrisp, needs.dxvk, needs.mesa, needs.locale].compactMap({ $0 }) {
-            try require(value.range(of: #"^[A-Za-z0-9][A-Za-z0-9._@-]*$"#, options: .regularExpression) != nil, "needs의 값이 잘못됐습니다: \(value)")
+            try require(value.range(of: #"^[A-Za-z0-9][A-Za-z0-9._@-]*$"#, options: .regularExpression) != nil, L("needs의 값이 잘못됐습니다: \(value)"))
         }
     }
 }
@@ -230,7 +245,7 @@ public enum LaunchMethod: Codable, Equatable, Sendable {
         } else if parts.count == 2, parts[0] == "client" {
             self = .client(parts[1])
         } else {
-            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "모르는 실행 방법: \(text)"))
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: L("모르는 실행 방법: \(text)")))
         }
     }
 

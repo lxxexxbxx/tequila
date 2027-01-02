@@ -61,7 +61,7 @@ public struct ExecutableTarget: Sendable, Equatable {
         fileExists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
     ) throws -> ExecutableTarget {
         let trimmed = input.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { throw TequilaError.user("실행 파일 경로가 비어 있습니다") }
+        guard !trimmed.isEmpty else { throw TequilaError.user(L("실행 파일 경로가 비어 있습니다")) }
 
         if isWindowsPath(trimmed) {
             let target = ExecutableTarget(location: .windows(trimmed), kind: .program)
@@ -74,7 +74,7 @@ public struct ExecutableTarget: Sendable, Equatable {
         }
         path = (path as NSString).standardizingPath
         guard fileExists(path) else {
-            throw TequilaError.user("파일이 없습니다: \(path)")
+            throw TequilaError.user(L("파일이 없습니다: \(path)"))
         }
         return ExecutableTarget(location: .mac(path), kind: kind(forFileName: (path as NSString).lastPathComponent))
     }

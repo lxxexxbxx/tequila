@@ -17,29 +17,29 @@ struct TequilaApp: App {
         .defaultSize(width: 1440, height: 900)
         .commands {
             CommandGroup(after: .appInfo) {
-                Button("새 버전 확인…") { Task { await library.checkForUpdate(asked: true) } }
+                Button(L("새 버전 확인…")) { Task { await library.checkForUpdate(asked: true) } }
             }
             CommandGroup(replacing: .newItem) {
-                Button("게임 추가…") { library.sheet = .addGame }
+                Button(L("게임 추가…")) { library.sheet = .addGame }
                     .keyboardShortcut("n")
                     .disabled(library.bottles.isEmpty)
-                Button("압축 파일로 게임 추가…") { library.sheet = .addArchive }
+                Button(L("압축 파일로 게임 추가…")) { library.sheet = .addArchive }
                     .keyboardShortcut("o")
                     .disabled(library.bottles.isEmpty)
-                Button("보틀 만들기…") { library.sheet = .createBottle }
+                Button(L("보틀 만들기…")) { library.sheet = .createBottle }
                     .keyboardShortcut("n", modifiers: [.command, .shift])
-                Button("Steam 게임 받기…") { library.sheet = .steamGet }
+                Button(L("Steam 게임 받기…")) { library.sheet = .steamGet }
                     .keyboardShortcut("n", modifiers: [.command, .option])
-                Button("윈도우에서 가져오기…") { library.sheet = .importTransfer }
+                Button(L("윈도우에서 가져오기…")) { library.sheet = .importTransfer }
                     .keyboardShortcut("i", modifiers: [.command, .shift])
                     .disabled(library.bottles.isEmpty)
                 Divider()
-                Button("처음 설정…") { library.sheet = .firstRun }
-                Button("새로 고침") { library.reload() }
+                Button(L("처음 설정…")) { library.sheet = .firstRun }
+                Button(L("새로 고침")) { library.reload() }
                     .keyboardShortcut("r")
             }
             CommandGroup(before: .toolbar) {
-                Button("게임·보틀 관리 (Tequila 창)") { library.showManager() }
+                Button(L("게임·보틀 관리 (Tequila 창)")) { library.showManager() }
                     .keyboardShortcut("2")
                 Divider()
             }
@@ -117,7 +117,7 @@ struct MainView: View {
             }
         }
         .alert("tequila", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
-            Button("확인", role: .cancel) {}
+            Button(L("확인"), role: .cancel) {}
         } message: {
             Text(library.errorMessage ?? "")
         }
@@ -157,9 +157,9 @@ struct MainView: View {
         let urls = AppDelegate.openedFiles
         AppDelegate.openedFiles = []
         if library.bottles.isEmpty {
-            library.errorMessage = "보틀이 없습니다. 보틀을 먼저 만드세요 (⇧⌘N)"
+            library.errorMessage = L("보틀이 없습니다. 보틀을 먼저 만드세요 (⇧⌘N)")
         } else if !library.handleDrop(urls) {
-            library.errorMessage = "압축 파일, exe, 전송 폴더가 아닙니다: \(urls[0].lastPathComponent)"
+            library.errorMessage = L("압축 파일, exe, 전송 폴더가 아닙니다: \(urls[0].lastPathComponent)")
         }
     }
 }
@@ -174,7 +174,7 @@ struct ContentView: View {
     var body: some View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
-                TextField("게임 검색", text: $search)
+                TextField(L("게임 검색"), text: $search)
                     .textFieldStyle(.roundedBorder)
                     .padding(8)
                 sidebar
@@ -189,14 +189,14 @@ struct ContentView: View {
 
     private var sidebar: some View {
         List(selection: $selection) {
-            Section("게임") {
+            Section(L("게임", en: "Games")) {
                 ForEach(filteredGames, id: \.id) { game in
                     GameRow(game: game, running: library.running[game.id] != nil)
                         .tag(SidebarItem.game(game.id))
                 }
             }
             if !library.downloads.isEmpty {
-                Section("Steam 받기") {
+                Section(L("Steam 받기")) {
                     ForEach(library.downloads.values.sorted { $0.appid < $1.appid }) { d in
                         Label {
                             VStack(alignment: .leading, spacing: 1) {
@@ -210,7 +210,7 @@ struct ContentView: View {
                     }
                 }
             }
-            Section("보틀") {
+            Section(L("보틀", en: "Bottles")) {
                 ForEach(library.bottles, id: \.name) { bottle in
                     Label(bottle.name, systemImage: library.isBusy(bottle.name) ? "hourglass" : "shippingbox")
                         .badge(library.games(in: bottle.name).count)
@@ -279,15 +279,15 @@ struct Placeholder: View {
     var body: some View {
         if library.runtimes.isEmpty || library.bottles.isEmpty {
             ContentUnavailableView {
-                Label("처음 설정이 필요합니다", systemImage: "wineglass")
+                Label(L("처음 설정이 필요합니다"), systemImage: "wineglass")
             } description: {
-                Text("Wine 런타임을 받고 보틀을 만들면 게임을 추가할 수 있습니다")
+                Text(L("Wine 런타임을 받고 보틀을 만들면 게임을 추가할 수 있습니다"))
             } actions: {
-                Button("처음 설정…") { library.sheet = .firstRun }
+                Button(L("처음 설정…")) { library.sheet = .firstRun }
             }
         } else {
-            ContentUnavailableView("게임이나 보틀을 고르세요", systemImage: "wineglass",
-                                   description: Text("왼쪽 목록에서 고르거나 + 로 게임 추가·보틀 만들기·Steam 게임 받기. 압축 파일이나 exe를 창에 끌어다 놓아도 됩니다"))
+            ContentUnavailableView(L("게임이나 보틀을 고르세요"), systemImage: "wineglass",
+                                   description: Text(L("왼쪽 목록에서 고르거나 + 로 게임 추가·보틀 만들기·Steam 게임 받기. 압축 파일이나 exe를 창에 끌어다 놓아도 됩니다")))
         }
     }
 }

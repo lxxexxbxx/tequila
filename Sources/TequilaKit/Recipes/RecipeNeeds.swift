@@ -20,10 +20,10 @@ public struct RecipeNeed: Equatable, Sendable, Identifiable {
     public var summary: String {
         switch kind {
         case .locale, .dll: return title
-        case .webView2: return "\(title) (받기 수백 MB)"
+        case .webView2: return L("\(title) (받기 수백 MB)")
         default:
-            if downloaded { return "\(title) (받아 둔 파일 사용)" }
-            return downloadSize.map { "\(title) (받기 \(FileOps.formatBytes($0)))" } ?? "\(title) (받기)"
+            if downloaded { return L("\(title) (받아 둔 파일 사용)") }
+            return downloadSize.map { L("\(title) (받기 \(FileOps.formatBytes($0)))") } ?? L("\(title) (받기)")
         }
     }
 }
@@ -75,24 +75,24 @@ public struct RecipeNeeds: Sendable {
         if let minimum = needs.minimumMacOS, minimum > macOSMajor { result.unsupportedMacOS = minimum }
 
         if let version = needs.kosmicKrisp, KosmicKrispManager.newestInstalled(paths: paths) == nil {
-            result.missing.append(need(.kosmicKrisp, "그래픽 드라이버 KosmicKrisp \(version)", file: "kosmickrisp-\(version)-x86_64.zip", installed: nil, restarts: false))
+            result.missing.append(need(.kosmicKrisp, L("그래픽 드라이버 KosmicKrisp \(version)"), file: "kosmickrisp-\(version)-x86_64.zip", installed: nil, restarts: false))
         }
         if let version = needs.kosmicKrisp, let mine = RecipeLayer.kosmicKrispVersion(for: recipe, bottle: bottle, paths: paths), mine != version {
-            result.remarks.append("확인한 버전은 KosmicKrisp \(version), 지금은 \(mine)입니다")
+            result.remarks.append(L("확인한 버전은 KosmicKrisp \(version), 지금은 \(mine)입니다"))
         }
         if let locale = needs.locale {
             if bottle.locale?.isEmpty ?? true {
-                result.missing.append(need(.locale, "보틀 언어를 \(locale)로 바꾸기"))
+                result.missing.append(need(.locale, L("보틀 언어를 \(locale)로 바꾸기")))
             } else if bottle.locale != locale {
-                result.remarks.append("확인한 보틀 언어는 \(locale), 지금은 \(bottle.locale ?? "")입니다")
+                result.remarks.append(L("확인한 보틀 언어는 \(locale), 지금은 \(bottle.locale ?? "")입니다"))
             }
         }
         let current = DllOverrides.merge([bottle.dllOverrides]), wanted = DllOverrides.merge([needs.dllOverrides])
         if wanted.keys.contains(where: { current[$0] == nil }) {
-            result.missing.append(need(.dll, "보틀에 DLL 설정 넣기"))
+            result.missing.append(need(.dll, L("보틀에 DLL 설정 넣기")))
         }
         for (name, mode) in wanted.sorted(by: { $0.key < $1.key }) {
-            if let mine = current[name], mine != mode { result.remarks.append("확인한 DLL 설정은 \(name)=\(mode), 지금은 \(name)=\(mine)입니다") }
+            if let mine = current[name], mine != mode { result.remarks.append(L("확인한 DLL 설정은 \(name)=\(mode), 지금은 \(name)=\(mine)입니다")) }
         }
         if let version = needs.dxvk {
             let driverReady = bottle.kosmicKrispVersion.map { FileOps.exists(paths.kosmicKrispICD($0)) } ?? false
@@ -106,7 +106,7 @@ public struct RecipeNeeds: Sendable {
             if bottle.mesaVersion == nil {
                 result.missing.append(need(.mesa, "Mesa \(version)", file: "mesa3d-\(version)-release-msvc.7z", installed: paths.mesaDir(version)))
             } else if let mine = bottle.mesaVersion, mine != version {
-                result.remarks.append("확인한 버전은 Mesa \(version), 지금은 \(mine)입니다")
+                result.remarks.append(L("확인한 버전은 Mesa \(version), 지금은 \(mine)입니다"))
             }
         }
         if needs.webView2, WebView2Installer.installedVersion(prefix: paths.prefixDir(bottle.name)) == nil {
@@ -122,11 +122,11 @@ public struct RecipeNeeds: Sendable {
         let others = ((try? GameStore(paths: paths).all()) ?? [])
             .filter { $0.bottle == game.bottle && $0.id != game.id && !SteamClient.isSteamExe($0.exe) && RecipeScanner.isInstalled($0, paths: paths) }
         if !others.isEmpty {
-            lines.append("\(game.bottle) 보틀의 다른 게임에도 적용됩니다: \(others.map(\.displayTitle).joined(separator: ", "))")
+            lines.append(L("\(game.bottle) 보틀의 다른 게임에도 적용됩니다: \(others.map(\.displayTitle).joined(separator: ", "))"))
         }
         var programs = ClientApp.known.filter { $0.isInstalled(in: game.bottle, paths: paths) }.map(\.name)
         if FileOps.exists(ClientCapture.hostPath(SteamClient.windowsExe, bottle: game.bottle, paths: paths)) { programs.insert("Steam", at: 0) }
-        if !programs.isEmpty { lines.append("켜져 있으면 껐다 켭니다: \(programs.joined(separator: ", "))") }
+        if !programs.isEmpty { lines.append(L("켜져 있으면 껐다 켭니다: \(programs.joined(separator: ", "))")) }
         return lines
     }
 

@@ -40,7 +40,7 @@ public struct BottleActivity: Sendable {
     /// 이 보틀의 프로세스 중 pick이 고른 것
     private func found<T>(in bottle: String, _ pick: (String) -> T?) throws -> [T] {
         let result = try runner.run(ProcessRequest(executable: "/bin/ps", arguments: ["-axo", "pid=,command="]))
-        guard result.succeeded else { throw TequilaError.environment("돌고 있는 프로그램을 확인하지 못했습니다 (ps 종료 코드 \(result.exitCode))") }
+        guard result.succeeded else { throw TequilaError.environment(L("돌고 있는 프로그램을 확인하지 못했습니다 (ps 종료 코드 \(result.exitCode))")) }
         return result.stdout.split(separator: "\n").compactMap { line in
             let parts = line.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: true)
             guard parts.count == 2, let value = pick(String(parts[1])), belongs(String(parts[0]), to: bottle) else { return nil }
@@ -82,7 +82,7 @@ public struct BottleActivity: Sendable {
         let config = try manager.store.load(bottle)
         _ = try manager.killServer(config)
         guard try manager.waitForServer(config, timeout: 30) else {
-            throw TequilaError.environment("보틀 \(bottle)의 프로그램이 30초 안에 꺼지지 않았습니다. 잠시 뒤 다시 해 보세요")
+            throw TequilaError.environment(L("보틀 \(bottle)의 프로그램이 30초 안에 꺼지지 않았습니다. 잠시 뒤 다시 해 보세요"))
         }
         return stopped
     }

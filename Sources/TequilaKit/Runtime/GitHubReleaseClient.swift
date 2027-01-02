@@ -98,15 +98,15 @@ public final class GitHubReleaseClient: Sendable {
         case 200:
             break
         case 403, 429:
-            let hint = token == nil ? ". 환경변수 GITHUB_TOKEN을 설정하면 한도가 늘어납니다" : ""
-            throw TequilaError.environment("GitHub API 요청 한도 초과 (HTTP \(response.statusCode))\(hint)")
+            let hint = token == nil ? L(". 환경변수 GITHUB_TOKEN을 설정하면 한도가 늘어납니다") : ""
+            throw TequilaError.environment(L("GitHub API 요청 한도 초과 (HTTP \(response.statusCode))\(hint)"))
         default:
-            throw TequilaError.environment("GitHub API 오류: HTTP \(response.statusCode) (\(components.url!.absoluteString))")
+            throw TequilaError.environment(L("GitHub API 오류: HTTP \(response.statusCode) (\(components.url!.absoluteString))"))
         }
         do {
             return try Self.decodeReleases(data)
         } catch {
-            throw TequilaError.environment("GitHub API 응답을 해석할 수 없습니다: \(error)")
+            throw TequilaError.environment(L("GitHub API 응답을 해석할 수 없습니다: \(error)"))
         }
     }
 
@@ -127,11 +127,11 @@ public final class GitHubReleaseClient: Sendable {
         let done = DispatchSemaphore(value: 0)
         URLSession.shared.dataTask(with: request) { data, response, error in
             if let error {
-                box.set(.failure(TequilaError.environment("네트워크 오류: \(error.localizedDescription)")))
+                box.set(.failure(TequilaError.environment(L("네트워크 오류: \(error.localizedDescription)"))))
             } else if let data, let http = response as? HTTPURLResponse {
                 box.set(.success((data, http)))
             } else {
-                box.set(.failure(TequilaError.environment("네트워크 오류: 응답 없음")))
+                box.set(.failure(TequilaError.environment(L("네트워크 오류: 응답 없음"))))
             }
             done.signal()
         }.resume()
@@ -189,19 +189,19 @@ final class DownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked S
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         if let http = downloadTask.response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-            failure = TequilaError.environment("다운로드 실패: HTTP \(http.statusCode) (\(downloadTask.originalRequest?.url?.absoluteString ?? ""))")
+            failure = TequilaError.environment(L("다운로드 실패: HTTP \(http.statusCode) (\(downloadTask.originalRequest?.url?.absoluteString ?? ""))"))
             return
         }
         do {
             try FileManager.default.moveItem(at: location, to: destination)
         } catch {
-            failure = TequilaError.environment("받은 파일을 옮기지 못했습니다: \(error.localizedDescription)")
+            failure = TequilaError.environment(L("받은 파일을 옮기지 못했습니다: \(error.localizedDescription)"))
         }
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         if let error, failure == nil {
-            failure = TequilaError.environment("다운로드 실패: \(error.localizedDescription)")
+            failure = TequilaError.environment(L("다운로드 실패: \(error.localizedDescription)"))
         }
         done.signal()
     }
@@ -221,7 +221,7 @@ final class ResultBox<T>: @unchecked Sendable {
     func get() throws -> T {
         lock.lock()
         defer { lock.unlock() }
-        guard let result else { throw TequilaError.environment("내부 오류: 결과 없음") }
+        guard let result else { throw TequilaError.environment(L("내부 오류: 결과 없음")) }
         return try result.get()
     }
 }

@@ -5,10 +5,10 @@ import TequilaKit
 struct ComponentsView: View {
     var body: some View {
         TabView {
-            RuntimeTab().tabItem { Label("Wine 런타임", systemImage: "wineglass") }
+            RuntimeTab().tabItem { Label(L("Wine 런타임"), systemImage: "wineglass") }
             NWJSTab().tabItem { Label("NW.js", systemImage: "globe") }
             SteamTab().tabItem { Label("Steam", systemImage: "arrow.down.circle") }
-            DoctorTab().tabItem { Label("진단", systemImage: "stethoscope") }
+            DoctorTab().tabItem { Label(L("진단"), systemImage: "stethoscope") }
         }
         .frame(width: 640, height: 500)
     }
@@ -29,9 +29,9 @@ private struct RuntimeTab: View {
             if let task = library.busy[Library.runtimeTask] {
                 BusySection(bottle: Library.runtimeTask, task: task)
             }
-            Section("설치된 런타임") {
+            Section(L("설치된 런타임")) {
                 if library.runtimes.isEmpty {
-                    Text("설치된 런타임이 없습니다. 아래에서 설치하세요.").foregroundStyle(.secondary)
+                    Text(L("설치된 런타임이 없습니다. 아래에서 설치하세요.")).foregroundStyle(.secondary)
                 }
                 ForEach(library.runtimes, id: \.id) { info in
                     let users = usage[info.id] ?? []
@@ -40,37 +40,37 @@ private struct RuntimeTab: View {
                             HStack(spacing: 6) {
                                 Text(info.id).bold()
                                 if info.id == library.defaultRuntimeID {
-                                    Text("기본").font(.caption).padding(.horizontal, 6).padding(.vertical, 1)
+                                    Text(L("기본")).font(.caption).padding(.horizontal, 6).padding(.vertical, 1)
                                         .background(.tint.opacity(0.2), in: Capsule())
                                 }
                             }
-                            Text("\(info.wineVersionString) · 보틀 \(users.count)개\(users.isEmpty ? "" : " (\(users.joined(separator: ", ")))")")
+                            Text(L("\(info.wineVersionString) · 보틀 \(users.count)개\(users.isEmpty ? "" : " (\(users.joined(separator: ", ")))")"))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         if info.id != library.defaultRuntimeID {
-                            Button("기본으로") { library.setDefaultRuntime(info.id) }
+                            Button(L("기본으로")) { library.setDefaultRuntime(info.id) }
                         }
-                        Button("휴지통으로…") { removing = info.id }
+                        Button(L("휴지통으로…")) { removing = info.id }
                             .disabled(!users.isEmpty)
-                            .help(users.isEmpty ? "런타임 폴더를 휴지통으로 옮깁니다" : "이 런타임을 쓰는 보틀이 있어 지울 수 없습니다")
+                            .help(users.isEmpty ? L("런타임 폴더를 휴지통으로 옮깁니다") : L("이 런타임을 쓰는 보틀이 있어 지울 수 없습니다"))
                     }
                 }
             }
             Section {
                 HStack {
-                    Picker("종류", selection: $flavor) {
+                    Picker(L("종류"), selection: $flavor) {
                         ForEach(library.visibleFlavors, id: \.self) { Text($0.rawValue).tag($0) }
                     }
                     .frame(maxWidth: 220)
                     Spacer()
-                    Button(flavor == .staging ? "검증 버전 \(Pinned.wineStaging) 설치" : "최신 설치") { library.installRuntime(version: nil, flavor: flavor) }
+                    Button(flavor == .staging ? L("검증 버전 \(Pinned.wineStaging) 설치") : L("최신 설치")) { library.installRuntime(version: nil, flavor: flavor) }
                         .disabled(busy)
-                        .help(flavor == .staging ? "이 tequila로 확인한 버전입니다. 다른 버전은 목록 불러오기에서 고르세요" : "GitHub의 최신 정식 릴리스")
-                    Button("목록 불러오기", action: load).disabled(loading)
+                        .help(flavor == .staging ? L("이 tequila로 확인한 버전입니다. 다른 버전은 목록 불러오기에서 고르세요") : L("GitHub의 최신 정식 릴리스"))
+                    Button(L("목록 불러오기"), action: load).disabled(loading)
                 }
                 if loading {
-                    HStack { ProgressView().controlSize(.small); Text("GitHub에서 불러오는 중…").foregroundStyle(.secondary) }
+                    HStack { ProgressView().controlSize(.small); Text(L("GitHub에서 불러오는 중…")).foregroundStyle(.secondary) }
                 }
                 if let loadError { Text(loadError).foregroundStyle(.red).font(.callout) }
                 ForEach(releases, id: \.version) { item in
@@ -79,28 +79,28 @@ private struct RuntimeTab: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.version).bold()
                             Text(([item.release.publishedDate] + (item.release.prerelease ? ["prerelease"] : [])
-                                  + (item.needsSystemGStreamer ? ["GStreamer 별도 필요"] : [])).joined(separator: " · "))
+                                  + (item.needsSystemGStreamer ? [L("GStreamer 별도 필요")] : [])).joined(separator: " · "))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         if library.runtimes.contains(where: { $0.id == id }) {
-                            Text("설치됨").foregroundStyle(.secondary)
+                            Text(L("설치됨")).foregroundStyle(.secondary)
                         } else if item.match.asset == nil {
-                            Text("파일 후보가 여럿, CLI에서 --asset").font(.caption).foregroundStyle(.secondary)
+                            Text(L("파일 후보가 여럿, CLI에서 --asset")).font(.caption).foregroundStyle(.secondary)
                         } else {
-                            Button("설치") { library.installRuntime(version: item.version, flavor: flavor) }.disabled(busy)
+                            Button(L("설치")) { library.installRuntime(version: item.version, flavor: flavor) }.disabled(busy)
                         }
                     }
                 }
             } header: {
-                Text("설치")
+                Text(L("설치"))
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("staging·devel·stable은 Gcenx/macOS_Wine_builds의 WineHQ 빌드, gptk는 Gcenx/game-porting-toolkit의 애플 Game Porting Toolkit(Wine 7.7 기반 + D3DMetal: DirectX 11/12 → Metal)입니다. 보틀마다 런타임을 고를 수 있고, 고르지 않은 보틀은 기본 런타임을 씁니다.")
+                    Text(L("staging·devel·stable은 Gcenx/macOS_Wine_builds의 WineHQ 빌드, gptk는 Gcenx/game-porting-toolkit의 애플 Game Porting Toolkit(Wine 7.7 기반 + D3DMetal: DirectX 11/12 → Metal)입니다. 보틀마다 런타임을 고를 수 있고, 고르지 않은 보틀은 기본 런타임을 씁니다."))
                     if flavor == .gptk {
                         Text(RuntimeManager.gptkLicenseNotice).foregroundStyle(.orange)
                     }
-                    Toggle("gptk(애플 Game Porting Toolkit, 개발·테스트용 라이선스) 보이기", isOn: Binding(
+                    Toggle(L("gptk(애플 Game Porting Toolkit, 개발·테스트용 라이선스) 보이기"), isOn: Binding(
                         get: { library.showGPTK },
                         set: { value in
                             library.showGPTK = value
@@ -114,8 +114,8 @@ private struct RuntimeTab: View {
         }
         .formStyle(.grouped)
         .onChange(of: flavor) { releases = []; loadError = nil }
-        .confirmationDialog("런타임 \(removing ?? "")을(를) 휴지통으로 옮길까요?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
-            Button("휴지통으로", role: .destructive) {
+        .confirmationDialog(L("런타임 \(removing ?? "")을(를) 휴지통으로 옮길까요?"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
+            Button(L("휴지통으로"), role: .destructive) {
                 if let removing { library.removeRuntime(removing) }
             }
         }
@@ -146,20 +146,20 @@ private struct NWJSTab: View {
             }
             Section {
                 if versions.isEmpty {
-                    Text("설치된 NW.js가 없습니다").foregroundStyle(.secondary)
+                    Text(L("설치된 NW.js가 없습니다")).foregroundStyle(.secondary)
                 }
                 ForEach(Array(versions.enumerated()), id: \.element) { i, v in
-                    LabeledContent(v, value: i == 0 ? "사용 중" : "")
+                    LabeledContent(v, value: i == 0 ? L("사용 중") : "")
                 }
                 HStack {
                     Spacer()
-                    Button(versions.isEmpty ? "최신 안정 버전 설치" : "최신 안정 버전으로 업데이트") { library.installNWJS() }
+                    Button(versions.isEmpty ? L("최신 안정 버전 설치") : L("최신 안정 버전으로 업데이트")) { library.installNWJS() }
                         .disabled(library.isBusy(Library.nwjsTask))
                 }
             } header: {
-                Text("맥용 NW.js")
+                Text(L("맥용 NW.js"))
             } footer: {
-                Text("RPG Maker MV/MZ처럼 nw.dll·package.json이 있는 게임을 Wine 없이 실행할 때 씁니다. nwjs.io에서 받고 체크섬을 확인합니다.")
+                Text(L("RPG Maker MV/MZ처럼 nw.dll·package.json이 있는 게임을 Wine 없이 실행할 때 씁니다. nwjs.io에서 받고 체크섬을 확인합니다."))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -177,29 +177,29 @@ private struct SteamTab: View {
                 BusySection(bottle: Library.steamcmdTask, task: task)
             }
             Section {
-                LabeledContent("steamcmd", value: library.steamcmdInstalled ? "설치됨" : "없음")
+                LabeledContent("steamcmd", value: library.steamcmdInstalled ? L("설치됨") : L("없음"))
                 HStack {
                     Spacer()
-                    Button(library.steamcmdInstalled ? "업데이트" : "설치") { library.updateSteamCMD() }
+                    Button(library.steamcmdInstalled ? L("업데이트") : L("설치")) { library.updateSteamCMD() }
                         .disabled(library.isBusy(Library.steamcmdTask) || library.isDownloading)
                 }
             } header: {
                 Text("steamcmd")
             } footer: {
-                Text("Steam 게임 받기(⌥⌘N)를 처음 쓸 때 자동으로 설치되므로 따로 설치하지 않아도 됩니다.")
+                Text(L("Steam 게임 받기(⌥⌘N)를 처음 쓸 때 자동으로 설치되므로 따로 설치하지 않아도 됩니다."))
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section {
-                TextField("Steam 계정", text: $account, prompt: Text("계정 이름 (영문, 숫자, _)"))
+                TextField(L("Steam 계정"), text: $account, prompt: Text(L("계정 이름 (영문, 숫자, _)")))
                 HStack {
                     Spacer()
-                    Button("터미널에서 로그인") { library.openSteamLogin(account: account.trimmingCharacters(in: .whitespaces)) }
+                    Button(L("터미널에서 로그인")) { library.openSteamLogin(account: account.trimmingCharacters(in: .whitespaces)) }
                         .disabled(account.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             } header: {
-                Text("로그인")
+                Text(L("로그인"))
             } footer: {
-                Text("터미널이 열리면 비밀번호와 Steam Guard를 직접 입력하세요 (앱은 비밀번호를 받지 않습니다). 입력은 화면에 보이지 않으니 입력 소스를 영문(ABC)으로 두세요. 받기에 쓰는 계정은 받기 화면에서 정합니다.")
+                Text(L("터미널이 열리면 비밀번호와 Steam Guard를 직접 입력하세요 (앱은 비밀번호를 받지 않습니다). 입력은 화면에 보이지 않으니 입력 소스를 영문(ABC)으로 두세요. 받기에 쓰는 계정은 받기 화면에서 정합니다."))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -218,7 +218,7 @@ private struct DoctorTab: View {
         Form {
             Section {
                 if running && checks.isEmpty {
-                    HStack { ProgressView().controlSize(.small); Text("점검 중…").foregroundStyle(.secondary) }
+                    HStack { ProgressView().controlSize(.small); Text(L("점검 중…")).foregroundStyle(.secondary) }
                 }
                 ForEach(Array(checks.enumerated()), id: \.offset) { _, check in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -234,12 +234,12 @@ private struct DoctorTab: View {
                 }
             } header: {
                 HStack {
-                    Text("실행 환경 점검")
+                    Text(L("실행 환경 점검"))
                     Spacer()
-                    Button("다시 점검", action: run).disabled(running)
+                    Button(L("다시 점검"), action: run).disabled(running)
                 }
             } footer: {
-                Text("CLI의 tequila doctor와 같습니다. 런타임, Rosetta 2, 디스크 공간, 보틀 상태를 확인합니다.")
+                Text(L("CLI의 tequila doctor와 같습니다. 런타임, Rosetta 2, 디스크 공간, 보틀 상태를 확인합니다."))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

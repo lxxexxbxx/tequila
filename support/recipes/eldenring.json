@@ -14,13 +14,18 @@
   "dllOverrides": { "dxgi": "b", "d3d11": "b", "d3d10core": "b" },
   "needs": { "minimumMacOS": 26, "kosmicKrisp": "20261128_1" },
   "notices": [
-    { "kind": "steamPlayFails", "text": "Steam의 플레이로는 켜지지 않습니다. 이 아이콘으로 켜세요." },
-    { "kind": "info", "text": "온라인 플레이는 되지 않습니다." },
-    { "kind": "info", "text": "그래픽 품질은 \"낮음\"을 권합니다." },
-    { "kind": "info", "text": "이미지 생성 같은 GPU 작업을 멈추면 빨라집니다." }
+    { "kind": "steamPlayFails", "text": "Steam의 플레이로는 켜지지 않습니다. 이 아이콘으로 켜세요.",
+      "textEn": "Play in Steam does not start this game. Use this icon instead." },
+    { "kind": "info", "text": "온라인 플레이는 되지 않습니다.",
+      "textEn": "Online play does not work." },
+    { "kind": "info", "text": "그래픽 품질은 \"낮음\"을 권합니다.",
+      "textEn": "We recommend the \"Low\" graphics quality." },
+    { "kind": "info", "text": "이미지 생성 같은 GPU 작업을 멈추면 빨라집니다.",
+      "textEn": "It runs faster if you stop other GPU work, such as image generation." }
   ],
   "verified": [
     { "chip": "M6", "macOS": "27.3", "date": "2026-12-27",
-      "note": "1920x1080, 낮음, 대체로 30~35fps. 긴 플레이와 보스전은 확인하지 않음" }
+      "note": "1920x1080, 낮음, 대체로 30~35fps. 긴 플레이와 보스전은 확인하지 않음",
+      "noteEn": "1920x1080, Low, mostly 30 to 35 fps. Long sessions and boss fights not tested" }
   ]
 }

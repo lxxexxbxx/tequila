@@ -93,14 +93,14 @@ public struct RecipeSync: Sendable {
         } else if let recipe = offer(for: game) {
             try link(game, to: recipe)
         } else {
-            throw TequilaError.user("\(game.displayTitle)에 맞는 레시피가 없습니다. `tequila recipe list`로 확인하세요")
+            throw TequilaError.user(L("\(game.displayTitle)에 맞는 레시피가 없습니다. `tequila recipe list`로 확인하세요"))
         }
     }
 
     public func disable(_ gameID: String) throws {
         _ = try GameStore(paths: paths).get(gameID)
         guard try RecipeStateStore(paths: paths).load().games[gameID] != nil else {
-            throw TequilaError.user("이 게임은 레시피를 쓰지 않습니다: \(gameID)")
+            throw TequilaError.user(L("이 게임은 레시피를 쓰지 않습니다: \(gameID)"))
         }
         try RecipeStateStore(paths: paths).update { $0.games[gameID]?.enabled = false }
     }

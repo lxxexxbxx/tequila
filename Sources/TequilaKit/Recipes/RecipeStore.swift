@@ -23,7 +23,7 @@ public struct RecipeStore: Sendable {
             do {
                 let recipe = try Recipe.parse(Data(contentsOf: paths.recipesDir.appendingPathComponent(name)))
                 guard recipe.id + ".json" == name else {
-                    throw TequilaError.environment("파일 이름과 id가 다릅니다: \(recipe.id)")
+                    throw TequilaError.environment(L("파일 이름과 id가 다릅니다: \(recipe.id)"))
                 }
                 recipes.append(recipe)
             } catch {
@@ -43,7 +43,7 @@ public struct RecipeStore: Sendable {
         let fm = FileManager.default
         let names = try fm.contentsOfDirectory(atPath: bundled.path).filter { $0.hasSuffix(".json") }
         // 빈 번들은 빌드가 잘못된 것임. 쓰던 레시피를 지우지 않음
-        guard !names.isEmpty else { throw TequilaError.environment("앱 안에 레시피가 없습니다: \(bundled.path)") }
+        guard !names.isEmpty else { throw TequilaError.environment(L("앱 안에 레시피가 없습니다: \(bundled.path)")) }
         try fm.createDirectory(at: paths.recipesDir, withIntermediateDirectories: true)
         var changed = false
         for name in names {

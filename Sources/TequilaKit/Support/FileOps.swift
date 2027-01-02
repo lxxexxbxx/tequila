@@ -11,7 +11,7 @@ public enum FileOps {
         do {
             try FileManager.default.trashItem(at: url, resultingItemURL: &resulting)
         } catch {
-            throw TequilaError.environment("휴지통으로 옮기지 못했습니다: \(url.path) (\(error.localizedDescription))")
+            throw TequilaError.environment(L("휴지통으로 옮기지 못했습니다: \(url.path) (\(error.localizedDescription))"))
         }
         return resulting as URL?
     }
@@ -24,7 +24,7 @@ public enum FileOps {
     /// 파일의 sha256 (소문자 16진수).
     public static func sha256(of url: URL) throws -> String {
         guard let handle = FileHandle(forReadingAtPath: url.path) else {
-            throw TequilaError.environment("파일을 열 수 없습니다: \(url.path)")
+            throw TequilaError.environment(L("파일을 열 수 없습니다: \(url.path)"))
         }
         defer { try? handle.close() }
         var hasher = SHA256()
@@ -48,7 +48,7 @@ public enum FileOps {
         try fm.createDirectory(at: dst, withIntermediateDirectories: true)
         let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .contentModificationDateKey]
         guard let enumerator = fm.enumerator(at: src, includingPropertiesForKeys: keys, options: []) else {
-            throw TequilaError.environment("폴더를 읽을 수 없습니다: \(src.path)")
+            throw TequilaError.environment(L("폴더를 읽을 수 없습니다: \(src.path)"))
         }
         let base = src.standardizedFileURL.path
         for case let url as URL in enumerator {

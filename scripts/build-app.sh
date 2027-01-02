@@ -86,12 +86,13 @@ cat > "$STAGE/Tequila.app/Contents/Info.plist" <<PLIST
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
   <key>CFBundleVersion</key><string>${BUILD}</string>
-  <key>CFBundleDevelopmentRegion</key><string>ko</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array><string>en</string><string>ko</string></array>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.games</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
-  <key>NSMicrophoneUsageDescription</key><string>Windows 게임의 음성 채팅에 마이크를 씁니다.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Windows games use the microphone for voice chat.</string>
   <key>CFBundleDocumentTypes</key>
   <array>
     <dict>
@@ -120,6 +121,11 @@ cat > "$STAGE/Tequila.app/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
+# macOS가 그리는 메뉴와 권한 창의 언어. 앱의 글은 Sources/TequilaKit/Language가 맡음.
+# 맥 언어가 한국어도 영어도 아니면 둘 다 영어 (CFBundleDevelopmentRegion, Language.resolve)
+mkdir -p "$STAGE/Tequila.app/Contents/Resources/en.lproj" "$STAGE/Tequila.app/Contents/Resources/ko.lproj"
+echo '"NSMicrophoneUsageDescription" = "Windows games use the microphone for voice chat.";' > "$STAGE/Tequila.app/Contents/Resources/en.lproj/InfoPlist.strings"
+echo '"NSMicrophoneUsageDescription" = "Windows 게임의 음성 채팅에 마이크를 씁니다.";' > "$STAGE/Tequila.app/Contents/Resources/ko.lproj/InfoPlist.strings"
 if [[ "$IDENTITY" == "-" || "$IDENTITY" == "$LOCAL_IDENTITY" ]]; then
   step "서명: $IDENTITY"
   codesign --force --sign "$IDENTITY" "$STAGE/Tequila.app/Contents/Resources/bin/tequila"

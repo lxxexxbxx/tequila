@@ -36,7 +36,7 @@ public final class LiveProcessRunner: ProcessRunner, @unchecked Sendable {
     public func start(_ request: ProcessRequest) throws -> any ProcessHandle {
         switch request.output {
         case .capture:
-            throw TequilaError.environment("내부 오류: capture 출력은 run()에서만 쓸 수 있습니다")
+            throw TequilaError.environment(L("내부 오류: capture 출력은 run()에서만 쓸 수 있습니다"))
         case .inherit:
             return try spawn(request, stdoutPath: nil, stderrPath: nil, tee: false)
         case .discard:
@@ -77,7 +77,7 @@ public final class LiveProcessRunner: ProcessRunner, @unchecked Sendable {
         if let cwd = request.currentDirectory {
             let rc = posix_spawn_file_actions_addchdir_np(&actions, cwd)
             if rc != 0 {
-                throw TequilaError.environment("작업 디렉터리를 설정할 수 없습니다: \(cwd)")
+                throw TequilaError.environment(L("작업 디렉터리를 설정할 수 없습니다: \(cwd)"))
             }
         }
 
@@ -115,7 +115,7 @@ public final class LiveProcessRunner: ProcessRunner, @unchecked Sendable {
         }
         guard rc == 0 else {
             let reason = String(cString: strerror(rc))
-            throw TequilaError.environment("프로세스를 시작할 수 없습니다 (\(request.executable)): \(reason)")
+            throw TequilaError.environment(L("프로세스를 시작할 수 없습니다 (\(request.executable)): \(reason)"))
         }
 
         let process = SpawnedProcess(pid: pid)

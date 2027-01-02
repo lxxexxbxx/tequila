@@ -73,19 +73,19 @@ public final class RuntimeManager: RuntimeSource, Sendable {
             let wanted = version.hasPrefix("v") ? String(version.dropFirst()) : version
             guard let found = releases.first(where: { $0.version == wanted }) else {
                 let known = releases.prefix(10).map(\.version).joined(separator: ", ")
-                throw TequilaError.user("릴리스 \(wanted)을(를) 찾을 수 없습니다. 최근 릴리스: \(known)")
+                throw TequilaError.user(L("릴리스 \(wanted)을(를) 찾을 수 없습니다. 최근 릴리스: \(known)"))
             }
             release = found
         } else {
             let usable = releases.filter { !$0.draft && !$0.prerelease }
             if let assetName {
                 guard let found = usable.first(where: { $0.assets.contains { $0.name == assetName } }) else {
-                    throw TequilaError.user("asset \(assetName)을(를) 가진 릴리스를 찾을 수 없습니다")
+                    throw TequilaError.user(L("asset \(assetName)을(를) 가진 릴리스를 찾을 수 없습니다"))
                 }
                 release = found
             } else {
                 guard let found = usable.first(where: { WineAssetMatcher.match($0.assets, flavor: flavor).asset != nil }) else {
-                    throw TequilaError.environment("\(flavor.rawValue) 빌드가 있는 릴리스를 찾지 못했습니다. `tequila runtime available`로 확인하세요")
+                    throw TequilaError.environment(L("\(flavor.rawValue) 빌드가 있는 릴리스를 찾지 못했습니다. `tequila runtime available`로 확인하세요"))
                 }
                 release = found
             }
@@ -93,7 +93,7 @@ public final class RuntimeManager: RuntimeSource, Sendable {
 
         if let assetName {
             guard let asset = release.assets.first(where: { $0.name == assetName }) else {
-                throw TequilaError.user("릴리스 \(release.version)에 \(assetName)이(가) 없습니다. asset 목록:\n" + list(release.assets))
+                throw TequilaError.user(L("릴리스 \(release.version)에 \(assetName)이(가) 없습니다. asset 목록:\n") + list(release.assets))
             }
             return (release, asset)
         }
@@ -102,11 +102,11 @@ public final class RuntimeManager: RuntimeSource, Sendable {
             return (release, asset)
         case .none:
             throw TequilaError.environment(
-                "릴리스 \(release.version)에서 \(flavor.rawValue) 빌드를 찾지 못했습니다. --asset <이름>으로 직접 고르세요. asset 목록:\n" + list(release.assets)
+                L("릴리스 \(release.version)에서 \(flavor.rawValue) 빌드를 찾지 못했습니다. --asset <이름>으로 직접 고르세요. asset 목록:\n") + list(release.assets)
             )
         case .ambiguous(let candidates):
             throw TequilaError.environment(
-                "릴리스 \(release.version)에 \(flavor.rawValue) 후보가 여럿입니다. --asset <이름>으로 고르세요:\n" + list(candidates)
+                L("릴리스 \(release.version)에 \(flavor.rawValue) 후보가 여럿입니다. --asset <이름>으로 고르세요:\n") + list(candidates)
             )
         }
     }
@@ -158,12 +158,12 @@ public final class RuntimeManager: RuntimeSource, Sendable {
             events(.warning(Self.gptkLicenseNotice))
         }
         if flavor != .gptk, VersionOrder.compare(release.version, Self.bundledGStreamerSince) < 0 {
-            events(.warning("\(release.version)은(는) GStreamer.framework를 포함하지 않습니다. 동영상 재생에 시스템 GStreamer 설치가 필요할 수 있습니다 (\(Self.bundledGStreamerSince) 이상 권장)"))
+            events(.warning(L("\(release.version)은(는) GStreamer.framework를 포함하지 않습니다. 동영상 재생에 시스템 GStreamer 설치가 필요할 수 있습니다 (\(Self.bundledGStreamerSince) 이상 권장)")))
         }
 
         // 1. 다운로드 (같은 크기 파일이 캐시에 있으면 생략)
         guard let url = URL(string: asset.browserDownloadURL) else {
-            throw TequilaError.environment("asset URL이 잘못됐습니다: \(asset.browserDownloadURL)")
+            throw TequilaError.environment(L("asset URL이 잘못됐습니다: \(asset.browserDownloadURL)"))
         }
         let archive = paths.downloadsDir.appendingPathComponent(asset.name)
         if FileOps.fileSize(archive) == asset.size {
@@ -180,7 +180,7 @@ public final class RuntimeManager: RuntimeSource, Sendable {
         if let expected = Pinned.expectedSHA256(for: asset) {
             guard expected == sha else {
                 _ = try? FileOps.trash(archive)
-                throw TequilaError.environment("sha256 불일치로 설치를 중단합니다 (기대 \(expected), 실제 \(sha)). 받은 파일은 휴지통으로 옮겼습니다")
+                throw TequilaError.environment(L("sha256 불일치로 설치를 중단합니다 (기대 \(expected), 실제 \(sha)). 받은 파일은 휴지통으로 옮겼습니다"))
             }
         }
         events(.verified(sha256: sha, checkedAgainstDigest: Pinned.expectedSHA256(for: asset) != nil))
@@ -194,10 +194,10 @@ public final class RuntimeManager: RuntimeSource, Sendable {
         try Extractor(runner: runner).extract(archive, into: extracted)
         let bundles = Extractor.findItems(withExtension: "app", in: extracted, maxDepth: 3)
         guard let bundle = bundles.first else {
-            throw TequilaError.environment("압축 안에서 .app 번들을 찾지 못했습니다: \(asset.name)")
+            throw TequilaError.environment(L("압축 안에서 .app 번들을 찾지 못했습니다: \(asset.name)"))
         }
         if bundles.count > 1 {
-            events(.warning("번들이 여러 개라 첫 번째를 씁니다: \(bundles.map(\.lastPathComponent).joined(separator: ", "))"))
+            events(.warning(L("번들이 여러 개라 첫 번째를 씁니다: \(bundles.map(\.lastPathComponent).joined(separator: ", "))")))
         }
 
         let staging = work.appendingPathComponent(id, isDirectory: true)
@@ -208,12 +208,12 @@ public final class RuntimeManager: RuntimeSource, Sendable {
         _ = try runner.run(ProcessRequest(executable: "/usr/bin/xattr", arguments: ["-dr", "com.apple.quarantine", stagedBundle.path]))
         let remaining = FileOps.countItems(withExtendedAttribute: "com.apple.quarantine", under: stagedBundle)
         guard remaining == 0 else {
-            throw TequilaError.environment("quarantine 속성을 지우지 못했습니다 (\(remaining)개 남음)")
+            throw TequilaError.environment(L("quarantine 속성을 지우지 못했습니다 (\(remaining)개 남음)"))
         }
         events(.removedQuarantine(stagedBundle))
 
         guard let binaries = WineBinaryLocator.locate(in: stagedBundle) else {
-            throw TequilaError.environment("번들 안에서 wine 바이너리를 찾지 못했습니다: \(stagedBundle.lastPathComponent)")
+            throw TequilaError.environment(L("번들 안에서 wine 바이너리를 찾지 못했습니다: \(stagedBundle.lastPathComponent)"))
         }
         events(.checkingWine(binaries.wine))
         var versionString = try wineVersion(binaries.wine)
@@ -239,7 +239,7 @@ public final class RuntimeManager: RuntimeSource, Sendable {
         try FileManager.default.createDirectory(at: paths.runtimesDir, withIntermediateDirectories: true)
         let final = paths.runtimeDir(id)
         guard !FileOps.exists(final) else {
-            throw TequilaError.environment("이미 같은 이름의 디렉터리가 있습니다: \(final.path)")
+            throw TequilaError.environment(L("이미 같은 이름의 디렉터리가 있습니다: \(final.path)"))
         }
         try FileManager.default.moveItem(at: staging, to: final)
 
@@ -255,7 +255,7 @@ public final class RuntimeManager: RuntimeSource, Sendable {
     }
 
     public static let gptkLicenseNotice =
-        "GPTK의 D3DMetal은 애플 Game Porting Toolkit 라이선스를 따릅니다 (게임 개발·테스트·평가용, 비상업 재배포만 허용)"
+        L("GPTK의 D3DMetal은 애플 Game Porting Toolkit 라이선스를 따릅니다 (게임 개발·테스트·평가용, 비상업 재배포만 허용)")
 
     /// 번들 안 D3DMetal.framework의 버전 (gptk 런타임). 없으면 nil
     public static func d3dMetalVersion(in bundle: URL) -> String? {
@@ -273,7 +273,7 @@ public final class RuntimeManager: RuntimeSource, Sendable {
         let text = result.trimmedOutput
         guard result.succeeded, !text.isEmpty else {
             let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
-            throw TequilaError.environment("wine --version 실행 실패 (종료 코드 \(result.exitCode))\(detail.isEmpty ? "" : ": \(detail)"). Rosetta 2가 설치돼 있는지 확인하세요")
+            throw TequilaError.environment(L("wine --version 실행 실패 (종료 코드 \(result.exitCode))\(detail.isEmpty ? "" : ": \(detail)"). Rosetta 2가 설치돼 있는지 확인하세요"))
         }
         return text.split(separator: "\n").first.map(String.init) ?? text
     }
@@ -287,7 +287,7 @@ public final class RuntimeManager: RuntimeSource, Sendable {
         let defaultID = store.defaultRuntimeID()
         let users = BottleStore(paths: paths).runtimeUsage(defaultRuntime: defaultID)[id] ?? []
         guard users.isEmpty else {
-            throw TequilaError.user("런타임 \(id)을(를) 쓰는 보틀이 있어 삭제할 수 없습니다: \(users.joined(separator: ", "))")
+            throw TequilaError.user(L("런타임 \(id)을(를) 쓰는 보틀이 있어 삭제할 수 없습니다: \(users.joined(separator: ", "))"))
         }
         let trashed = try FileOps.trash(paths.runtimeDir(id))
         if defaultID == id {
@@ -302,18 +302,18 @@ extension InstallEvent {
     /// 사람이 읽을 한 줄. 다운로드 진행(downloading)은 nil: `fraction`을 씀
     public var message: String? {
         switch self {
-        case .selected(let version, let asset): return "릴리스 \(version): \(asset.name) (\(FileOps.formatBytes(asset.size)))"
-        case .alreadyInstalled(let info): return "이미 설치됨: \(info.id) (\(info.wineVersionString))"
-        case .warning(let text): return "경고: \(text)"
-        case .usingCachedDownload(let url): return "캐시 사용: \(url.lastPathComponent)"
+        case .selected(let version, let asset): return L("릴리스 \(version): \(asset.name) (\(FileOps.formatBytes(asset.size)))")
+        case .alreadyInstalled(let info): return L("이미 설치됨: \(info.id) (\(info.wineVersionString))")
+        case .warning(let text): return L("경고: \(text)")
+        case .usingCachedDownload(let url): return L("캐시 사용: \(url.lastPathComponent)")
         case .downloading: return nil
-        case .downloaded: return "다운로드 완료"
-        case .verified(let sha, let checked): return checked ? "sha256 일치: \(sha)" : "sha256 (API digest 없음, 기록만): \(sha)"
-        case .extracting: return "압축 해제 중…"
-        case .removedQuarantine: return "quarantine 속성 제거"
-        case .checkingWine(let url): return "wine 확인: \(url.lastPathComponent) --version"
+        case .downloaded: return L("다운로드 완료")
+        case .verified(let sha, let checked): return checked ? L("sha256 일치: \(sha)") : L("sha256 (API digest 없음, 기록만): \(sha)")
+        case .extracting: return L("압축 해제 중…")
+        case .removedQuarantine: return L("quarantine 속성 제거")
+        case .checkingWine(let url): return L("wine 확인: \(url.lastPathComponent) --version")
         case .installed(let info, let madeDefault):
-            return "설치 완료: \(info.id) (\(info.wineVersionString))" + (madeDefault ? ": 기본 런타임으로 지정" : "")
+            return L("설치 완료: \(info.id) (\(info.wineVersionString))") + (madeDefault ? L(": 기본 런타임으로 지정") : "")
         }
     }
 

@@ -30,6 +30,7 @@ mkdir -p "$WORK"
 # 서명을 늘 넘김: 비우면 build-app.sh가 이 맥 전용 인증서를 골라 배포본에 들어감
 TEQUILA_SIGN_IDENTITY="$IDENTITY" TEQUILA_APP_DIR="$WORK" TEQUILA_SKIP_CLI=1 "$REPO/scripts/build-app.sh"
 cp "$REPO/docs/INSTALL-client.md" "$WORK/설치 안내.md"
+cp "$REPO/docs/INSTALL-client.en.md" "$WORK/Install Guide.md"
 
 zip_app() {
   rm -f "$ZIP"

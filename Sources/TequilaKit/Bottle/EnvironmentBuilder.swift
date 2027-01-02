@@ -45,16 +45,16 @@ public enum DllOverrides {
     /// CLI 인자 "d3d11=n,b"를 나눔. 모드는 비어 있어도 됨 (비활성).
     public static func parseAssignment(_ text: String) throws -> (name: String, mode: String) {
         guard let eq = text.firstIndex(of: "=") else {
-            throw TequilaError.user("이름=모드 형식이 아닙니다: '\(text)' (예: d3d11=n,b)")
+            throw TequilaError.user(L("이름=모드 형식이 아닙니다: '\(text)' (예: d3d11=n,b)"))
         }
         let name = normalize(String(text[..<eq]))
         let mode = String(text[text.index(after: eq)...]).replacingOccurrences(of: " ", with: "")
         guard !name.isEmpty, !name.contains(";"), !name.contains("=") else {
-            throw TequilaError.user("DLL 이름이 잘못됐습니다: '\(text)'")
+            throw TequilaError.user(L("DLL 이름이 잘못됐습니다: '\(text)'"))
         }
         let allowed = Set(["", "n", "b", "n,b", "b,n"])
         guard allowed.contains(mode) else {
-            throw TequilaError.user("DLL 모드가 잘못됐습니다: '\(mode)' (n, b, n,b, b,n 또는 빈 값)")
+            throw TequilaError.user(L("DLL 모드가 잘못됐습니다: '\(mode)' (n, b, n,b, b,n 또는 빈 값)"))
         }
         return (name, mode)
     }

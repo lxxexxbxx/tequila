@@ -285,7 +285,7 @@ public final class SetupManager: Sendable {
     public func load(_ url: URL) throws -> SetupFile {
         let setup = try JSONFile.read(SetupFile.self, from: url)
         guard setup.version == 1 else {
-            throw TequilaError.user("지원하지 않는 설정 파일 버전입니다: \(setup.version) (\(url.path))")
+            throw TequilaError.user(L("지원하지 않는 설정 파일 버전입니다: \(setup.version) (\(url.path))"))
         }
         return setup
     }
@@ -319,18 +319,18 @@ public final class SetupManager: Sendable {
         var wanted = setup?.runtimes ?? []
         if let def = setup?.defaultRuntime, !wanted.contains(def) { wanted.insert(def, at: 0) }
         if wanted.isEmpty && store.installed().isEmpty {
-            observer.log("런타임이 없어 검증한 wine-staging \(Pinned.wineStaging)을 설치합니다")
+            observer.log(L("런타임이 없어 검증한 wine-staging \(Pinned.wineStaging)을 설치합니다"))
             let info = try runtimeManager.install(version: nil, flavor: .staging, events: observer.runtime)
             report.installedRuntimes.append(info.id)
         }
         for ref in wanted where !store.isInstalled(ref.id) {
-            observer.log("런타임 \(ref.id) 설치")
+            observer.log(L("런타임 \(ref.id) 설치"))
             try runtimeManager.install(version: ref.version, flavor: ref.flavor, events: observer.runtime)
             report.installedRuntimes.append(ref.id)
         }
         if let def = setup?.defaultRuntime, store.defaultRuntimeID() != def.id {
             try store.setDefault(def.id)
-            observer.log("기본 런타임: \(def.id)")
+            observer.log(L("기본 런타임: \(def.id)"))
         }
 
         // 2. 보틀
@@ -349,14 +349,14 @@ public final class SetupManager: Sendable {
                 if config != before {
                     try bottles.store.save(config)
                     report.updatedBottles.append(b.name)
-                    observer.log("보틀 \(b.name): 설정 갱신")
+                    observer.log(L("보틀 \(b.name): 설정 갱신"))
                 }
                 if !FileOps.isDirectory(paths.prefixDir(b.name)) {
-                    observer.log("보틀 \(b.name): prefix가 없어 다시 만듭니다")
+                    observer.log(L("보틀 \(b.name): prefix가 없어 다시 만듭니다"))
                     try bottles.initializePrefix(config)
                 }
             } else {
-                observer.log("보틀 \(b.name) 생성 (wineboot --init)…")
+                observer.log(L("보틀 \(b.name) 생성 (wineboot --init)…"))
                 config = try bottles.create(name: b.name, runtime: b.runtime, locale: b.locale, attachSaves: false) // 세이브는 아래에서
                 config.env = b.env
                 config.dllOverrides = b.dllOverrides
@@ -366,45 +366,45 @@ public final class SetupManager: Sendable {
 
             let needsDXVK = b.renderer == .dxvk && (config.renderer != .dxvk || (b.dxvkVersion != nil && config.dxvkVersion != b.dxvkVersion))
             if needsDXVK {
-                observer.log("보틀 \(b.name): 렌더러 dxvk")
+                observer.log(L("보틀 \(b.name): 렌더러 dxvk"))
                 try renderer.switchRenderer(bottle: b.name, to: .dxvk, dxvkVersion: b.dxvkVersion, events: observer.renderer)
             } else if b.renderer != .dxvk && config.renderer != b.renderer {
-                observer.log("보틀 \(b.name): 렌더러 \(b.renderer.rawValue)")
+                observer.log(L("보틀 \(b.name): 렌더러 \(b.renderer.rawValue)"))
                 try renderer.switchRenderer(bottle: b.name, to: b.renderer, events: observer.renderer)
             }
 
             let hasFonts = ((try? fonts.currentReplacements(bottle: b.name)) ?? [:])["MS Gothic"] != nil
             if b.japaneseFonts && !hasFonts {
-                observer.log("보틀 \(b.name): 일본어 폰트 치환")
+                observer.log(L("보틀 \(b.name): 일본어 폰트 치환"))
                 try fonts.applyJapaneseReplacements(bottle: b.name)
             }
 
             if b.mesa && (try? bottles.store.load(b.name))?.mesaVersion == nil {
-                observer.log("보틀 \(b.name): OpenGL을 Mesa(zink)로")
+                observer.log(L("보틀 \(b.name): OpenGL을 Mesa(zink)로"))
                 try MesaManager(paths: paths, runner: runner, github: github).enable(bottle: b.name, events: observer.renderer)
             }
             let webView2 = WebView2Installer(paths: paths, runner: runner)
             if b.webView2 && webView2.installedVersion(bottle: b.name) == nil {
-                observer.log("보틀 \(b.name): WebView2 설치 (인터넷에서 수백 MB를 받습니다)")
+                observer.log(L("보틀 \(b.name): WebView2 설치 (인터넷에서 수백 MB를 받습니다)"))
                 let version = try webView2.install(bottle: b.name)
-                observer.log("보틀 \(b.name): WebView2 \(version)")
+                observer.log(L("보틀 \(b.name): WebView2 \(version)"))
             }
 
             // 세이브: ~/games/saves/<보틀> 연결, 레지스트리 세이브 가져오기
             do {
                 let saves = try bottles.attachSaves(b.name)
                 if !saves.links.moved.isEmpty {
-                    observer.log("보틀 \(b.name): \(saves.links.moved.joined(separator: ", "))를 세이브 폴더로 옮김")
+                    observer.log(L("보틀 \(b.name): \(saves.links.moved.joined(separator: ", "))를 세이브 폴더로 옮김"))
                 }
                 for conflict in saves.links.conflicts {
-                    observer.warning("보틀 \(b.name): 세이브 폴더에 이미 있어 prefix 쪽을 휴지통으로 보냄 (\(conflict))")
+                    observer.warning(L("보틀 \(b.name): 세이브 폴더에 이미 있어 prefix 쪽을 휴지통으로 보냄 (\(conflict))"))
                 }
                 if !saves.registry.isEmpty {
-                    observer.log("보틀 \(b.name): 레지스트리 세이브 \(saves.registry.count)개 키 가져옴")
+                    observer.log(L("보틀 \(b.name): 레지스트리 세이브 \(saves.registry.count)개 키 가져옴"))
                     report.restoredRegistry.append(b.name)
                 }
             } catch {
-                observer.warning("보틀 \(b.name): 세이브 연결 실패: \(error.localizedDescription)")
+                observer.warning(L("보틀 \(b.name): 세이브 연결 실패: \(error.localizedDescription)"))
             }
         }
 
@@ -413,9 +413,9 @@ public final class SetupManager: Sendable {
         var profiles = try games.all()
         let home = paths.userHome.path
         for g in setup?.games ?? [] {
-            try Identifier.validate(g.id, kind: "게임")
+            try Identifier.validate(g.id, kind: L("게임"))
             if !bottles.store.exists(g.bottle) {
-                observer.warning("게임 \(g.id): 보틀 \(g.bottle)이(가) 설정 파일에 없어 건너뜁니다")
+                observer.warning(L("게임 \(g.id): 보틀 \(g.bottle)이(가) 설정 파일에 없어 건너뜁니다"))
                 continue
             }
             if let idx = profiles.firstIndex(where: { $0.id == g.id }) {
@@ -439,7 +439,7 @@ public final class SetupManager: Sendable {
             }
             if !ExecutableTarget.isWindowsPath(g.exe) && !FileOps.exists(URL(fileURLWithPath: HomePath.expand(g.exe, home: home))) {
                 report.missingGameFiles.append(g.id)
-                observer.warning("게임 \(g.id): 실행 파일이 이 기기에 없습니다 (\(g.exe))")
+                observer.warning(L("게임 \(g.id): 실행 파일이 이 기기에 없습니다 (\(g.exe))"))
             }
         }
         try games.save(profiles)
@@ -454,11 +454,11 @@ public final class SetupManager: Sendable {
         if profiles.contains(where: { $0.launcher == .nwjs }) {
             let nwjs = NWJSManager(paths: paths, runner: runner)
             if nwjs.installedVersions().isEmpty {
-                observer.log("NW.js로 실행하는 게임이 있어 맥용 NW.js를 설치합니다")
+                observer.log(L("NW.js로 실행하는 게임이 있어 맥용 NW.js를 설치합니다"))
                 do {
                     report.installedNWJS = try nwjs.install(version: nil, log: observer.log)
                 } catch {
-                    observer.warning("맥용 NW.js 설치 실패: \(error.localizedDescription), 나중에 `tequila nwjs install`")
+                    observer.warning(L("맥용 NW.js 설치 실패: \(error.localizedDescription), 나중에 `tequila nwjs install`"))
                 }
             }
         }

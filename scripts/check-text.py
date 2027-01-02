@@ -29,7 +29,7 @@ def game_names():
     names = set()
     for path in (ROOT / RECIPES).glob("*.json"):
         recipe = json.loads(path.read_text(encoding="utf-8"))
-        names |= {recipe["title"], recipe["id"].replace("-", " ")}
+        names |= {recipe["title"], recipe.get("titleEn", recipe["title"]), recipe["id"].replace("-", " ")}
     # 띄어쓰기와 붙임표가 달라도 잡음
     return [re.compile(r"[\s_-]*".join(map(re.escape, n.split())), re.I) for n in sorted(names)]
 

@@ -116,10 +116,10 @@ public final class RendererManager: Sendable {
         }
         guard let release = match else {
             let known = seen.prefix(8).map(\.version).joined(separator: ", ")
-            throw TequilaError.user("DXVK 릴리스 \(wanted ?? "")을(를) 찾을 수 없습니다. 최근 릴리스: \(known)")
+            throw TequilaError.user(L("DXVK 릴리스 \(wanted ?? "")을(를) 찾을 수 없습니다. 최근 릴리스: \(known)"))
         }
         guard let asset = DXVKAssetMatcher.match(release.assets, gplasync: gplasync).asset else {
-            throw TequilaError.environment("DXVK 릴리스 \(release.tagName)에서 받을 파일을 고르지 못했습니다: \(release.assets.map(\.name).joined(separator: ", "))")
+            throw TequilaError.environment(L("DXVK 릴리스 \(release.tagName)에서 받을 파일을 고르지 못했습니다: \(release.assets.map(\.name).joined(separator: ", "))"))
         }
         events(.selectedDXVK(tag: release.tagName, asset: asset))
 
@@ -127,7 +127,7 @@ public final class RendererManager: Sendable {
         let archive = paths.downloadsDir.appendingPathComponent(asset.name)
         if FileOps.fileSize(archive) != asset.size {
             guard let url = URL(string: asset.browserDownloadURL) else {
-                throw TequilaError.environment("asset URL이 잘못됐습니다: \(asset.browserDownloadURL)")
+                throw TequilaError.environment(L("asset URL이 잘못됐습니다: \(asset.browserDownloadURL)"))
             }
             try Downloader.download(from: url, to: archive) { received, total in
                 events(.downloading(received: received, total: total > 0 ? total : asset.size))
@@ -137,7 +137,7 @@ public final class RendererManager: Sendable {
         let sha = try FileOps.sha256(of: archive)
         if let expected = Pinned.expectedSHA256(for: asset), expected != sha {
             _ = try? FileOps.trash(archive)
-            throw TequilaError.environment("DXVK sha256 불일치 (기대 \(expected), 실제 \(sha)). 받은 파일은 휴지통으로 옮겼습니다")
+            throw TequilaError.environment(L("DXVK sha256 불일치 (기대 \(expected), 실제 \(sha)). 받은 파일은 휴지통으로 옮겼습니다"))
         }
         events(.verified(sha256: sha, checkedAgainstDigest: Pinned.expectedSHA256(for: asset) != nil))
 
@@ -146,7 +146,7 @@ public final class RendererManager: Sendable {
         let extracted = work.appendingPathComponent("extract", isDirectory: true)
         try Extractor(runner: runner).extract(archive, into: extracted)
         guard let x64 = Self.findDirectory(named: "x64", in: extracted), let x32 = Self.findDirectory(named: "x32", in: extracted) else {
-            throw TequilaError.environment("DXVK 압축 안에서 x64/x32 디렉터리를 찾지 못했습니다: \(asset.name)")
+            throw TequilaError.environment(L("DXVK 압축 안에서 x64/x32 디렉터리를 찾지 못했습니다: \(asset.name)"))
         }
 
         let installVersion = release.version + (gplasync ? DXVKComponent.gplasyncSuffix : "")
@@ -164,7 +164,7 @@ public final class RendererManager: Sendable {
             x32: Self.dlls(in: staging.appendingPathComponent("x32"))
         )
         guard !component.x64.isEmpty else {
-            throw TequilaError.environment("DXVK x64 디렉터리에 DLL이 없습니다")
+            throw TequilaError.environment(L("DXVK x64 디렉터리에 DLL이 없습니다"))
         }
         try JSONFile.write(component, to: staging.appendingPathComponent("component.json"))
         try FileManager.default.createDirectory(at: paths.dxvkRoot, withIntermediateDirectories: true)
@@ -232,16 +232,16 @@ public final class RendererManager: Sendable {
         var config = try store.load(name)
         let prefix = paths.prefixDir(name)
         guard FileOps.isDirectory(windowsDir("system32", prefix: prefix)) else {
-            throw TequilaError.environment("보틀 \(name)의 prefix가 초기화되지 않았습니다. `tequila reset \(name)`")
+            throw TequilaError.environment(L("보틀 \(name)의 prefix가 초기화되지 않았습니다. `tequila reset \(name)`"))
         }
 
         switch renderer {
         case .dxvk:
-            if restore { throw TequilaError.user("--restore는 wined3d·d3dmetal로 되돌릴 때만 쓸 수 있습니다") }
+            if restore { throw TequilaError.user(L("--restore는 wined3d·d3dmetal로 되돌릴 때만 쓸 수 있습니다")) }
             let runtime = try RuntimeStore(paths: paths).resolve(config.runtime)
             let bundle = RuntimeStore(paths: paths).bundleURL(runtime)
             guard let mvk = Self.moltenVK(in: bundle) else {
-                throw TequilaError.environment("이 런타임(\(runtime.id))은 Vulkan(MoltenVK)을 포함하지 않아 DXVK를 쓸 수 없습니다")
+                throw TequilaError.environment(L("이 런타임(\(runtime.id))은 Vulkan(MoltenVK)을 포함하지 않아 DXVK를 쓸 수 없습니다"))
             }
             let requested = dxvkVersion ?? (forceCopy ? config.dxvkVersion : nil)
             let component = try ensureDXVK(
@@ -254,7 +254,7 @@ public final class RendererManager: Sendable {
             )
             if component.needsKosmicKrisp {
                 guard KosmicKrispManager.vulkanLoader(in: bundle) != nil else {
-                    throw TequilaError.environment("DXVK \(component.version)은 KosmicKrisp 드라이버를 Vulkan 로더로 불러 쓰는데, 이 런타임(\(runtime.id))에는 libvulkan.1.dylib가 없습니다. DXVK 1.10 계열을 쓰세요")
+                    throw TequilaError.environment(L("DXVK \(component.version)은 KosmicKrisp 드라이버를 Vulkan 로더로 불러 쓰는데, 이 런타임(\(runtime.id))에는 libvulkan.1.dylib가 없습니다. DXVK 1.10 계열을 쓰세요"))
                 }
                 let driver = try KosmicKrispManager(paths: paths, runner: runner, github: github).ensure(events: events)
                 config.kosmicKrispVersion = driver.version
@@ -280,7 +280,7 @@ public final class RendererManager: Sendable {
             if renderer == .d3dmetal {
                 let runtime = try RuntimeStore(paths: paths).resolve(config.runtime)
                 guard runtime.flavor.hasD3DMetal else {
-                    throw TequilaError.user("D3DMetal은 gptk 런타임에서만 쓸 수 있습니다 (보틀 \(name)의 런타임: \(runtime.id)). `tequila runtime install --flavor gptk`로 설치하고 gptk 보틀을 새로 만드세요")
+                    throw TequilaError.user(L("D3DMetal은 gptk 런타임에서만 쓸 수 있습니다 (보틀 \(name)의 런타임: \(runtime.id)). `tequila runtime install --flavor gptk`로 설치하고 gptk 보틀을 새로 만드세요"))
                 }
             }
             if restore {
@@ -317,7 +317,7 @@ public final class RendererManager: Sendable {
             let targetDir = windowsDir(slot.windowsDir, prefix: prefix)
             guard FileOps.isDirectory(targetDir) else {
                 if files.isEmpty { continue }
-                throw TequilaError.environment("\(slot.windowsDir) 디렉터리가 없습니다: \(targetDir.path)")
+                throw TequilaError.environment(L("\(slot.windowsDir) 디렉터리가 없습니다: \(targetDir.path)"))
             }
             let backup = backupDir(slot.windowsDir, prefix: prefix)
             for file in files {
@@ -355,7 +355,7 @@ public final class RendererManager: Sendable {
                 let file = String(marker.dropLast(Self.absentSuffix.count))
                 let target = windowsDir(slot.windowsDir, prefix: prefix).appendingPathComponent(file)
                 if FileOps.exists(target) { try FileManager.default.removeItem(at: target) }
-                events(.restored("\(slot.windowsDir)/\(file) (원래 없던 파일이라 뺌)"))
+                events(.restored(L("\(slot.windowsDir)/\(file) (원래 없던 파일이라 뺌)")))
             }
         }
     }

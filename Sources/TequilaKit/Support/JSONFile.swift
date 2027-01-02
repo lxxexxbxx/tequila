@@ -20,12 +20,12 @@ public enum JSONFile {
         do {
             data = try Data(contentsOf: url)
         } catch {
-            throw TequilaError.environment("파일을 읽을 수 없습니다: \(url.path)")
+            throw TequilaError.environment(L("파일을 읽을 수 없습니다: \(url.path)"))
         }
         do {
             return try makeDecoder().decode(type, from: data)
         } catch {
-            throw TequilaError.environment("JSON 형식이 잘못됐습니다: \(url.path) (\(describe(error)))")
+            throw TequilaError.environment(L("JSON 형식이 잘못됐습니다: \(url.path) (\(describe(error)))"))
         }
     }
 
@@ -39,9 +39,9 @@ public enum JSONFile {
     private static func describe(_ error: Error) -> String {
         switch error {
         case DecodingError.keyNotFound(let key, _):
-            return "필드 없음: \(key.stringValue)"
+            return L("필드 없음: \(key.stringValue)")
         case DecodingError.typeMismatch(_, let ctx), DecodingError.valueNotFound(_, let ctx):
-            return "타입 불일치: \(ctx.codingPath.map(\.stringValue).joined(separator: "."))"
+            return L("타입 불일치: \(ctx.codingPath.map(\.stringValue).joined(separator: "."))")
         case DecodingError.dataCorrupted(let ctx):
             return ctx.debugDescription
         default:

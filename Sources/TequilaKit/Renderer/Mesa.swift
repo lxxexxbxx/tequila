@@ -63,20 +63,20 @@ public final class MesaManager: Sendable {
     /// 설치된 최신을 쓰고, 없으면 검증한 버전(`Pinned.mesa`), 그것이 GitHub에 없으면 최신 릴리스를 받음 (같은 크기의 파일이 캐시에 있으면 다시 받지 않음)
     public func ensure(events: @escaping @Sendable (RendererEvent) -> Void) throws -> MesaComponent {
         if let newest = installed().first {
-            events(.info("Mesa \(newest.version) 사용 (이미 받음)"))
+            events(.info(L("Mesa \(newest.version) 사용 (이미 받음)")))
             return newest
         }
         let seen = try github.releases(owner: Self.owner, repo: Self.repo)
         guard let (release, asset) = Self.pick(seen) else {
             let known = seen.prefix(5).map(\.tagName).joined(separator: ", ")
-            throw TequilaError.environment("\(Self.owner)/\(Self.repo)에서 msvc용 Mesa 릴리스를 찾지 못했습니다. 최근 릴리스: \(known)")
+            throw TequilaError.environment(L("\(Self.owner)/\(Self.repo)에서 msvc용 Mesa 릴리스를 찾지 못했습니다. 최근 릴리스: \(known)"))
         }
         events(.info("Mesa \(release.tagName): \(asset.name) (\(FileOps.formatBytes(asset.size)))"))
         try FileManager.default.createDirectory(at: paths.downloadsDir, withIntermediateDirectories: true)
         let archive = paths.downloadsDir.appendingPathComponent(asset.name)
         if FileOps.fileSize(archive) != asset.size {
             guard let url = URL(string: asset.browserDownloadURL) else {
-                throw TequilaError.environment("asset URL이 잘못됐습니다: \(asset.browserDownloadURL)")
+                throw TequilaError.environment(L("asset URL이 잘못됐습니다: \(asset.browserDownloadURL)"))
             }
             try Downloader.download(from: url, to: archive) { received, total in
                 events(.downloading(received: received, total: total > 0 ? total : asset.size))
@@ -86,11 +86,11 @@ public final class MesaManager: Sendable {
         let sha = try FileOps.sha256(of: archive)
         if let expected = Pinned.expectedSHA256(for: asset), expected != sha {
             _ = try? FileOps.trash(archive)
-            throw TequilaError.environment("Mesa sha256 불일치 (기대 \(expected), 실제 \(sha)). 받은 파일은 휴지통으로 옮겼습니다")
+            throw TequilaError.environment(L("Mesa sha256 불일치 (기대 \(expected), 실제 \(sha)). 받은 파일은 휴지통으로 옮겼습니다"))
         }
         events(.verified(sha256: sha, checkedAgainstDigest: Pinned.expectedSHA256(for: asset) != nil))
         let component = try install(archive: archive, version: release.tagName, assetURL: asset.browserDownloadURL, sha256: sha)
-        events(.info("Mesa \(component.version) 설치 완료"))
+        events(.info(L("Mesa \(component.version) 설치 완료")))
         return component
     }
 
@@ -105,7 +105,7 @@ public final class MesaManager: Sendable {
             executable: "/usr/bin/tar", arguments: ["-xf", archive.path, "-C", staging.path] + members
         ))
         guard result.succeeded, isComplete(staging) else {
-            throw TequilaError.environment("Mesa 압축에서 \(members.joined(separator: ", "))을 풀지 못했습니다: \(result.stderr.suffix(400))")
+            throw TequilaError.environment(L("Mesa 압축에서 \(members.joined(separator: ", "))을 풀지 못했습니다: \(result.stderr.suffix(400))"))
         }
         let component = MesaComponent(version: version, assetURL: assetURL, sha256: sha256, installedAt: Date())
         try JSONFile.write(component, to: staging.appendingPathComponent("component.json"))
@@ -147,7 +147,7 @@ public final class MesaManager: Sendable {
         var config = try store.load(name)
         let prefix = paths.prefixDir(name)
         guard FileOps.isDirectory(windowsDir("system32", prefix: prefix)) else {
-            throw TequilaError.environment("보틀 \(name)의 prefix가 초기화되지 않았습니다. `tequila reset \(name)`")
+            throw TequilaError.environment(L("보틀 \(name)의 prefix가 초기화되지 않았습니다. `tequila reset \(name)`"))
         }
         let component = try ensure(events: events)
         if config.kosmicKrispVersion == nil && KosmicKrispManager.newestInstalled(paths: paths) == nil {
@@ -214,7 +214,7 @@ public final class MesaManager: Sendable {
                 } else if FileOps.exists(absent) {
                     if FileOps.exists(target) { try fm.removeItem(at: target) }
                     try fm.removeItem(at: absent)
-                    events(.restored("\(slot.windowsDir)/\(file) (원래 없던 파일이라 뺌)"))
+                    events(.restored(L("\(slot.windowsDir)/\(file) (원래 없던 파일이라 뺌)")))
                 }
             }
         }

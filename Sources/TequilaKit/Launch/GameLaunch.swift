@@ -67,7 +67,7 @@ public final class GameLaunch: Sendable {
         if options.useRecipe {
             // 상태 파일이 깨졌다고 레시피와 상관없는 게임까지 막지 않음
             if (try? RecipeStateStore(paths: paths).load()) == nil {
-                warnings.append("\(paths.recipeStateFile.lastPathComponent)을 읽지 못해 레시피 없이 켭니다: \(paths.recipeStateFile.path)")
+                warnings.append(L("\(paths.recipeStateFile.lastPathComponent)을 읽지 못해 레시피 없이 켭니다: \(paths.recipeStateFile.path)"))
             } else {
                 recipe = try RecipeLayer.active(for: game, paths: paths)
             }
@@ -81,18 +81,18 @@ public final class GameLaunch: Sendable {
         let handle = try launcher.start(prepared)
         return GameLaunch(
             game: game, handle: handle, logFile: prepared.logFile, warnings: warnings + prepared.warnings,
-            runnerDescription: "\(game.bottle) 보틀", paths: paths, runner: runner, wine: (launcher, prepared)
+            runnerDescription: L("\(game.bottle) 보틀"), paths: paths, runner: runner, wine: (launcher, prepared)
         )
     }
 
     static func startNWJS(_ game: GameProfile, paths: Paths, runner: any ProcessRunner, options: Options) throws -> GameLaunch {
         let manager = NWJSManager(paths: paths, runner: runner)
         guard let nwjs = manager.executable() else {
-            throw TequilaError.user("맥용 NW.js가 없습니다. 먼저 설치하세요: tequila nwjs install")
+            throw TequilaError.user(L("맥용 NW.js가 없습니다. 먼저 설치하세요: tequila nwjs install"))
         }
         let exe = HomePath.expand(game.exe, home: paths.userHome.path)
         guard let appDir = NWJSApp.appDirectory(forExe: exe) else {
-            throw TequilaError.user("NW.js 게임 폴더가 아닙니다 (exe 옆에 nw.dll, package.json 필요): \(game.exe), Wine으로 실행하려면 tequila game launcher \(game.id) wine")
+            throw TequilaError.user(L("NW.js 게임 폴더가 아닙니다 (exe 옆에 nw.dll, package.json 필요): \(game.exe), Wine으로 실행하려면 tequila game launcher \(game.id) wine"))
         }
         let work = paths.nwjsGameDir(game.id)
         let runDir = try NWJSApp.runDirectory(appDir: appDir, id: game.id, workDir: work)
@@ -102,7 +102,7 @@ public final class GameLaunch: Sendable {
         let logsDir = paths.logsDir(game.bottle)
         let log = try LogWriter.createNative(
             in: logsDir, exeName: game.id, command: [nwjs.path] + arguments,
-            runner: "맥용 NW.js \(version)", workingDirectory: appDir.path, start: Date()
+            runner: L("맥용 NW.js \(version)"), workingDirectory: appDir.path, start: Date()
         )
         _ = LogWriter.prune(logsDir)
         var env = ProcessInfo.processInfo.environment
@@ -112,7 +112,7 @@ public final class GameLaunch: Sendable {
             output: (options.verbose && !options.detach) ? .tee(log) : .file(log), detached: options.detach
         ))
         return GameLaunch(
-            game: game, handle: handle, logFile: log, warnings: [], runnerDescription: "맥용 NW.js \(version)",
+            game: game, handle: handle, logFile: log, warnings: [], runnerDescription: L("맥용 NW.js \(version)"),
             paths: paths, runner: runner, wine: nil
         )
     }
@@ -136,9 +136,9 @@ public final class GameLaunch: Sendable {
             let result = try saves.exportRegistry(bottle: game.bottle)
             guard result.changed > 0 else { return [] }
             let file = HomePath.abbreviate(saves.registryFile(game.bottle).path, home: paths.userHome.path)
-            return ["레지스트리 세이브 저장: \(file) (키 \(result.changed)개 갱신)"]
+            return [L("레지스트리 세이브 저장: \(file) (키 \(result.changed)개 갱신)")]
         } catch {
-            return ["레지스트리 세이브 저장 실패: \(error.localizedDescription)"]
+            return [L("레지스트리 세이브 저장 실패: \(error.localizedDescription)")]
         }
     }
 

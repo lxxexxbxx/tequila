@@ -94,7 +94,7 @@ extension Library {
         if uninstalledGames != found.gone { uninstalledGames = found.gone }
         if recipeOffers != found.offers { recipeOffers = found.offers }
         // 같은 문제를 30초마다 알리지 않음
-        if let failure = found.failure, failure != recipeFailure { errorMessage = "설치된 게임을 확인하지 못했습니다: \(failure)" }
+        if let failure = found.failure, failure != recipeFailure { errorMessage = L("설치된 게임을 확인하지 못했습니다: \(failure)") }
         recipeFailure = found.failure
         guard found.work else { return }
         do {
@@ -110,8 +110,8 @@ extension Library {
     private func announce(_ game: GameProfile) {
         guard let (recipe, check) = try? RecipeNeeds(paths: paths).check(game) else { return }
         let warning = recipe.notices.first { $0.kind == .steamPlayFails }?.text
-        let missing = check.missing.isEmpty ? nil : "켜기 전에 준비할 것이 있습니다: \(check.missing.map(\.title).joined(separator: ", "))"
-        notify(DesktopNotice(title: game.displayTitle, text: (["바탕화면에 추가했습니다."] + [warning, missing].compactMap { $0 }).joined(separator: "\n"),
+        let missing = check.missing.isEmpty ? nil : L("켜기 전에 준비할 것이 있습니다: \(check.missing.map(\.title).joined(separator: ", "))")
+        notify(DesktopNotice(title: game.displayTitle, text: ([L("바탕화면에 추가했습니다.")] + [warning, missing].compactMap { $0 }).joined(separator: "\n"),
                              prepare: check.missing.isEmpty ? nil : game.id))
     }
 
@@ -129,7 +129,7 @@ extension Library {
     // MARK: 켜기 전 확인
 
     private func busyError(_ bottle: String) -> TequilaError {
-        .user("\(bottle) 보틀에서 다른 작업을 하고 있습니다. 끝난 뒤 다시 눌러 주세요")
+        .user(L("\(bottle) 보틀에서 다른 작업을 하고 있습니다. 끝난 뒤 다시 눌러 주세요"))
     }
 
     /// 앱이 켠 게임 중 이 보틀에서 돌고 있는 것
@@ -139,7 +139,7 @@ extension Library {
 
     private nonisolated static func refuse(_ playing: [String]) throws {
         guard playing.isEmpty else {
-            throw TequilaError.user("게임이 돌고 있습니다 (\(playing.joined(separator: ", "))). 게임을 끈 뒤 다시 눌러 주세요")
+            throw TequilaError.user(L("게임이 돌고 있습니다 (\(playing.joined(separator: ", "))). 게임을 끈 뒤 다시 눌러 주세요"))
         }
     }
 
@@ -149,7 +149,7 @@ extension Library {
         let needs = RecipeNeeds(paths: paths)
         guard let (recipe, check) = try needs.check(game) else { return true }
         if let minimum = check.unsupportedMacOS {
-            throw TequilaError.user("이 레시피에는 macOS \(minimum) 이상이 필요합니다. 게임 상세 화면에서 레시피를 끄면 지금 설정으로 켤 수 있습니다")
+            throw TequilaError.user(L("이 레시피에는 macOS \(minimum) 이상이 필요합니다. 게임 상세 화면에서 레시피를 끄면 지금 설정으로 켤 수 있습니다"))
         }
         guard !check.missing.isEmpty || check.differentDXVK != nil else { return true }
         ask(PrepareRequest(game: game, recipe: recipe, check: check, impact: needs.impact(of: check, on: game), next: .play))
@@ -177,7 +177,7 @@ extension Library {
         do {
             let needs = RecipeNeeds(paths: paths)
             guard let (recipe, check) = try needs.check(game), !check.missing.isEmpty || check.differentDXVK != nil else {
-                notify(DesktopNotice(title: game.displayTitle, text: "필요한 것이 다 있습니다"))
+                notify(DesktopNotice(title: game.displayTitle, text: L("필요한 것이 다 있습니다")))
                 return
             }
             ask(PrepareRequest(game: game, recipe: recipe, check: check, impact: needs.impact(of: check, on: game), next: .nothing))
@@ -211,7 +211,7 @@ extension Library {
         dismissTask(game.bottle)
         preparing = game.id
         let stopped = StoppedBox(), playing = playingTitles(in: game.bottle)
-        runBottleTask(game.bottle, title: "\(game.displayTitle) 준비 중", work: { r in
+        runBottleTask(game.bottle, title: L("\(game.displayTitle) 준비 중"), work: { r in
             try Self.refuse(playing)
             let preparer = RecipePreparer(paths: paths, runner: runner)
             if request.check.missing.isEmpty, let dxvk = request.check.differentDXVK {
@@ -316,13 +316,13 @@ extension Library {
 
     func askToInstall(_ client: ClientApp) {
         guard !runtimes.isEmpty else {
-            errorMessage = "Wine 런타임이 없습니다. 처음 설정을 먼저 하세요"
+            errorMessage = L("Wine 런타임이 없습니다. 처음 설정을 먼저 하세요")
             sheet = .firstRun
             return
         }
         guard let installer = clientInstaller(client) else { return }
         if let minimum = installer.minimumMacOS {
-            errorMessage = "\(client.name) 설치에는 macOS \(minimum) 이상이 필요합니다"
+            errorMessage = L("\(client.name) 설치에는 macOS \(minimum) 이상이 필요합니다")
             return
         }
         if busy[installer.bottle]?.finished == true { dismissTask(installer.bottle) }
@@ -333,7 +333,7 @@ extension Library {
         guard let installer = clientInstaller(client), !isBusy(installer.bottle) else { return }
         dismissTask(installer.bottle)
         let playing = playingTitles(in: installer.bottle)
-        runBottleTask(installer.bottle, title: "\(client.name) 설치 중", work: { r in
+        runBottleTask(installer.bottle, title: L("\(client.name) 설치 중"), work: { r in
             try Self.refuse(playing)
             try installer.install(
                 acceptDifferentFile: { file in
@@ -355,7 +355,7 @@ extension Library {
             guard ok else { return }
             if case .installClient(let shown) = self.recipeSheet, shown.id == client.id { self.recipeSheet = nil }
             self.openClient(client, bottle: installer.bottle)
-            self.notify(DesktopNotice(title: client.name, text: "설치했습니다. 창이 뜨면 로그인하세요."))
+            self.notify(DesktopNotice(title: client.name, text: L("설치했습니다. 창이 뜨면 로그인하세요.")))
         })
     }
 

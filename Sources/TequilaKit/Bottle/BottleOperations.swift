@@ -21,18 +21,18 @@ public struct BottleOperations: Sendable {
         let flavor = try RuntimeStore(paths: paths).resolve(runtime).flavor
         let renderer = requested ?? Renderer.preferred(for: flavor)
         guard renderer.isSupported(by: flavor) else {
-            throw TequilaError.user("D3DMetal은 gptk 런타임에서만 쓸 수 있습니다. --runtime으로 gptk 런타임을 고르세요")
+            throw TequilaError.user(L("D3DMetal은 gptk 런타임에서만 쓸 수 있습니다. --runtime으로 gptk 런타임을 고르세요"))
         }
         var config = try BottleManager(paths: paths, runner: runner).create(
             name: name, runtime: runtime, locale: locale, renderer: .wined3d, progress: log
         )
-        log("보틀 생성 완료: \(config.name)")
+        log(L("보틀 생성 완료: \(config.name)"))
         if renderer != .wined3d {
-            log(renderer == .dxvk ? "렌더러를 DXVK로 바꿉니다" : "렌더러를 D3DMetal로 바꿉니다")
+            log(renderer == .dxvk ? L("렌더러를 DXVK로 바꿉니다") : L("렌더러를 D3DMetal로 바꿉니다"))
             config = try RendererManager(paths: paths, runner: runner).switchRenderer(bottle: name, to: renderer, events: rendererEvents)
         }
         if japaneseFonts {
-            log("일본어 폰트 치환 등록")
+            log(L("일본어 폰트 치환 등록"))
             try FontManager(paths: paths, runner: runner).applyJapaneseReplacements(bottle: name)
         }
         return config
@@ -50,20 +50,20 @@ public struct BottleOperations: Sendable {
         let hadFonts = !((try? fonts.currentReplacements(bottle: name)) ?? [:]).isEmpty
         try manager.reset(name, progress: log)
         if config.renderer == .dxvk {
-            log("렌더러가 dxvk라 DXVK DLL을 다시 복사합니다")
+            log(L("렌더러가 dxvk라 DXVK DLL을 다시 복사합니다"))
             _ = try RendererManager(paths: paths, runner: runner).switchRenderer(
                 bottle: name, to: .dxvk, dxvkVersion: config.dxvkVersion, forceCopy: true, events: rendererEvents
             )
         }
         if config.mesaVersion != nil {
-            log("OpenGL이 Mesa라 Mesa DLL을 다시 넣습니다")
+            log(L("OpenGL이 Mesa라 Mesa DLL을 다시 넣습니다"))
             _ = try MesaManager(paths: paths, runner: runner).enable(bottle: name, events: rendererEvents)
         }
         if hadFonts {
-            log("일본어 폰트 치환을 다시 등록합니다")
+            log(L("일본어 폰트 치환을 다시 등록합니다"))
             try fonts.applyJapaneseReplacements(bottle: name)
         }
-        log("초기화 완료: \(name)")
+        log(L("초기화 완료: \(name)"))
     }
 }
 
@@ -71,20 +71,20 @@ extension RendererEvent {
     /// 사람이 읽을 한 줄. 다운로드 진행(downloading)은 nil: `fraction`을 씀
     public var message: String? {
         switch self {
-        case .usingInstalledDXVK(let c): return "DXVK \(c.version) 사용 (이미 받음)"
+        case .usingInstalledDXVK(let c): return L("DXVK \(c.version) 사용 (이미 받음)")
         case .selectedDXVK(let tag, let asset): return "DXVK \(tag): \(asset.name) (\(FileOps.formatBytes(asset.size)))"
         case .downloading: return nil
-        case .downloaded: return "다운로드 완료"
-        case .verified(let sha, let checked): return checked ? "sha256 일치: \(sha)" : "sha256 (API digest 없음, 기록만): \(sha)"
-        case .installedDXVK(let c): return "DXVK \(c.version) 준비 완료: x64 \(c.x64.joined(separator: ", ")) / x32 \(c.x32.joined(separator: ", "))"
-        case .foundMoltenVK(let url): return "MoltenVK: \(url.lastPathComponent) 확인"
+        case .downloaded: return L("다운로드 완료")
+        case .verified(let sha, let checked): return checked ? L("sha256 일치: \(sha)") : L("sha256 (API digest 없음, 기록만): \(sha)")
+        case .installedDXVK(let c): return L("DXVK \(c.version) 준비 완료: x64 \(c.x64.joined(separator: ", ")) / x32 \(c.x32.joined(separator: ", "))")
+        case .foundMoltenVK(let url): return L("MoltenVK: \(url.lastPathComponent) 확인")
         case .selectedKosmicKrisp(let tag, let asset): return "KosmicKrisp \(tag): \(asset.name) (\(FileOps.formatBytes(asset.size)))"
         case .usingKosmicKrisp(let c, let downloaded):
-            return "Vulkan 드라이버: KosmicKrisp \(c.version)\(downloaded ? " 설치 완료" : " 사용 (이미 받음)")"
-        case .backedUp(let path): return "  백업 \(path)"
-        case .copied(let path): return "  복사 \(path)"
-        case .restored(let path): return "  복원 \(path)"
-        case .overridesOnly: return "DLL 파일은 그대로 두고 오버라이드만 바꿉니다"
+            return L("Vulkan 드라이버: KosmicKrisp \(c.version)\(downloaded ? L(" 설치 완료") : L(" 사용 (이미 받음)"))")
+        case .backedUp(let path): return L("  백업 \(path)")
+        case .copied(let path): return L("  복사 \(path)")
+        case .restored(let path): return L("  복원 \(path)")
+        case .overridesOnly: return L("DLL 파일은 그대로 두고 오버라이드만 바꿉니다")
         case .info(let text): return text
         }
     }

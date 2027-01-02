@@ -34,21 +34,21 @@ public struct SteamCMD: Sendable {
     /// 받아서 components/steamcmd에 풀기. 이미 있으면 그대로. 자체 업데이트는 처음 실행할 때 steamcmd가 함
     public func install(log: @Sendable (String) -> Void = { _ in }) throws {
         if isInstalled {
-            log("steamcmd가 이미 설치되어 있습니다: \(paths.steamcmdDir.path)")
+            log(L("steamcmd가 이미 설치되어 있습니다: \(paths.steamcmdDir.path)"))
             return
         }
         let archive = paths.downloadsDir.appendingPathComponent(Self.archiveURL.lastPathComponent)
-        log("내려받는 중: \(Self.archiveURL.absoluteString)")
+        log(L("내려받는 중: \(Self.archiveURL.absoluteString)"))
         try download(Self.archiveURL, archive)
         defer { FileOps.removeTemporary(archive) }
         let tmp = try paths.makeTemporaryDirectory(prefix: "steamcmd")
         defer { FileOps.removeTemporary(tmp) }
         let result = try runner.run(ProcessRequest(executable: "/usr/bin/tar", arguments: ["-xzf", archive.path, "-C", tmp.path]))
         guard result.succeeded else {
-            throw TequilaError.environment("steamcmd 압축 해제 실패: \(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))")
+            throw TequilaError.environment(L("steamcmd 압축 해제 실패: \(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))"))
         }
         guard FileOps.exists(tmp.appendingPathComponent("steamcmd.sh")) else {
-            throw TequilaError.environment("내려받은 파일에 steamcmd.sh가 없습니다")
+            throw TequilaError.environment(L("내려받은 파일에 steamcmd.sh가 없습니다"))
         }
         let fm = FileManager.default
         try fm.createDirectory(at: paths.steamcmdDir, withIntermediateDirectories: true)
@@ -57,12 +57,12 @@ public struct SteamCMD: Sendable {
             if FileOps.exists(dest) { FileOps.removeTemporary(dest) }
             try fm.moveItem(at: tmp.appendingPathComponent(item), to: dest)
         }
-        log("steamcmd 설치: \(paths.steamcmdDir.path)")
+        log(L("steamcmd 설치: \(paths.steamcmdDir.path)"))
     }
 
     /// steamcmd를 터미널에 붙여 실행함 (비밀번호·Steam Guard 입력이 필요할 수 있음). 종료 코드를 돌려줌
     public func runInteractive(_ arguments: [String]) throws -> Int32 {
-        guard isInstalled else { throw TequilaError.user("steamcmd가 없습니다: tequila steam install") }
+        guard isInstalled else { throw TequilaError.user(L("steamcmd가 없습니다: tequila steam install")) }
         let handle = try runner.start(ProcessRequest(
             executable: script.path, arguments: arguments, currentDirectory: paths.steamcmdDir.path, output: .inherit
         ))
@@ -76,7 +76,7 @@ public struct SteamCMD: Sendable {
         let ok = !account.isEmpty && account.count <= 64 && account.unicodeScalars.allSatisfy {
             ("a"..."z").contains($0) || ("A"..."Z").contains($0) || ("0"..."9").contains($0) || $0 == "_"
         }
-        guard ok else { throw TequilaError.user("Steam 계정 이름이 올바르지 않습니다: '\(account)' (영문, 숫자, _)") }
+        guard ok else { throw TequilaError.user(L("Steam 계정 이름이 올바르지 않습니다: '\(account)' (영문, 숫자, _)")) }
     }
 
     public static func loginArguments(account: String) -> [String] {
@@ -220,7 +220,7 @@ public struct SteamCMD: Sendable {
         if ExeFinder.isAmbiguous(candidates) { return .ambiguous(candidates.prefix(5).map(\.relativePath)) }
         let gameID: String
         if let id {
-            try Identifier.validate(id, kind: "게임")
+            try Identifier.validate(id, kind: L("게임"))
             gameID = id
         } else {
             gameID = Identifier.unique(from: [title, dir.lastPathComponent], fallback: "steam-\(appid)", taken: Set(profiles.map(\.id)))

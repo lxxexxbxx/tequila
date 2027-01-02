@@ -14,11 +14,11 @@ enum Console {
     }
 
     static func error(_ message: String) {
-        errorRaw("오류: \(message)")
+        errorRaw(L("오류: \(message)"))
     }
 
     static func warning(_ message: String) {
-        errorRaw("\(paint("경고:", .yellow, tty: stderrIsTTY)) \(message)")
+        errorRaw("\(paint(L("경고:"), .yellow, tty: stderrIsTTY)) \(message)")
     }
 
     static func errorRaw(_ text: String) {
@@ -54,7 +54,7 @@ enum Console {
     static func confirm(_ question: String, assumeYes: Bool) throws -> Bool {
         if assumeYes { return true }
         guard stdinIsTTY else {
-            throw TequilaError.user("확인이 필요한 작업입니다. 터미널에서 실행하거나 --yes를 붙이세요")
+            throw TequilaError.user(L("확인이 필요한 작업입니다. 터미널에서 실행하거나 --yes를 붙이세요"))
         }
         FileHandle.standardOutput.write(Data("\(question) [y/N] ".utf8))
         guard let answer = readLine()?.trimmingCharacters(in: .whitespaces).lowercased() else { return false }

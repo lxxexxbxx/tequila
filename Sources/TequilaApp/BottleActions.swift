@@ -94,10 +94,10 @@ extension Library {
 
     func createBottle(name: String, runtime: String?, locale: String?, renderer: Renderer, japaneseFonts: Bool,
                       completion: @escaping @MainActor (Bool) -> Void) throws {
-        try Identifier.validate(name, kind: "보틀")
-        guard !BottleStore(paths: paths).exists(name) else { throw TequilaError.user("이미 있는 보틀입니다: \(name)") }
+        try Identifier.validate(name, kind: L("보틀"))
+        guard !BottleStore(paths: paths).exists(name) else { throw TequilaError.user(L("이미 있는 보틀입니다: \(name)")) }
         let paths = paths, runner = runner
-        runBottleTask(name, title: "보틀 만드는 중", work: { r in
+        runBottleTask(name, title: L("보틀 만드는 중"), work: { r in
             try BottleOperations(paths: paths, runner: runner).create(
                 name: name, runtime: runtime, locale: locale, renderer: renderer, japaneseFonts: japaneseFonts,
                 log: r.log, rendererEvents: r.renderer
@@ -114,10 +114,10 @@ extension Library {
     func switchRenderer(_ bottle: String, to renderer: Renderer) {
         guard self.bottle(bottle)?.renderer != renderer else { return }
         let paths = paths, runner = runner
-        runBottleTask(bottle, title: "\(renderer.displayName)(으)로 바꾸는 중") { r in
+        runBottleTask(bottle, title: L("\(renderer.displayName)(으)로 바꾸는 중")) { r in
             let config = try RendererManager(paths: paths, runner: runner).switchRenderer(bottle: bottle, to: renderer, events: r.renderer)
             let overrides = RendererOverrides.overrides(for: config)
-            r.log("오버라이드: \(overrides.isEmpty ? "(없음)" : DllOverrides.serialize(overrides))")
+            r.log(L("오버라이드: \(overrides.isEmpty ? L("(없음)") : DllOverrides.serialize(overrides))"))
         }
     }
 
@@ -125,7 +125,7 @@ extension Library {
     func setMesa(_ bottle: String, enabled: Bool) {
         guard (self.bottle(bottle)?.mesaVersion != nil) != enabled else { return }
         let paths = paths, runner = runner
-        runBottleTask(bottle, title: enabled ? "OpenGL을 Mesa로 바꾸는 중" : "OpenGL을 Wine 기본으로 되돌리는 중") { r in
+        runBottleTask(bottle, title: enabled ? L("OpenGL을 Mesa로 바꾸는 중") : L("OpenGL을 Wine 기본으로 되돌리는 중")) { r in
             let manager = MesaManager(paths: paths, runner: runner)
             if enabled {
                 try manager.enable(bottle: bottle, events: r.renderer)
@@ -137,7 +137,7 @@ extension Library {
 
     func setCrashDialog(_ bottle: String, shown: Bool) {
         let paths = paths, runner = runner
-        runBottleTask(bottle, title: shown ? "크래시 대화상자 켜는 중" : "크래시 대화상자 끄는 중") { _ in
+        runBottleTask(bottle, title: shown ? L("크래시 대화상자 켜는 중") : L("크래시 대화상자 끄는 중")) { _ in
             try CrashDialogSetting(paths: paths, runner: runner).set(bottle: bottle, shown: shown)
         }
     }
@@ -149,11 +149,11 @@ extension Library {
 
     func installWebView2(_ bottle: String) {
         let paths = paths, runner = runner
-        runBottleTask(bottle, title: "WebView2 설치 중 (몇 분 걸릴 수 있습니다)", keepOnSuccess: true) { r in
+        runBottleTask(bottle, title: L("WebView2 설치 중 (몇 분 걸릴 수 있습니다)"), keepOnSuccess: true) { r in
             let version = try WebView2Installer(paths: paths, runner: runner).install(bottle: bottle) { received, total in
                 r.progress(message: nil, fraction: total > 0 ? Double(received) / Double(total) : nil)
             }
-            r.progress(message: "WebView2 \(version) 설치 완료", fraction: nil)
+            r.progress(message: L("WebView2 \(version) 설치 완료"), fraction: nil)
         }
     }
 
@@ -164,7 +164,7 @@ extension Library {
 
     func setJapaneseFonts(_ bottle: String, enabled: Bool) {
         let paths = paths, runner = runner
-        runBottleTask(bottle, title: enabled ? "일본어 폰트 치환 등록" : "일본어 폰트 치환 지우기") { _ in
+        runBottleTask(bottle, title: enabled ? L("일본어 폰트 치환 등록") : L("일본어 폰트 치환 지우기")) { _ in
             try FontManager(paths: paths, runner: runner).applyJapaneseReplacements(bottle: bottle, remove: !enabled)
         }
     }
@@ -217,7 +217,7 @@ extension Library {
 
     func resetBottle(_ bottle: String) {
         let paths = paths, runner = runner
-        runBottleTask(bottle, title: "prefix 초기화 중") { r in
+        runBottleTask(bottle, title: L("prefix 초기화 중")) { r in
             try BottleOperations(paths: paths, runner: runner).reset(name: bottle, log: r.log, rendererEvents: r.renderer)
         }
     }

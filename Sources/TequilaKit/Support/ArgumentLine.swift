@@ -32,7 +32,7 @@ public enum ArgumentLine {
                 inToken = true
             }
         }
-        if quote != nil { throw TequilaError.user("따옴표가 닫히지 않았습니다: \(text)") }
+        if quote != nil { throw TequilaError.user(L("따옴표가 닫히지 않았습니다: \(text)")) }
         if escaped { current.append("\\") }
         if inToken { result.append(current) }
         return result

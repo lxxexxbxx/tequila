@@ -17,14 +17,14 @@ enum LaunchFlow {
         let handle = try launcher.start(prepared)
         if options.detach {
             Console.print("PID \(handle.pid)")
-            if let log = prepared.logFile { Console.print("로그: \(log.path)") }
+            if let log = prepared.logFile { Console.print(L("로그: \(log.path)")) }
             return 0
         }
         if let log = prepared.logFile, !quietLogPath {
-            Console.print("로그: \(log.path)")
+            Console.print(L("로그: \(log.path)"))
         }
         let code = waitForwardingInterrupt(handle) {
-            Console.errorRaw("5초 안에 끝나지 않아 wineserver -k 실행")
+            Console.errorRaw(L("5초 안에 끝나지 않아 wineserver -k 실행"))
             launcher.killServer(prepared)
         }
         launcher.finish(prepared, exitCode: code)
@@ -42,10 +42,10 @@ enum LaunchFlow {
             let result = try SaveManager(paths: ctx.paths).exportRegistry(bottle: bottle)
             if result.changed > 0 {
                 let file = HomePath.abbreviate(SaveManager(paths: ctx.paths).registryFile(bottle).path, home: ctx.paths.userHome.path)
-                Console.print(Console.paint("레지스트리 세이브 저장: \(file) (키 \(result.changed)개 갱신)", .dim))
+                Console.print(Console.paint(L("레지스트리 세이브 저장: \(file) (키 \(result.changed)개 갱신)"), .dim))
             }
         } catch {
-            Console.warning("레지스트리 세이브 저장 실패: \(error.localizedDescription)")
+            Console.warning(L("레지스트리 세이브 저장 실패: \(error.localizedDescription)"))
         }
     }
 
@@ -57,7 +57,7 @@ enum LaunchFlow {
         source.setEventHandler {
             switch state.interrupt() {
             case 1:
-                Console.errorRaw("\n중단 요청: Wine에 SIGINT 전달 (5초 뒤에도 실행 중이면 wineserver -k)")
+                Console.errorRaw(L("\n중단 요청: Wine에 SIGINT 전달 (5초 뒤에도 실행 중이면 wineserver -k)"))
                 handle.sendSignal(SIGINT)
                 DispatchQueue.global().asyncAfter(deadline: .now() + 5) {
                     if state.shouldKill() { onTimeout() }
@@ -103,33 +103,33 @@ final class InterruptState: @unchecked Sendable {
 struct RunCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "run",
-        abstract: "exe 실행. 작업 디렉터리는 exe가 있는 디렉터리",
-        discussion: """
+        abstract: L("exe 실행. 작업 디렉터리는 exe가 있는 디렉터리"),
+        discussion: L("""
         <exe>는 macOS 경로 또는 C:\\ 로 시작하는 Windows 경로. .msi는 msiexec /i, .bat는 cmd /c로 실행함
         게임에 넘길 인자는 -- 뒤에 적음: tequila run jp Game.exe -- -fullscreen
         종료 코드는 Wine 프로세스의 종료 코드를 그대로 돌려줌
-        """
+        """)
     )
 
-    @Argument(help: "보틀 이름")
+    @Argument(help: ArgumentHelp(L("보틀 이름")))
     var name: String
 
-    @Argument(help: "실행 파일 (macOS 경로 또는 C:\\ 경로)")
+    @Argument(help: ArgumentHelp(L("실행 파일 (macOS 경로 또는 C:\\ 경로)")))
     var exe: String
 
     @Flag(help: "WINEDEBUG=err+all,warn+module")
     var debug = false
 
-    @Option(name: .customLong("env"), help: "추가 환경변수 KEY=VALUE (여러 번 가능)")
+    @Option(name: .customLong("env"), help: ArgumentHelp(L("추가 환경변수 KEY=VALUE (여러 번 가능)")))
     var env: [String] = []
 
-    @Flag(help: "시작만 하고 PID와 로그 경로를 출력한 뒤 종료")
+    @Flag(help: ArgumentHelp(L("시작만 하고 PID와 로그 경로를 출력한 뒤 종료")))
     var detach = false
 
-    @Flag(name: .shortAndLong, help: "Wine 출력을 터미널에도 표시")
+    @Flag(name: .shortAndLong, help: ArgumentHelp(L("Wine 출력을 터미널에도 표시")))
     var verbose = false
 
-    @Argument(parsing: .postTerminator, help: "게임에 넘길 인자 (-- 뒤)")
+    @Argument(parsing: .postTerminator, help: ArgumentHelp(L("게임에 넘길 인자 (-- 뒤)")))
     var gameArgs: [String] = []
 
     func run() throws {
@@ -146,27 +146,27 @@ struct RunCommand: ParsableCommand {
 struct ToolCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "tool",
-        abstract: "Wine 내장 도구 실행 (winecfg, regedit, taskmgr, explorer, cmd)"
+        abstract: L("Wine 내장 도구 실행 (winecfg, regedit, taskmgr, explorer, cmd)")
     )
 
-    @Argument(help: "보틀 이름")
+    @Argument(help: ArgumentHelp(L("보틀 이름")))
     var name: String
 
-    @Argument(help: "도구 (winecfg, regedit, taskmgr, explorer, cmd)")
+    @Argument(help: ArgumentHelp(L("도구 (winecfg, regedit, taskmgr, explorer, cmd)")))
     var tool: WineTool
 
     @Flag(help: "WINEDEBUG=err+all,warn+module")
     var debug = false
 
-    @Flag(help: "시작만 하고 종료")
+    @Flag(help: ArgumentHelp(L("시작만 하고 종료")))
     var detach = false
 
-    @Argument(parsing: .postTerminator, help: "도구에 넘길 인자 (-- 뒤)")
+    @Argument(parsing: .postTerminator, help: ArgumentHelp(L("도구에 넘길 인자 (-- 뒤)")))
     var toolArgs: [String] = []
 
     func validate() throws {
         if tool == .cmd && detach {
-            throw ValidationError("cmd는 터미널에서 대화형으로 실행하므로 --detach를 쓸 수 없습니다")
+            throw ValidationError(L("cmd는 터미널에서 대화형으로 실행하므로 --detach를 쓸 수 없습니다"))
         }
     }
 
@@ -181,18 +181,18 @@ struct ToolCommand: ParsableCommand {
 struct KillCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "kill",
-        abstract: "보틀(또는 --all이면 전체)의 wineserver에 -k를 보내 Wine 프로세스를 모두 끝냄"
+        abstract: L("보틀(또는 --all이면 전체)의 wineserver에 -k를 보내 Wine 프로세스를 모두 끝냄")
     )
 
-    @Argument(help: "보틀 이름")
+    @Argument(help: ArgumentHelp(L("보틀 이름")))
     var name: String?
 
-    @Flag(help: "모든 보틀")
+    @Flag(help: ArgumentHelp(L("모든 보틀")))
     var all = false
 
     func validate() throws {
         if (name == nil) == !all {
-            throw ValidationError("보틀 이름 또는 --all 중 하나를 지정하세요")
+            throw ValidationError(L("보틀 이름 또는 --all 중 하나를 지정하세요"))
         }
     }
 
@@ -203,7 +203,7 @@ struct KillCommand: ParsableCommand {
         for config in targets {
             do {
                 let result = try manager.killServer(config)
-                Console.print("\(config.name): wineserver -k \(result.succeeded ? "완료" : "(실행 중인 wineserver 없음)")")
+                Console.print("\(config.name): wineserver -k \(result.succeeded ? L("완료") : L("(실행 중인 wineserver 없음)"))")
             } catch let error as TequilaError {
                 Console.warning("\(config.name): \(error.message)")
             }
@@ -214,10 +214,10 @@ struct KillCommand: ParsableCommand {
 struct ShellCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "shell",
-        abstract: "합성 환경을 적용한 채로 $SHELL 실행. PATH 앞에 런타임 bin 추가"
+        abstract: L("합성 환경을 적용한 채로 $SHELL 실행. PATH 앞에 런타임 bin 추가")
     )
 
-    @Argument(help: "보틀 이름")
+    @Argument(help: ArgumentHelp(L("보틀 이름")))
     var name: String
 
     func run() throws {
@@ -234,7 +234,7 @@ struct ShellCommand: ParsableCommand {
         let shell = env["SHELL"].flatMap { $0.isEmpty ? nil : $0 } ?? "/bin/zsh"
 
         if Console.stdinIsTTY {
-            Console.print("보틀 \(name) 셸 (\(resolved.runtime.id)). exit로 나갑니다.")
+            Console.print(L("보틀 \(name) 셸 (\(resolved.runtime.id)). exit로 나갑니다."))
         }
         let handle = try ctx.runner.start(ProcessRequest(
             executable: shell, environment: env,

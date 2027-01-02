@@ -58,14 +58,14 @@ public final class KosmicKrispManager: Sendable {
         let seen = try github.releases(owner: Self.owner, repo: Self.repo)
         guard let release = Self.pick(seen), let asset = release.assets.first(where: { $0.name == Self.assetName }) else {
             let known = seen.prefix(5).map(\.tagName).joined(separator: ", ")
-            throw TequilaError.environment("\(Self.owner)/\(Self.repo)에서 \(Self.assetName)이 있는 릴리스를 찾지 못했습니다. 최근 릴리스: \(known)")
+            throw TequilaError.environment(L("\(Self.owner)/\(Self.repo)에서 \(Self.assetName)이 있는 릴리스를 찾지 못했습니다. 최근 릴리스: \(known)"))
         }
         events(.selectedKosmicKrisp(tag: release.tagName, asset: asset))
 
         let archive = paths.downloadsDir.appendingPathComponent("kosmickrisp-\(release.tagName)-x86_64.zip")
         if FileOps.fileSize(archive) != asset.size {
             guard let url = URL(string: asset.browserDownloadURL) else {
-                throw TequilaError.environment("asset URL이 잘못됐습니다: \(asset.browserDownloadURL)")
+                throw TequilaError.environment(L("asset URL이 잘못됐습니다: \(asset.browserDownloadURL)"))
             }
             try Downloader.download(from: url, to: archive) { received, total in
                 events(.downloading(received: received, total: total > 0 ? total : asset.size))
@@ -75,7 +75,7 @@ public final class KosmicKrispManager: Sendable {
         let sha = try FileOps.sha256(of: archive)
         if let expected = Pinned.expectedSHA256(for: asset), expected != sha {
             _ = try? FileOps.trash(archive)
-            throw TequilaError.environment("KosmicKrisp sha256 불일치 (기대 \(expected), 실제 \(sha)). 받은 파일은 휴지통으로 옮겼습니다")
+            throw TequilaError.environment(L("KosmicKrisp sha256 불일치 (기대 \(expected), 실제 \(sha)). 받은 파일은 휴지통으로 옮겼습니다"))
         }
         events(.verified(sha256: sha, checkedAgainstDigest: Pinned.expectedSHA256(for: asset) != nil))
 
@@ -84,16 +84,16 @@ public final class KosmicKrispManager: Sendable {
         let staging = work.appendingPathComponent(release.tagName, isDirectory: true)
         let result = try runner.run(ProcessRequest(executable: "/usr/bin/ditto", arguments: ["-x", "-k", archive.path, staging.path]))
         guard result.exitCode == 0 else {
-            throw TequilaError.environment("KosmicKrisp 압축을 풀지 못했습니다 (ditto 종료 코드 \(result.exitCode)): \(result.stderr)")
+            throw TequilaError.environment(L("KosmicKrisp 압축을 풀지 못했습니다 (ditto 종료 코드 \(result.exitCode)): \(result.stderr)"))
         }
         let library = staging.appendingPathComponent(KosmicKrispComponent.libraryName)
         guard FileOps.exists(staging.appendingPathComponent(KosmicKrispComponent.icdFileName)), FileOps.exists(library) else {
-            throw TequilaError.environment("KosmicKrisp 압축 안에 \(KosmicKrispComponent.icdFileName)·\(KosmicKrispComponent.libraryName)이 없습니다")
+            throw TequilaError.environment(L("KosmicKrisp 압축 안에 \(KosmicKrispComponent.icdFileName)·\(KosmicKrispComponent.libraryName)이 없습니다"))
         }
         // 배포본은 서명이 없음. 다른 dylib처럼 ad-hoc 서명해 둠
         let sign = try runner.run(ProcessRequest(executable: "/usr/bin/codesign", arguments: ["-s", "-", "-f", library.path]))
         guard sign.exitCode == 0 else {
-            throw TequilaError.environment("KosmicKrisp 서명(ad-hoc)에 실패했습니다: \(sign.stderr)")
+            throw TequilaError.environment(L("KosmicKrisp 서명(ad-hoc)에 실패했습니다: \(sign.stderr)"))
         }
 
         let component = KosmicKrispComponent(version: release.tagName, assetURL: asset.browserDownloadURL, sha256: sha, installedAt: Date())

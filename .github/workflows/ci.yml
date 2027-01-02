@@ -25,6 +25,8 @@ jobs:
           fetch-depth: 0 # 커밋 메시지까지 봄
           persist-credentials: false
       - run: python3 scripts/check-text.py
+      - name: 영어 번역이 빠진 글이 없는지
+        run: python3 scripts/check-translations.py
 
   test:
     name: 시험

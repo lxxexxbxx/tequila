@@ -43,8 +43,8 @@ extension Library {
 
     func installRuntime(version: String?, flavor: WineFlavor) {
         let paths = paths, runner = runner
-        let shown = version ?? (flavor == .staging ? Pinned.wineStaging : "최신")
-        let title = "Wine \(flavor.rawValue) \(shown) 설치"
+        let shown = version ?? (flavor == .staging ? Pinned.wineStaging : L("최신"))
+        let title = L("Wine \(flavor.rawValue) \(shown) 설치")
         runBottleTask(Self.runtimeTask, title: title, keepOnSuccess: true) { r in
             try RuntimeManager(paths: paths, runner: runner).install(version: version, flavor: flavor, events: r.install)
         }
@@ -77,9 +77,9 @@ extension Library {
 
     func installNWJS() {
         let paths = paths, runner = runner
-        runBottleTask(Self.nwjsTask, title: "맥용 NW.js 설치", keepOnSuccess: true) { r in
+        runBottleTask(Self.nwjsTask, title: L("맥용 NW.js 설치"), keepOnSuccess: true) { r in
             let version = try NWJSManager(paths: paths, runner: runner).install(version: nil, log: r.log)
-            r.log("NW.js \(version) 준비 완료")
+            r.log(L("NW.js \(version) 준비 완료"))
         }
     }
 
@@ -90,15 +90,15 @@ extension Library {
     /// 받고(없으면) 자체 업데이트함. 로그인은 하지 않음
     func updateSteamCMD() {
         let steam = steam, paths = paths
-        runBottleTask(Self.steamcmdTask, title: steam.isInstalled ? "steamcmd 업데이트" : "steamcmd 설치", keepOnSuccess: true) { r in
+        runBottleTask(Self.steamcmdTask, title: steam.isInstalled ? L("steamcmd 업데이트") : L("steamcmd 설치"), keepOnSuccess: true) { r in
             if !steam.isInstalled { try steam.install(log: r.log) }
-            r.log("steamcmd 자체 업데이트 (처음에는 1~2분 걸립니다)")
+            r.log(L("steamcmd 자체 업데이트 (처음에는 1~2분 걸립니다)"))
             let log = paths.steamcmdDir.appendingPathComponent("tequila-update.log")
             let result = try steam.runLogged(["+quit"], log: log, onLine: r.log)
             guard result == .exited(0) else {
-                throw TequilaError.environment("steamcmd 실행 실패: \(result)")
+                throw TequilaError.environment(L("steamcmd 실행 실패: \(result)"))
             }
-            r.log("steamcmd 준비 완료")
+            r.log(L("steamcmd 준비 완료"))
         }
     }
 

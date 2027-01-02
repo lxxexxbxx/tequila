@@ -16,7 +16,7 @@ public struct Extractor: Sendable {
         ))
         guard result.succeeded else {
             let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
-            throw TequilaError.environment("압축 해제 실패: \(archive.lastPathComponent)\(detail.isEmpty ? "" : ": \(detail)")")
+            throw TequilaError.environment(L("압축 해제 실패: \(archive.lastPathComponent)\(detail.isEmpty ? "" : ": \(detail)")"))
         }
     }
 

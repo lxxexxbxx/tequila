@@ -6,11 +6,11 @@ import Foundation
 struct TequilaCLI: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "tequila",
-        abstract: "macOS용 Wine 런처: Windows 게임을 보틀(WINEPREFIX) 단위로 관리하고 실행함",
-        discussion: """
+        abstract: L("macOS용 Wine 런처: Windows 게임을 보틀(WINEPREFIX) 단위로 관리하고 실행함"),
+        discussion: L("""
         데이터 위치: $TEQUILA_HOME (기본 ~/Library/Application Support/tequila)
         종료 코드: 0 성공, 1 입력 오류, 2 환경/외부 오류. run/play는 Wine의 종료 코드를 그대로 돌려줌
-        """,
+        """),
         subcommands: [
             RuntimeCommand.self,
             CreateCommand.self,

@@ -55,7 +55,7 @@ public struct NWJSManager: Sendable {
     public func latestStable() throws -> String {
         let data = try fetch(Self.versionsURL)
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let stable = json["stable"] as? String else {
-            throw TequilaError.environment("NW.js 버전 목록을 읽지 못했습니다: \(Self.versionsURL.absoluteString)")
+            throw TequilaError.environment(L("NW.js 버전 목록을 읽지 못했습니다: \(Self.versionsURL.absoluteString)"))
         }
         return stable.hasPrefix("v") ? String(stable.dropFirst()) : stable
     }
@@ -65,21 +65,21 @@ public struct NWJSManager: Sendable {
     public func install(version: String?, log: @Sendable (String) -> Void = { _ in }) throws -> String {
         let v = try version.map { $0.hasPrefix("v") ? String($0.dropFirst()) : $0 } ?? latestStable()
         if executable(version: v) != nil {
-            log("NW.js \(v)은(는) 이미 설치되어 있습니다")
+            log(L("NW.js \(v)은(는) 이미 설치되어 있습니다"))
             return v
         }
         let name = Self.archiveName(v)
         let sums = String(decoding: try fetch(Self.baseURL(v).appendingPathComponent("SHASUMS256.txt")), as: UTF8.self)
         guard let expected = Self.checksum(for: name, in: sums) else {
-            throw TequilaError.environment("NW.js \(v)에 맥(\(Self.architecture))용 파일이 없습니다: \(name)")
+            throw TequilaError.environment(L("NW.js \(v)에 맥(\(Self.architecture))용 파일이 없습니다: \(name)"))
         }
         let archive = paths.downloadsDir.appendingPathComponent(name)
-        log("내려받는 중: \(Self.baseURL(v).appendingPathComponent(name).absoluteString)")
+        log(L("내려받는 중: \(Self.baseURL(v).appendingPathComponent(name).absoluteString)"))
         try download(Self.baseURL(v).appendingPathComponent(name), archive)
         defer { FileOps.removeTemporary(archive) }
         let actual = try FileOps.sha256(of: archive)
         guard actual == expected else {
-            throw TequilaError.environment("NW.js 체크섬이 맞지 않습니다 (\(name)): \(actual) ≠ \(expected)")
+            throw TequilaError.environment(L("NW.js 체크섬이 맞지 않습니다 (\(name)): \(actual) ≠ \(expected)"))
         }
 
         let tmp = try paths.makeTemporaryDirectory(prefix: "nwjs")
@@ -87,15 +87,15 @@ public struct NWJSManager: Sendable {
         // 앱 번들의 심볼릭 링크와 권한을 그대로 풀도록 ditto를 씀
         let result = try runner.run(ProcessRequest(executable: "/usr/bin/ditto", arguments: ["-x", "-k", archive.path, tmp.path]))
         guard result.succeeded else {
-            throw TequilaError.environment("NW.js 압축 해제 실패: \(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))")
+            throw TequilaError.environment(L("NW.js 압축 해제 실패: \(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))"))
         }
         guard let app = Extractor.findItems(withExtension: "app", in: tmp, maxDepth: 2).first(where: { $0.lastPathComponent == "nwjs.app" }) else {
-            throw TequilaError.environment("내려받은 NW.js에 nwjs.app이 없습니다")
+            throw TequilaError.environment(L("내려받은 NW.js에 nwjs.app이 없습니다"))
         }
         let dest = paths.nwjsDir(v)
         try FileManager.default.createDirectory(at: dest, withIntermediateDirectories: true)
         try FileManager.default.moveItem(at: app, to: dest.appendingPathComponent("nwjs.app"))
-        log("NW.js \(v) 설치: \(dest.path)")
+        log(L("NW.js \(v) 설치: \(dest.path)"))
         return v
     }
 
@@ -125,7 +125,7 @@ public struct NWJSManager: Sendable {
         request.setValue("tequila-cli", forHTTPHeaderField: "User-Agent")
         URLSession.shared.dataTask(with: request) { data, response, error in
             if let error {
-                box.set(.failure(TequilaError.environment("네트워크 오류: \(error.localizedDescription)")))
+                box.set(.failure(TequilaError.environment(L("네트워크 오류: \(error.localizedDescription)"))))
             } else if let http = response as? HTTPURLResponse, http.statusCode != 200 {
                 box.set(.failure(TequilaError.environment("HTTP \(http.statusCode): \(url.absoluteString)")))
             } else {
@@ -154,7 +154,7 @@ public enum NWJSApp {
         let manifestURL = appDir.appendingPathComponent("package.json")
         let data = try Data(contentsOf: manifestURL)
         guard var manifest = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw TequilaError.user("package.json을 읽지 못했습니다: \(manifestURL.path)")
+            throw TequilaError.user(L("package.json을 읽지 못했습니다: \(manifestURL.path)"))
         }
         let name = (manifest["name"] as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
         let wrapper = workDir.appendingPathComponent("app", isDirectory: true)

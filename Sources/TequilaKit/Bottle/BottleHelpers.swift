@@ -46,7 +46,7 @@ public struct CrashDialogSetting: Sendable {
         ))
         _ = try runner.run(ProcessRequest(executable: resolved.wineserver.path, arguments: ["-w"], environment: env))
         guard result.succeeded else {
-            throw TequilaError.environment("레지스트리 쓰기 실패 (reg 종료 코드 \(result.exitCode)): \(result.stderr.suffix(400))")
+            throw TequilaError.environment(L("레지스트리 쓰기 실패 (reg 종료 코드 \(result.exitCode)): \(result.stderr.suffix(400))"))
         }
     }
 }
@@ -100,7 +100,7 @@ public struct WebView2Installer: Sendable {
         ))
         _ = try runner.run(ProcessRequest(executable: resolved.wineserver.path, arguments: ["-w"], environment: env))
         guard let version = installedVersion(bottle: name) else {
-            throw TequilaError.environment("WebView2가 설치되지 않았습니다 (설치 프로그램 종료 코드 \(result.exitCode)). 인터넷 연결을 확인하고 다시 해 보세요")
+            throw TequilaError.environment(L("WebView2가 설치되지 않았습니다 (설치 프로그램 종료 코드 \(result.exitCode)). 인터넷 연결을 확인하고 다시 해 보세요"))
         }
         return version
     }

@@ -2,6 +2,7 @@
   "schema": 1,
   "id": "chaos-zero-nightmare",
   "title": "카오스 제로 나이트메어",
+  "titleEn": "Chaos Zero Nightmare",
   "match": {
     "client": "stove",
     "exe": "C:\\ProgramData\\Smilegate\\Games\\ChaosZeroNightmare\\bin\\ssr-stove-shield.exe"
@@ -22,11 +23,14 @@
     }
   },
   "notices": [
-    { "kind": "info", "text": "STOVE 창에서 게임 시작을 눌러야 켜집니다." },
-    { "kind": "info", "text": "처음 켜면 게임이 약 7GB를 더 받습니다." }
+    { "kind": "info", "text": "STOVE 창에서 게임 시작을 눌러야 켜집니다.",
+      "textEn": "Start the game from the STOVE window." },
+    { "kind": "info", "text": "처음 켜면 게임이 약 7GB를 더 받습니다.",
+      "textEn": "The game downloads about 7 GB more the first time it starts." }
   ],
   "verified": [
     { "chip": "M6", "macOS": "27.3", "date": "2026-12-26" },
-    { "chip": "M2", "macOS": "26.2", "date": "2026-12-09", "note": "Mesa를 보틀이 아니라 게임 폴더에 넣어 확인함" }
+    { "chip": "M2", "macOS": "26.2", "date": "2026-12-09", "note": "Mesa를 보틀이 아니라 게임 폴더에 넣어 확인함",
+      "noteEn": "Tested with Mesa in the game folder, not in the bottle" }
   ]
 }

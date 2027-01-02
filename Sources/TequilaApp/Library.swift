@@ -165,7 +165,7 @@ final class Library {
             } else {
                 // Steam이나 클라이언트가 켜는 게임: 여기서 켠 것은 게임이 아니라 실행 중으로 볼 수 없음
                 try? GameStore(paths: paths).markPlayed(game.id)
-                notify(DesktopNotice(title: game.displayTitle, text: target.notice ?? "Steam에서 켜는 중입니다"))
+                notify(DesktopNotice(title: game.displayTitle, text: target.notice ?? L("Steam에서 켜는 중입니다")))
             }
             if !launch.warnings.isEmpty { errorMessage = launch.warnings.joined(separator: "\n") }
             reload()
@@ -188,7 +188,7 @@ final class Library {
     private func playAfterSteam(_ game: GameProfile) {
         let cancel = SteamCancel()
         steamWaitCancels[game.id] = cancel
-        steamWaits[game.id] = "Steam 상태 확인 중"
+        steamWaits[game.id] = L("Steam 상태 확인 중")
         let client = SteamClient(bottle: game.bottle, paths: paths, runner: runner)
         let (games, paths, runner) = (games, paths, runner)
         Task.detached {

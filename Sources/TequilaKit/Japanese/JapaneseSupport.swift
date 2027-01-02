@@ -65,7 +65,7 @@ public final class FontManager: Sendable {
         let config = try manager.store.load(name)
         let resolved = try manager.resolve(config)
         guard FileOps.isDirectory(resolved.prefix) else {
-            throw TequilaError.environment("보틀 \(name)에 prefix가 없습니다. `tequila reset \(name)`")
+            throw TequilaError.environment(L("보틀 \(name)에 prefix가 없습니다. `tequila reset \(name)`"))
         }
         let work = try paths.makeTemporaryDirectory(prefix: "fonts")
         defer { FileOps.removeTemporary(work) }
@@ -78,7 +78,7 @@ public final class FontManager: Sendable {
         ))
         _ = try runner.run(ProcessRequest(executable: resolved.wineserver.path, arguments: ["-w"], environment: env))
         guard result.succeeded else {
-            throw TequilaError.environment("레지스트리 가져오기 실패 (regedit 종료 코드 \(result.exitCode)): \(result.stderr.suffix(400))")
+            throw TequilaError.environment(L("레지스트리 가져오기 실패 (regedit 종료 코드 \(result.exitCode)): \(result.stderr.suffix(400))"))
         }
         // wineserver -w가 돌아온 뒤에도 user.reg가 1초쯤 늦게 써질 때가 있음. 바뀐 내용이 보일 때까지 잠깐(최대 5초) 기다림
         let userReg = resolved.prefix.appendingPathComponent("user.reg")
@@ -180,13 +180,13 @@ public struct ArchiveExtractor: Sendable {
 
     public func extract(archive: URL, destination: URL, encoding: String = "CP932") throws {
         guard FileOps.exists(archive) else {
-            throw TequilaError.user("압축 파일이 없습니다: \(archive.path)")
+            throw TequilaError.user(L("압축 파일이 없습니다: \(archive.path)"))
         }
         let fm = FileManager.default
         if FileOps.exists(destination) {
             let contents = (try? fm.contentsOfDirectory(atPath: destination.path)) ?? []
             guard FileOps.isDirectory(destination), contents.filter({ $0 != ".DS_Store" }).isEmpty else {
-                throw TequilaError.user("대상 디렉터리가 이미 있고 비어 있지 않습니다: \(destination.path), --to로 다른 위치를 지정하세요")
+                throw TequilaError.user(L("대상 디렉터리가 이미 있고 비어 있지 않습니다: \(destination.path), --to로 다른 위치를 지정하세요"))
             }
         }
         let created = !FileOps.exists(destination)
@@ -200,9 +200,9 @@ public struct ArchiveExtractor: Sendable {
             // 이 호출이 방금 만든 폴더(실패한 압축 해제 결과뿐)만 지움. 원래 있던 폴더는 건드리지 않음
             if created { FileOps.removeTemporary(destination) }
             if conversionFailed {
-                throw TequilaError.user("압축 안 파일 이름을 \(encoding)(으)로 읽을 수 없습니다. 다른 인코딩을 고르세요 (CLI: --encoding)")
+                throw TequilaError.user(L("압축 안 파일 이름을 \(encoding)(으)로 읽을 수 없습니다. 다른 인코딩을 고르세요 (CLI: --encoding)"))
             }
-            throw TequilaError.environment("압축 해제 실패 (종료 코드 \(result.exitCode)): \(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))")
+            throw TequilaError.environment(L("압축 해제 실패 (종료 코드 \(result.exitCode)): \(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))"))
         }
     }
 }

@@ -11,7 +11,7 @@ public struct RecipeLayer: Equatable, Sendable {
         var env = recipe.env
         if let driver = recipe.vulkanDriver {
             guard let version = kosmicKrispVersion(for: recipe, bottle: bottle, paths: paths) else {
-                throw TequilaError.environment("\(recipe.title)에 필요한 그래픽 드라이버 KosmicKrisp가 없습니다. `tequila recipe prepare`로 준비하세요")
+                throw TequilaError.environment(L("\(recipe.title)에 필요한 그래픽 드라이버 KosmicKrisp가 없습니다. `tequila recipe prepare`로 준비하세요"))
             }
             switch driver {
             case .kosmickrisp:
@@ -20,7 +20,7 @@ public struct RecipeLayer: Equatable, Sendable {
                 let folder = VulkanShim.directory(paths: paths)
                 let manifest = folder.appendingPathComponent(VulkanShim.manifestName)
                 guard FileOps.exists(manifest), FileOps.exists(folder.appendingPathComponent(VulkanShim.fileName)) else {
-                    throw TequilaError.environment("\(recipe.title)에 필요한 중계 드라이버가 없습니다. Tequila 앱을 한 번 열면 들어갑니다")
+                    throw TequilaError.environment(L("\(recipe.title)에 필요한 중계 드라이버가 없습니다. Tequila 앱을 한 번 열면 들어갑니다"))
                 }
                 env["VK_DRIVER_FILES"] = manifest.path
                 env[VulkanShim.driverVariable] = paths.kosmicKrispDir(version).appendingPathComponent(KosmicKrispComponent.libraryName).path
@@ -44,6 +44,6 @@ public struct RecipeLayer: Equatable, Sendable {
     }
 
     public static func missing(_ id: String) -> TequilaError {
-        .user("이 게임의 레시피를 찾을 수 없습니다 (\(id)). 앱을 업데이트하거나 레시피를 끄세요")
+        .user(L("이 게임의 레시피를 찾을 수 없습니다 (\(id)). 앱을 업데이트하거나 레시피를 끄세요"))
     }
 }

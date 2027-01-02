@@ -15,6 +15,7 @@
 
 ## 알아 둘 점
 
+- 앱과 CLI의 언어: 맥 언어가 한국어면 한국어, 아니면 영어 (`TEQUILA_LANG=ko`나 `en`으로 고정 가능)
 - Apple Silicon 맥 전용, macOS 26 이상 권장
 - 안티치트를 쓰는 온라인 게임은 대부분 실행 불가
 - Wine이 인텔용 프로그램이라 Rosetta 2 필요
@@ -29,7 +30,7 @@
 - 받는 것은 직접 함
 - 처음 열면 "처음 설정" 창이 Rosetta 2 → Wine(검증한 버전) → 보틀 → (선택) 명령줄 도구 순서로 준비함
 - 배포용 zip은 `./scripts/package.sh`가 `dist/`에 만듦
-- 받는 사람용 안내는 [docs/INSTALL-client.md](docs/INSTALL-client.md) (zip에 `설치 안내.md`로 들어감). ad-hoc 서명이라 받은 맥에서는 Gatekeeper가 처음 한 번 막음
+- 받는 사람용 안내는 [docs/INSTALL-client.md](docs/INSTALL-client.md) (zip에 `설치 안내.md`로 들어감), 영문은 [docs/INSTALL-client.en.md](docs/INSTALL-client.en.md) (`Install Guide.md`). ad-hoc 서명이라 받은 맥에서는 Gatekeeper가 처음 한 번 막음
 - Developer ID가 있으면 `TEQUILA_SIGN_IDENTITY`·`TEQUILA_NOTARY_PROFILE`을 주어 서명·공증함 (`scripts/package.sh` 머리말)
 
 ### 소스에서 (개발용, 새 맥 포함)
@@ -49,6 +50,7 @@ git clone <이 레포> && cd tequila
 - 필요: macOS 14+, Swift 6 (Command Line Tools면 충분)
 - 개발 중 테스트는 `./scripts/test.sh`
 - 글 규칙 검사는 `python3 scripts/check-text.py`
+- 영어 번역이 빠진 글 검사는 `python3 scripts/check-translations.py`
 - `main` 푸시와 PR마다 GitHub Actions가 글 규칙, 시험, 앱 빌드를 확인함 (배포는 직접)
 
 ### 다른 기기로 옮기기
@@ -327,6 +329,7 @@ cache/downloads/  cache/tmp/
   - 게임 실행은 `GameLaunch`
 - `Sources/tequila`: CLI (인자 파싱과 출력만)
 - `Sources/TequilaApp`: SwiftUI GUI (`scripts/build-app.sh`가 `Tequila.app`으로 묶음)
+- 화면과 메시지의 글: 한국어로 쓰고 `L("…")`로 감싼 뒤 영어를 `Sources/TequilaKit/Language/English.swift`에 추가
 - `Tests/TequilaKitTests`: Wine 없이 도는 단위 테스트 (가짜 `ProcessRunner`, 임시 `TEQUILA_HOME`)
 
 ## 라이선스

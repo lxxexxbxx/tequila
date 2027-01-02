@@ -74,14 +74,14 @@ extension Library {
     /// `steam` 보틀(없으면 DXVK로 새로 만듦)에 윈도우 Steam을 설치하고, 창 보기를 켠 채로 켬
     func installSteam() {
         guard !runtimes.isEmpty else {
-            errorMessage = "Wine 런타임이 없습니다. 처음 설정을 먼저 하세요"
+            errorMessage = L("Wine 런타임이 없습니다. 처음 설정을 먼저 하세요")
             sheet = .firstRun
             return
         }
         let name = steamInstallBottle
         let exists = BottleStore(paths: paths).exists(name)
         let paths = paths, runner = runner
-        runBottleTask(name, title: "Steam 설치 중", work: { r in
+        runBottleTask(name, title: L("Steam 설치 중"), work: { r in
             if !exists {
                 try BottleOperations(paths: paths, runner: runner).create(
                     name: name, runtime: nil, locale: nil, renderer: .dxvk, log: r.log, rendererEvents: r.renderer
@@ -90,7 +90,7 @@ extension Library {
             // Steam이 켜질 때 가끔 죽는 하위 프로세스가 오류 창을 띄우지 않게
             try? CrashDialogSetting(paths: paths, runner: runner).set(bottle: name, shown: false)
             try SteamInstaller(paths: paths, runner: runner).install(bottle: name, log: r.log) { received, total in
-                r.progress(message: "SteamSetup.exe 받는 중", fraction: total > 0 ? Double(received) / Double(total) : nil)
+                r.progress(message: L("SteamSetup.exe 받는 중"), fraction: total > 0 ? Double(received) / Double(total) : nil)
             }
         }, completion: { ok in
             guard ok else { return }
@@ -180,7 +180,7 @@ extension Library {
     private func steamStopped(_ bottle: String, stopped: Bool) {
         steamRestarting.remove(bottle)
         guard stopped else {
-            errorMessage = "Steam이 90초 안에 꺼지지 않았습니다. Steam 창을 닫거나 보틀의 '모두 종료'로 끈 뒤 다시 켜세요"
+            errorMessage = L("Steam이 90초 안에 꺼지지 않았습니다. Steam 창을 닫거나 보틀의 '모두 종료'로 끈 뒤 다시 켜세요")
             return
         }
         startSteam(bottle)

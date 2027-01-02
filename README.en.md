@@ -5,12 +5,12 @@
 - Wine launcher for running Windows games on Apple Silicon Macs
 - GUI app (`Tequila.app`) and CLI (`tequila`) sharing the same data
 - One bottle (WINEPREFIX) per group of games, using Wine builds from [Gcenx/macOS_Wine_builds](https://github.com/Gcenx/macOS_Wine_builds)
-- **App, CLI messages and other docs are in Korean only.** Korean button names are shown below with their meaning
-- This page is a summary. Full details: [Korean README](README.md)
+- App and CLI language: Korean if the Mac is set to Korean, English otherwise
+- This page is a summary. Full details: [Korean README](README.md) (Korean only)
 
-![Windows-style desktop with the start menu open](docs/images/desktop.png)
+![Windows-style desktop with the start menu open](docs/images/desktop.en.png)
 
-![Game list and bottle settings](docs/images/manage.png)
+![Game list and bottle settings](docs/images/manage.en.png)
 
 - The games shown are samples
 
@@ -40,10 +40,11 @@
 1. Download `Tequila-<version>-arm64.zip` from the [latest release](https://github.com/lxxexxbxx/tequila/releases/latest) and unzip it
 2. Move `Tequila.app` to the Applications folder and open it
 3. If macOS blocks the first launch: **System Settings → Privacy & Security → Open Anyway** (the app is not notarized by Apple)
-4. Follow the first-run window, **처음 설정**, from top to bottom: Rosetta 2, Wine, bottle, and optionally the CLI
+4. Follow the **Set Up Tequila** window from top to bottom: Rosetta 2, Wine, bottle, and optionally the CLI
 
 - Updates: the app checks GitHub once a day at launch and shows a notice when a new version is out. Downloading and replacing the app is manual
-- Manual check: menu **Tequila → 새 버전 확인…** (Check for new version)
+- Manual check: menu **Tequila → Check for New Version…**
+- Step-by-step guide: [Install Guide](docs/INSTALL-client.en.md)
 
 ### From source
 
@@ -61,21 +62,21 @@ git clone https://github.com/lxxexxbxx/tequila.git && cd tequila
 
 - Some Steam and STOVE games come with settings that have been tested on real Macs
 - Full list with the tested chips and macOS versions: `tequila recipe list`
-- Known limits of each game: **레시피** (Recipe) section of the game's page in the app, or `tequila recipe show <id>`
+- Known limits of each game: **Recipe** section of the game's page in the app, or `tequila recipe show <id>`
 - Current recipes need macOS 26 or later
 - Results on other Macs may differ
 - Most online games with anti-cheat do not work
 
 How to use a recipe:
 
-1. Download the game in Steam or STOVE inside the Tequila window (STOVE: start menu → **STOVE 설치…**, Install STOVE)
+1. Download the game in Steam or STOVE inside the Tequila window (STOVE: start menu → **Install STOVE…**)
 2. Double-click the icon that appears on the Tequila desktop (some games do not start from Steam's own Play button)
-3. If something is missing, the app lists what it will download. Press **준비하기** (Prepare) to continue
+3. If something is missing, the app lists what it will download. Click **Prepare** to continue
 
 ## Add your own game
 
 - Drop an `.exe` or an archive (zip, 7z, rar) onto the Tequila window
-- Or menu **파일 → 게임 추가…** (File → Add game)
+- Or menu **File → Add Game…**
 - Or the CLI:
 
 ```sh
@@ -123,6 +124,7 @@ tequila play <id>
 | `init`, `export`, `doctor` | Set up a Mac, save the setup, diagnostics |
 
 - Options: `tequila help <command>`
+- To force a language: `TEQUILA_LANG=en` or `TEQUILA_LANG=ko`
 - Commands that delete bottles or runtimes move them to the Trash
 
 ## Files

@@ -26,11 +26,11 @@ struct SteamDownload: Identifiable {
     var log: URL?
 
     var statusText: String {
-        if running { return progress.map { "\($0.stateText) \(Int($0.fraction * 100))%" } ?? "준비 중" }
-        if loginNeeded != nil { return "로그인 필요" }
-        if cancelled { return "취소됨" }
-        if failure != nil { return "실패" }
-        return "완료"
+        if running { return progress.map { "\($0.stateText) \(Int($0.fraction * 100))%" } ?? L("준비 중") }
+        if loginNeeded != nil { return L("로그인 필요") }
+        if cancelled { return L("취소됨") }
+        if failure != nil { return L("실패") }
+        return L("완료")
     }
 }
 
@@ -84,8 +84,8 @@ extension Library {
 
     func startSteamDownload(appid: Int, account: String, bottle: String?, validate: Bool, name: String? = nil) throws {
         try SteamCMD.validateAccount(account)
-        guard !isDownloading else { throw TequilaError.user("다른 게임을 받는 중입니다. 끝난 뒤에 받으세요") }
-        if let bottle, self.bottle(bottle) == nil { throw TequilaError.user("보틀이 없습니다: \(bottle)") }
+        guard !isDownloading else { throw TequilaError.user(L("다른 게임을 받는 중입니다. 끝난 뒤에 받으세요")) }
+        if let bottle, self.bottle(bottle) == nil { throw TequilaError.user(L("보틀이 없습니다: \(bottle)")) }
         var settings = try Settings.load(paths)
         if settings.steamAccount != account {
             settings.steamAccount = account
@@ -93,7 +93,7 @@ extension Library {
             syncSetup()
         }
 
-        downloads[appid] = SteamDownload(appid: appid, name: name ?? "앱 \(appid)", account: account, bottle: bottle, validate: validate)
+        downloads[appid] = SteamDownload(appid: appid, name: name ?? L("앱 \(appid)"), account: account, bottle: bottle, validate: validate)
         let cancel = SteamCancel()
         steamCancels[appid] = cancel
         let reporter = DownloadReporter(appid: appid, library: self)
@@ -101,7 +101,7 @@ extension Library {
         Task.detached {
             do {
                 if !steam.isInstalled {
-                    reporter.log("steamcmd를 받습니다")
+                    reporter.log(L("steamcmd를 받습니다"))
                     try steam.install { reporter.log($0) }
                 }
                 let plan = try steam.plan(appid: appid)
@@ -112,7 +112,7 @@ extension Library {
                     d.isUpdate = plan.isUpdate
                     d.log = log
                 }
-                if let info = plan.info, !info.windows { reporter.log("상점 정보에 윈도우 버전이 없습니다") }
+                if let info = plan.info, !info.windows { reporter.log(L("상점 정보에 윈도우 버전이 없습니다")) }
                 let args = SteamCMD.appUpdateArguments(appid: appid, installDir: plan.target, account: account, validate: validate)
                 let outcome = try steam.runLogged(args, log: log, cancel: cancel, onLine: reporter.line)
                 let finished = Self.finishSteamDownload(steam: steam, plan: plan, outcome: outcome, bottle: bottle)
@@ -151,32 +151,32 @@ extension Library {
             guard let manifest = installed else {
                 return { d in
                     let detail = SteamCMD.lastError(in: d.lines).map { "\n\($0)" } ?? ""
-                    d.failure = "받기를 마치지 못했습니다 (steamcmd 종료 코드 \(code))\(detail)"
+                    d.failure = L("받기를 마치지 못했습니다 (steamcmd 종료 코드 \(code))\(detail)")
                 }
             }
             let title = manifest.name ?? plan.info?.name ?? dir.lastPathComponent
-            let build = manifest.buildID.map { " (빌드 \($0))" } ?? ""
+            let build = manifest.buildID.map { L(" (빌드 \($0))") } ?? ""
             guard let bottle else {
-                return { d in d.target = dir; d.name = title; d.result = "받기 완료\(build)" }
+                return { d in d.target = dir; d.name = title; d.result = L("받기 완료\(build)") }
             }
             let message: String
             var gameID: String?
             do {
                 switch try steam.register(dir: dir, title: title, bottle: bottle, id: nil, appid: plan.appid) {
                 case .existing(let game):
-                    message = "받기 완료\(build). 이미 등록된 게임입니다: \(game.displayTitle)"
+                    message = L("받기 완료\(build). 이미 등록된 게임입니다: \(game.displayTitle)")
                     gameID = game.id
                 case .added(let game):
-                    message = "받기 완료\(build). \(bottle) 보틀에 등록했습니다: \(game.displayTitle)"
+                    message = L("받기 완료\(build). \(bottle) 보틀에 등록했습니다: \(game.displayTitle)")
                     gameID = game.id
                 case .noExecutable:
-                    message = "받기 완료\(build). 실행 파일(.exe)을 찾지 못해 등록하지 않았습니다. 게임 추가로 직접 등록하세요"
+                    message = L("받기 완료\(build). 실행 파일(.exe)을 찾지 못해 등록하지 않았습니다. 게임 추가로 직접 등록하세요")
                 case .ambiguous(let candidates):
-                    message = "받기 완료\(build). 실행 파일 후보가 여러 개라 등록하지 않았습니다. 게임 추가로 직접 고르세요:\n"
+                    message = L("받기 완료\(build). 실행 파일 후보가 여러 개라 등록하지 않았습니다. 게임 추가로 직접 고르세요:\n")
                         + candidates.joined(separator: "\n")
                 }
             } catch {
-                message = "받기 완료\(build). 등록 실패: \((error as? TequilaError)?.message ?? error.localizedDescription)"
+                message = L("받기 완료\(build). 등록 실패: \((error as? TequilaError)?.message ?? error.localizedDescription)")
             }
             return { [gameID] d in
                 d.target = dir

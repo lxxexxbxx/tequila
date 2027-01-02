@@ -192,12 +192,12 @@ public struct SaveManager: Sendable {
     }
 
     static func registryPreamble(_ bottle: String) -> String {
-        """
+        L("""
         WINE REGISTRY Version 2
         ;; tequila: 보틀 \(bottle)에서 게임이 HKCU\\Software에 저장한 키 (Wine user.reg 형식).
         ;; tequila init / create / reset 때 이 기기의 보틀로 가져옴. 키마다 나중에 쓴 쪽이 이김
 
 
-        """
+        """)
     }
 }

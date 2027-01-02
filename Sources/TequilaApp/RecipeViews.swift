@@ -27,9 +27,9 @@ private struct PrepareSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(request.game.displayTitle).font(.title3.bold())
             if let dxvk = request.check.differentDXVK, request.check.missing.isEmpty {
-                Text("확인한 버전은 DXVK \(dxvk.verified), 지금은 \(dxvk.current)입니다.")
+                Text(L("확인한 버전은 DXVK \(dxvk.verified), 지금은 \(dxvk.current)입니다."))
             } else {
-                Text("이 게임을 켜려면 다음이 필요합니다.")
+                Text(L("이 게임을 켜려면 다음이 필요합니다."))
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(request.check.missing) { Text("• \($0.summary)") }
                 }
@@ -43,6 +43,7 @@ private struct PrepareSheet: View {
             if let task { TaskProgressView(task: task) }
             buttons
         }
+        .fixedSize(horizontal: false, vertical: true) // 긴 글이 잘리지 않게
         .padding(20)
         .frame(width: 440)
         .interactiveDismissDisabled(task.map { !$0.finished } ?? false)
@@ -51,22 +52,22 @@ private struct PrepareSheet: View {
     @ViewBuilder private var buttons: some View {
         HStack {
             if library.isBusy(bottle), task == nil {
-                Text("이 보틀에서 다른 작업을 하고 있습니다").font(.caption).foregroundStyle(.orange)
+                Text(L("이 보틀에서 다른 작업을 하고 있습니다")).font(.caption).foregroundStyle(.orange)
             }
             Spacer()
             if let task, !task.finished {
                 EmptyView()
             } else if request.check.missing.isEmpty, request.check.differentDXVK != nil {
-                Button("취소", role: .cancel) { library.postpone(request) }
+                Button(L("취소"), role: .cancel) { library.postpone(request) }
                     .keyboardShortcut(.cancelAction)
-                Button(playsNext ? "이대로 켜기" : "이대로 쓰기") { library.acceptDXVK(request) }
-                Button(task == nil ? "바꾸기" : "다시 시도") { library.prepare(request) }
+                Button(playsNext ? L("이대로 켜기") : L("이대로 쓰기")) { library.acceptDXVK(request) }
+                Button(task == nil ? L("바꾸기") : L("다시 시도")) { library.prepare(request) }
                     .keyboardShortcut(.defaultAction)
                     .disabled(library.isBusy(bottle))
             } else {
-                Button("나중에", role: .cancel) { library.postpone(request) }
+                Button(L("나중에"), role: .cancel) { library.postpone(request) }
                     .keyboardShortcut(.cancelAction)
-                Button(task == nil ? "준비하기" : "다시 시도") { library.prepare(request) }
+                Button(task == nil ? L("준비하기") : L("다시 시도")) { library.prepare(request) }
                     .keyboardShortcut(.defaultAction)
                     .disabled(library.isBusy(bottle))
             }
@@ -117,38 +118,39 @@ private struct InstallClientSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("\(client.name) 설치").font(.title3.bold())
+            Text(L("\(client.name) 설치")).font(.title3.bold())
             if let question = library.fileQuestion {
-                Text("확인한 설치 파일과 다릅니다. \(client.name)가 새 버전을 냈을 수 있습니다.")
+                Text(L("확인한 설치 파일과 다릅니다. \(client.name)가 새 버전을 냈을 수 있습니다."))
                 Text(question.text).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
                 HStack {
                     Spacer()
-                    Button("그만두기", role: .cancel) { library.answerFileQuestion(false) }
+                    Button(L("그만두기"), role: .cancel) { library.answerFileQuestion(false) }
                         .keyboardShortcut(.cancelAction)
-                    Button("계속") { library.answerFileQuestion(true) }
+                    Button(L("계속")) { library.answerFileQuestion(true) }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("받을 것").font(.headline)
+                    Text(L("받을 것")).font(.headline)
                     ForEach(downloads, id: \.name) { Text("• \($0.summary)") }
                 }
-                Text(bottleExists ? "이미 있는 \"\(bottle)\" 보틀에 설치합니다. 그 보틀에서 켜져 있는 프로그램은 끕니다."
-                     : "\"\(bottle)\" 보틀을 새로 만듭니다. Steam과는 따로 돕니다.")
-                Text("설치 창이 뜨면 직접 누르세요. 로그인은 설치가 끝나면 \(client.name) 창에서 합니다.")
+                Text(bottleExists ? L("이미 있는 \"\(bottle)\" 보틀에 설치합니다. 그 보틀에서 켜져 있는 프로그램은 끕니다.")
+                     : L("\"\(bottle)\" 보틀을 새로 만듭니다. Steam과는 따로 돕니다."))
+                Text(L("설치 창이 뜨면 직접 누르세요. 로그인은 설치가 끝나면 \(client.name) 창에서 합니다."))
                     .font(.callout).foregroundStyle(.secondary)
                 if let task { TaskProgressView(task: task) }
                 HStack {
                     Spacer()
-                    Button(running ? "숨기기" : "취소", role: .cancel) { dismiss() }
+                    Button(running ? L("숨기기") : L("취소"), role: .cancel) { dismiss() }
                         .keyboardShortcut(.cancelAction)
-                        .help(running ? "설치는 계속됩니다" : "")
+                        .help(running ? L("설치는 계속됩니다") : "")
                     if !running {
-                        Button(task?.failure == nil ? "설치" : "다시 시도") { library.install(client) }
+                        Button(task?.failure == nil ? L("설치") : L("다시 시도")) { library.install(client) }
                             .keyboardShortcut(.defaultAction)
                     }
                 }
             }
         }
+        .fixedSize(horizontal: false, vertical: true) // 긴 글이 잘리지 않게
         .padding(20)
         .frame(width: 460)
         .interactiveDismissDisabled(library.fileQuestion != nil)
@@ -179,19 +181,19 @@ struct DesktopNotices: View {
                         Text(notice.text).font(.system(size: 12)).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                         if let game = notice.prepare {
-                            Button("준비하기") { library.dismissNotice(notice.id); library.askToPrepare(game) }
+                            Button(L("준비하기")) { library.dismissNotice(notice.id); library.askToPrepare(game) }
                                 .controlSize(.small)
                                 .padding(.top, 4)
                         }
                         if let link = notice.link {
-                            Button("받기") { library.dismissNotice(notice.id); openURL(link) }
+                            Button(L("받기")) { library.dismissNotice(notice.id); openURL(link) }
                                 .controlSize(.small)
                                 .padding(.top, 4)
                         }
                     }
                     Spacer(minLength: 0)
                     Button { library.dismissNotice(notice.id) } label: { Image(systemName: "xmark") }
-                        .buttonStyle(.plain).foregroundStyle(.secondary).help("닫기")
+                        .buttonStyle(.plain).foregroundStyle(.secondary).help(L("닫기"))
                 }
                 .padding(12)
                 .frame(width: 320)
@@ -216,26 +218,26 @@ struct RecipeSection: View {
     var body: some View {
         if let entry = library.recipeState.games[game.id] {
             Section {
-                Toggle("확인된 설정 쓰기", isOn: Binding(get: { entry.enabled }, set: { library.setRecipe(game.id, enabled: $0) }))
+                Toggle(L("확인된 설정 쓰기"), isOn: Binding(get: { entry.enabled }, set: { library.setRecipe(game.id, enabled: $0) }))
                 if let recipe = library.recipe(entry.recipe) {
                     details(recipe)
                     if entry.enabled { readiness }
                 } else {
-                    Text("이 게임의 레시피를 찾을 수 없습니다 (\(entry.recipe)). 앱을 업데이트하거나 레시피를 끄세요").foregroundStyle(.orange)
+                    Text(L("이 게임의 레시피를 찾을 수 없습니다 (\(entry.recipe)). 앱을 업데이트하거나 레시피를 끄세요")).foregroundStyle(.orange)
                 }
             } header: {
-                Text("레시피")
+                Text(L("레시피"))
             } footer: {
-                Text("앱에 들어 있는, 실제로 켜 본 설정입니다. 끄면 값과 준비 확인을 쓰지 않습니다. 켜는 방법은 그대로입니다.")
+                Text(L("앱에 들어 있는, 실제로 켜 본 설정입니다. 끄면 값과 준비 확인을 쓰지 않습니다. 켜는 방법은 그대로입니다."))
                     .font(.caption).foregroundStyle(.secondary)
             }
         } else if let id = library.recipeOffers[game.id], let recipe = library.recipe(id) {
-            Section("레시피") {
+            Section(L("레시피")) {
                 HStack {
-                    Text("이 게임에는 확인된 설정이 있습니다. 직접 넣은 값 중 다른 것은 그대로 두고 먼저 씁니다.")
+                    Text(L("이 게임에는 확인된 설정이 있습니다. 직접 넣은 값 중 다른 것은 그대로 두고 먼저 씁니다."))
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Button("레시피 사용") { library.setRecipe(game.id, enabled: true) }
+                    Button(L("레시피 사용")) { library.setRecipe(game.id, enabled: true) }
                 }
                 details(recipe)
             }
@@ -243,18 +245,18 @@ struct RecipeSection: View {
     }
 
     @ViewBuilder private func details(_ recipe: Recipe) -> some View {
-        LabeledContent("확인한 기기") {
+        LabeledContent(L("확인한 기기")) {
             VStack(alignment: .trailing, spacing: 2) {
                 ForEach(recipe.verified, id: \.self) { v in
                     Text("\(v.chip) · macOS \(v.macOS) · \(v.date)").help(v.note ?? "")
                 }
                 if !recipe.isVerified(chip: MacInfo.chip, macOSMajor: MacInfo.macOSMajor) {
-                    Text("이 기기에서는 아직 확인하지 않았습니다").foregroundStyle(.orange)
+                    Text(L("이 기기에서는 아직 확인하지 않았습니다")).foregroundStyle(.orange)
                 }
             }
         }
         if !recipe.notices.isEmpty {
-            LabeledContent("알아 둘 것") {
+            LabeledContent(L("알아 둘 것")) {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(recipe.notices, id: \.text) { Text($0.text) }
                 }
@@ -265,19 +267,19 @@ struct RecipeSection: View {
     @ViewBuilder private var readiness: some View {
         if let check = (try? RecipeNeeds(paths: library.paths).check(game))?.check {
             if let minimum = check.unsupportedMacOS {
-                Text("이 레시피에는 macOS \(minimum) 이상이 필요합니다").foregroundStyle(.orange)
+                Text(L("이 레시피에는 macOS \(minimum) 이상이 필요합니다")).foregroundStyle(.orange)
             } else if !check.missing.isEmpty {
                 HStack {
-                    Text("빠진 것: \(check.missing.map(\.title).joined(separator: ", "))").foregroundStyle(.orange)
+                    Text(L("빠진 것: \(check.missing.map(\.title).joined(separator: ", "))")).foregroundStyle(.orange)
                     Spacer()
-                    Button("준비하기…") { library.askToPrepare(game.id) }.disabled(library.isBusy(game.bottle))
+                    Button(L("준비하기…")) { library.askToPrepare(game.id) }.disabled(library.isBusy(game.bottle))
                 }
             }
             if let different = verifiedDXVK {
                 HStack {
-                    Text("확인한 버전은 DXVK \(different.verified), 지금은 \(different.current)입니다").foregroundStyle(.secondary)
+                    Text(L("확인한 버전은 DXVK \(different.verified), 지금은 \(different.current)입니다")).foregroundStyle(.secondary)
                     Spacer()
-                    Button("바꾸기…") { library.askToSwitchDXVK(game.id) }.disabled(library.isBusy(game.bottle))
+                    Button(L("바꾸기…")) { library.askToSwitchDXVK(game.id) }.disabled(library.isBusy(game.bottle))
                 }
             }
             ForEach(check.remarks, id: \.self) { Text($0).font(.callout).foregroundStyle(.secondary) }

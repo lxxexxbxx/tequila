@@ -28,14 +28,14 @@ extension BottleManager {
         lines.append("export TEQUILA_BOTTLE=\(q(bottle))")
         lines.append("cd \(q(driveC)) || exit 1")
         for warning in resolved.environment.warnings {
-            lines.append("echo \(q("경고: " + warning))")
+            lines.append("echo \(q(L("경고: ") + warning))")
         }
         switch command {
         case .shell:
-            lines.append("echo \(q("보틀 \(bottle) 셸 (\(resolved.runtime.id)). wine, wineserver를 바로 쓸 수 있습니다. exit로 나갑니다."))")
+            lines.append("echo \(q(L("보틀 \(bottle) 셸 (\(resolved.runtime.id)). wine, wineserver를 바로 쓸 수 있습니다. exit로 나갑니다.")))")
             lines.append("exec \"${SHELL:-/bin/zsh}\" -i")
         case .cmd:
-            lines.append("echo \(q("보틀 \(bottle)의 Windows 명령 프롬프트 (\(resolved.runtime.id)). exit로 나갑니다."))")
+            lines.append("echo \(q(L("보틀 \(bottle)의 Windows 명령 프롬프트 (\(resolved.runtime.id)). exit로 나갑니다.")))")
             lines.append("exec wine cmd")
         }
         return lines.joined(separator: "\n") + "\n"

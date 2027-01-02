@@ -38,10 +38,10 @@ public final class BottleManager: Sendable {
     ) throws -> ResolvedBottle {
         let runtime = try runtimes.resolve(config.runtime)
         guard config.renderer.isSupported(by: runtime.flavor) else {
-            throw TequilaError.user("보틀 \(config.name)의 렌더러 \(config.renderer.rawValue)는 런타임 \(runtime.id)에서 쓸 수 없습니다. D3DMetal은 gptk 런타임에서만 됩니다 (`tequila renderer \(config.name) wined3d`로 바꾸세요)")
+            throw TequilaError.user(L("보틀 \(config.name)의 렌더러 \(config.renderer.rawValue)는 런타임 \(runtime.id)에서 쓸 수 없습니다. D3DMetal은 gptk 런타임에서만 됩니다 (`tequila renderer \(config.name) wined3d`로 바꾸세요)"))
         }
         if config.renderer == .dxvk, let version = config.kosmicKrispVersion, !FileOps.exists(paths.kosmicKrispICD(version)) {
-            throw TequilaError.user("보틀 \(config.name)의 DXVK가 쓰는 KosmicKrisp \(version)이 없습니다. `tequila renderer \(config.name) dxvk --dxvk-version \(config.dxvkVersion ?? "")`로 다시 받으세요")
+            throw TequilaError.user(L("보틀 \(config.name)의 DXVK가 쓰는 KosmicKrisp \(version)이 없습니다. `tequila renderer \(config.name) dxvk --dxvk-version \(config.dxvkVersion ?? "")`로 다시 받으세요"))
         }
         let prefix = paths.prefixDir(config.name)
         let layers = EnvironmentLayers(
@@ -82,10 +82,10 @@ public final class BottleManager: Sendable {
         attachSaves attach: Bool = true,
         progress: @Sendable (String) -> Void = { _ in }
     ) throws -> BottleConfig {
-        try Identifier.validate(name, kind: "보틀")
+        try Identifier.validate(name, kind: L("보틀"))
         let dir = paths.bottleDir(name)
         guard !FileOps.exists(dir) else {
-            throw TequilaError.user("이미 있는 보틀입니다: \(name)")
+            throw TequilaError.user(L("이미 있는 보틀입니다: \(name)"))
         }
         // 런타임이 없으면 디렉터리를 만들기 전에 실패함
         let info = try runtimes.resolve(runtime)
@@ -94,7 +94,7 @@ public final class BottleManager: Sendable {
         try FileManager.default.createDirectory(at: paths.logsDir(name), withIntermediateDirectories: true)
         do {
             try store.save(config)
-            progress("prefix 초기화 중 (\(info.id), wineboot --init)…")
+            progress(L("prefix 초기화 중 (\(info.id), wineboot --init)…"))
             try initializePrefix(config)
         } catch {
             _ = try? FileOps.trash(dir)
@@ -137,7 +137,7 @@ public final class BottleManager: Sendable {
         let systemDir = resolved.prefix.appendingPathComponent("drive_c/windows/system32")
         guard code == 0, FileOps.isDirectory(systemDir) else {
             let tail = Self.tail(of: log, lines: 15)
-            throw TequilaError.environment("prefix 초기화 실패 (wineboot 종료 코드 \(code), wineserver -w 종료 코드 \(wait.exitCode))\n\(tail)")
+            throw TequilaError.environment(L("prefix 초기화 실패 (wineboot 종료 코드 \(code), wineserver -w 종료 코드 \(wait.exitCode))\n\(tail)"))
         }
     }
 
@@ -152,7 +152,7 @@ public final class BottleManager: Sendable {
         let links = try saves.ensureLinks(bottle: name)
         let registry = try saves.importRegistry(bottle: name) {
             guard try self.waitForServer(config, timeout: 30) else {
-                throw TequilaError.environment("보틀 \(name)에서 Wine이 실행 중이라 레지스트리 세이브를 가져오지 못했습니다. 게임을 끄고 `tequila saves \(name)`을 실행하세요")
+                throw TequilaError.environment(L("보틀 \(name)에서 Wine이 실행 중이라 레지스트리 세이브를 가져오지 못했습니다. 게임을 끄고 `tequila saves \(name)`을 실행하세요"))
             }
         }
         return (links, registry)
@@ -194,9 +194,9 @@ public final class BottleManager: Sendable {
         let prefix = paths.prefixDir(name)
         if FileOps.exists(prefix) {
             try FileOps.trash(prefix)
-            progress("prefix를 휴지통으로 옮겼습니다")
+            progress(L("prefix를 휴지통으로 옮겼습니다"))
         }
-        progress("prefix 초기화 중 (wineboot --init)…")
+        progress(L("prefix 초기화 중 (wineboot --init)…"))
         try initializePrefix(config)
         try attachSaves(name)
     }
@@ -233,6 +233,6 @@ public final class BottleManager: Sendable {
     static func tail(of url: URL, lines: Int) -> String {
         guard let text = try? String(contentsOf: url, encoding: .utf8) else { return "" }
         let all = text.split(separator: "\n", omittingEmptySubsequences: false)
-        return all.suffix(lines).joined(separator: "\n") + "\n(전체 로그: \(url.path))"
+        return all.suffix(lines).joined(separator: "\n") + L("\n(전체 로그: \(url.path))")
     }
 }

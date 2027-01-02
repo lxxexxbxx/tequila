@@ -106,10 +106,10 @@ public enum SteamViewer {
             return nil
         }
         guard let pages = try? JSONDecoder().decode([Page].self, from: data) else {
-            throw TequilaError.environment("127.0.0.1:\(port)에 Steam이 아닌 프로그램이 있습니다. 그 프로그램을 끄고 다시 시도하세요")
+            throw TequilaError.environment(L("127.0.0.1:\(port)에 Steam이 아닌 프로그램이 있습니다. 그 프로그램을 끄고 다시 시도하세요"))
         }
         guard looksLikeSteam(pages) else {
-            throw TequilaError.environment("127.0.0.1:\(port)의 디버깅 대상이 Steam이 아닙니다. 그 프로그램을 끄고 다시 시도하세요")
+            throw TequilaError.environment(L("127.0.0.1:\(port)의 디버깅 대상이 Steam이 아닙니다. 그 프로그램을 끄고 다시 시도하세요"))
         }
         return pages
     }
@@ -167,7 +167,7 @@ public actor CDPSession {
 
     public func close() {
         task.cancel(with: .goingAway, reason: nil)
-        fail(TequilaError.environment("Steam 창 연결을 닫았습니다"))
+        fail(TequilaError.environment(L("Steam 창 연결을 닫았습니다")))
     }
 
     private func receiveLoop() async {
@@ -189,7 +189,7 @@ public actor CDPSession {
                 guard let id = object["id"] as? Int,
                       let continuation = pending.removeValue(forKey: id) else { continue }
                 if let error = object["error"] as? [String: Any] {
-                    continuation.resume(throwing: TequilaError.environment("Steam 창 요청 실패: \(error["message"] as? String ?? "\(error)")"))
+                    continuation.resume(throwing: TequilaError.environment(L("Steam 창 요청 실패: \(error["message"] as? String ?? "\(error)")")))
                 } else {
                     continuation.resume(returning: data)
                 }
@@ -253,7 +253,7 @@ public actor CDPSession {
               let result = object["result"] as? [String: Any],
               let base64 = result["data"] as? String,
               let png = Data(base64Encoded: base64) else {
-            throw TequilaError.environment("Steam 창 화면을 읽지 못했습니다")
+            throw TequilaError.environment(L("Steam 창 화면을 읽지 못했습니다"))
         }
         return png
     }

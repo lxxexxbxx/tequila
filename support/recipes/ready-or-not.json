@@ -6,7 +6,8 @@
   "launch": "steam",
   "needs": { "minimumMacOS": 26, "kosmicKrisp": "20261128_1", "dxvk": "3.2-gplasync" },
   "notices": [
-    { "kind": "info", "text": "게임 안 화면 모드는 \"창 모드 전체화면\"으로 두세요. \"전체화면\"은 흐려지고 마우스가 어긋납니다." }
+    { "kind": "info", "text": "게임 안 화면 모드는 \"창 모드 전체화면\"으로 두세요. \"전체화면\"은 흐려지고 마우스가 어긋납니다.",
+      "textEn": "Set the in-game display mode to \"Windowed Fullscreen\". \"Fullscreen\" looks blurry and the mouse is off." }
   ],
   "verified": [
     { "chip": "M6", "macOS": "27.3", "date": "2026-12-26" },

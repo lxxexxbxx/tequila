@@ -140,7 +140,7 @@ public struct TransferManifest: Codable, Equatable, Sendable {
     public static func load(from package: URL) throws -> TransferManifest {
         let url = package.appendingPathComponent(fileName)
         guard FileOps.exists(url) else {
-            throw TequilaError.user("전송 폴더가 아닙니다 (manifest.json 없음): \(package.path), 윈도우에서 scripts/windows/tequila-export.ps1로 만드세요")
+            throw TequilaError.user(L("전송 폴더가 아닙니다 (manifest.json 없음): \(package.path), 윈도우에서 scripts/windows/tequila-export.ps1로 만드세요"))
         }
         var data = try Data(contentsOf: url)
         if data.starts(with: [0xEF, 0xBB, 0xBF]) { data = data.dropFirst(3) }
@@ -148,10 +148,10 @@ public struct TransferManifest: Codable, Equatable, Sendable {
         do {
             manifest = try JSONDecoder().decode(TransferManifest.self, from: data)
         } catch {
-            throw TequilaError.user("manifest.json을 읽지 못했습니다: \(error)")
+            throw TequilaError.user(L("manifest.json을 읽지 못했습니다: \(error)"))
         }
-        guard manifest.format == format else { throw TequilaError.user("tequila 전송 폴더가 아닙니다 (format=\(manifest.format))") }
-        guard manifest.version == 1 else { throw TequilaError.user("지원하지 않는 전송 폴더 버전입니다: \(manifest.version)") }
+        guard manifest.format == format else { throw TequilaError.user(L("tequila 전송 폴더가 아닙니다 (format=\(manifest.format))")) }
+        guard manifest.version == 1 else { throw TequilaError.user(L("지원하지 않는 전송 폴더 버전입니다: \(manifest.version)")) }
         try manifest.validate()
         return manifest
     }
@@ -159,24 +159,24 @@ public struct TransferManifest: Codable, Equatable, Sendable {
     /// 전송 폴더 밖이나 세이브 폴더 밖으로 쓰는 경로를 막음
     public func validate() throws {
         for game in games {
-            try Self.checkRelative(game.name, what: "게임 이름", singleComponent: true)
-            if let folder = game.folder { try Self.checkRelative(folder, what: "게임 폴더") }
+            try Self.checkRelative(game.name, what: L("게임 이름"), singleComponent: true)
+            if let folder = game.folder { try Self.checkRelative(folder, what: L("게임 폴더")) }
             for save in game.saves { try Self.checkSave(save) }
-            for reg in game.registry { try Self.checkRelative(reg.file, what: "레지스트리 파일") }
+            for reg in game.registry { try Self.checkRelative(reg.file, what: L("레지스트리 파일")) }
             for save in game.gameSaves {
-                try Self.checkRelative(save.package, what: "게임 폴더 안 세이브")
-                try Self.checkRelative(save.path, what: "게임 폴더 안 세이브 위치")
+                try Self.checkRelative(save.package, what: L("게임 폴더 안 세이브"))
+                try Self.checkRelative(save.path, what: L("게임 폴더 안 세이브 위치"))
             }
         }
         for save in extraSaves { try Self.checkSave(save) }
     }
 
     static func checkSave(_ save: Save) throws {
-        try checkRelative(save.package, what: "세이브")
-        try checkRelative(save.profilePath, what: "세이브 위치")
+        try checkRelative(save.package, what: L("세이브"))
+        try checkRelative(save.profilePath, what: L("세이브 위치"))
         let first = save.profilePath.split(separator: "/").first.map(String.init) ?? ""
         guard SaveManager.linkedFolders.contains(first) else {
-            throw TequilaError.user("세이브 위치는 \(SaveManager.linkedFolders.joined(separator: ", ")) 아래여야 합니다: \(save.profilePath)")
+            throw TequilaError.user(L("세이브 위치는 \(SaveManager.linkedFolders.joined(separator: ", ")) 아래여야 합니다: \(save.profilePath)"))
         }
     }
 
@@ -185,6 +185,6 @@ public struct TransferManifest: Codable, Equatable, Sendable {
         let bad = path.isEmpty || path.hasPrefix("/") || path.contains("\\")
             || parts.contains { $0.isEmpty || $0 == "." || $0 == ".." }
             || (singleComponent && parts.count != 1)
-        if bad { throw TequilaError.user("manifest.json의 \(what) 경로가 올바르지 않습니다: \(path)") }
+        if bad { throw TequilaError.user(L("manifest.json의 \(what) 경로가 올바르지 않습니다: \(path)")) }
     }
 }

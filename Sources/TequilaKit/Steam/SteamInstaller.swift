@@ -29,17 +29,17 @@ public struct SteamInstaller: Sendable {
     ) throws -> Bool {
         let client = SteamClient(bottle: name, paths: paths, runner: runner)
         if client.isInstalled {
-            log("Steam이 이미 설치돼 있습니다")
+            log(L("Steam이 이미 설치돼 있습니다"))
             return false
         }
         let setup = paths.downloadsDir.appendingPathComponent(Self.setupName)
         if (FileOps.fileSize(setup) ?? 0) == 0 {
-            log("SteamSetup.exe 받는 중 (\(Self.setupURL.host ?? ""))")
+            log(L("SteamSetup.exe 받는 중 (\(Self.setupURL.host ?? ""))"))
             try Downloader.download(from: Self.setupURL, to: setup, progress: progress)
         }
         let manager = BottleManager(paths: paths, runner: runner)
         let resolved = try manager.resolve(try manager.store.load(name))
-        log("Steam 설치 프로그램 실행")
+        log(L("Steam 설치 프로그램 실행"))
         let result = try runner.run(ProcessRequest(
             executable: resolved.wine.path, arguments: [setup.path] + Self.setupArguments,
             environment: resolved.environment.variables, currentDirectory: paths.downloadsDir.path
@@ -48,9 +48,9 @@ public struct SteamInstaller: Sendable {
         let deadline = Date().addingTimeInterval(settleTime)
         while !client.isInstalled, Date() < deadline { Thread.sleep(forTimeInterval: 0.5) }
         guard client.isInstalled else {
-            throw TequilaError.environment("Steam이 설치되지 않았습니다 (설치 프로그램 종료 코드 \(result.exitCode)). 인터넷 연결을 확인하고 다시 해 보세요")
+            throw TequilaError.environment(L("Steam이 설치되지 않았습니다 (설치 프로그램 종료 코드 \(result.exitCode)). 인터넷 연결을 확인하고 다시 해 보세요"))
         }
-        log("Steam 설치 완료")
+        log(L("Steam 설치 완료"))
         return true
     }
 }

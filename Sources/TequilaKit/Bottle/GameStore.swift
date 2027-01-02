@@ -25,18 +25,18 @@ public struct GameStore: Sendable {
     }
 
     public func get(_ id: String) throws -> GameProfile {
-        try Identifier.validate(id, kind: "게임")
+        try Identifier.validate(id, kind: L("게임"))
         guard let game = try all().first(where: { $0.id == id }) else {
-            throw TequilaError.user("게임 프로필 없음: \(id), `tequila game list`로 확인하세요")
+            throw TequilaError.user(L("게임 프로필 없음: \(id), `tequila game list`로 확인하세요"))
         }
         return game
     }
 
     public func add(_ game: GameProfile) throws {
-        try Identifier.validate(game.id, kind: "게임")
+        try Identifier.validate(game.id, kind: L("게임"))
         var games = try all()
         guard !games.contains(where: { $0.id == game.id }) else {
-            throw TequilaError.user("이미 있는 게임 id입니다: \(game.id)")
+            throw TequilaError.user(L("이미 있는 게임 id입니다: \(game.id)"))
         }
         games.append(game)
         try save(games)
@@ -46,7 +46,7 @@ public struct GameStore: Sendable {
     public func update(_ game: GameProfile) throws {
         var games = try all()
         guard let idx = games.firstIndex(where: { $0.id == game.id }) else {
-            throw TequilaError.user("게임 프로필 없음: \(game.id)")
+            throw TequilaError.user(L("게임 프로필 없음: \(game.id)"))
         }
         games[idx] = game
         try save(games)
@@ -65,7 +65,7 @@ public struct GameStore: Sendable {
         let games = try all()
         let missing = set.subtracting(games.map(\.id))
         guard missing.isEmpty else {
-            throw TequilaError.user("게임 프로필 없음: \(missing.sorted().joined(separator: ", "))")
+            throw TequilaError.user(L("게임 프로필 없음: \(missing.sorted().joined(separator: ", "))"))
         }
         rememberRemoval(of: games.filter { set.contains($0.id) })
         try save(games.filter { !set.contains($0.id) })

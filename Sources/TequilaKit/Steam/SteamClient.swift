@@ -42,16 +42,16 @@ public struct SteamClient: Sendable {
 
         public var description: String {
             switch self {
-            case .notInstalled: return "이 보틀에 Steam이 없습니다"
-            case .notRunning: return "Steam이 꺼져 있습니다"
-            case .ready: return "Steam 로그인 완료"
+            case .notInstalled: return L("이 보틀에 Steam이 없습니다")
+            case .notRunning: return L("Steam이 꺼져 있습니다")
+            case .ready: return L("Steam 로그인 완료")
             case .loggingIn(let state):
                 switch state {
-                case "WaitingForCredentials": return "Steam 로그인을 기다리는 중 (Steam 창에서 계정을 고르거나 로그인하세요)"
-                case "WaitingForNetwork", "WaitingForServerResponse": return "Steam 서버에 연결하는 중"
-                case "WaitingForLibraryReady": return "Steam 사용자 데이터를 불러오는 중"
-                case let other?: return "Steam 로그인 중 (\(other))"
-                case nil: return "Steam이 시작하는 중"
+                case "WaitingForCredentials": return L("Steam 로그인을 기다리는 중 (Steam 창에서 계정을 고르거나 로그인하세요)")
+                case "WaitingForNetwork", "WaitingForServerResponse": return L("Steam 서버에 연결하는 중")
+                case "WaitingForLibraryReady": return L("Steam 사용자 데이터를 불러오는 중")
+                case let other?: return L("Steam 로그인 중 (\(other))")
+                case nil: return L("Steam이 시작하는 중")
                 }
             }
         }
@@ -198,10 +198,10 @@ public struct SteamClient: Sendable {
         switch result {
         case .ready, .notInstalled: return true
         case _ where cancel?.isCancelled == true: return false
-        case .notRunning: throw TequilaError.user("Steam이 꺼졌습니다. Steam을 다시 켜고 로그인한 뒤 실행하세요")
+        case .notRunning: throw TequilaError.user(L("Steam이 꺼졌습니다. Steam을 다시 켜고 로그인한 뒤 실행하세요"))
         case .loggingIn:
             throw TequilaError.user(
-                "Steam 로그인이 \(Int(timeout / 60))분 안에 끝나지 않았습니다 (\(result.description)). 로그인을 마친 뒤 다시 실행하세요"
+                L("Steam 로그인이 \(Int(timeout / 60))분 안에 끝나지 않았습니다 (\(result.description)). 로그인을 마친 뒤 다시 실행하세요")
             )
         }
     }

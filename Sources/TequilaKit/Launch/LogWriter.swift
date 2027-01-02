@@ -76,20 +76,20 @@ public enum LogWriter {
             url = directory.appendingPathComponent("\(timestamp(header.start))-\(sanitize(exeName))-\(n).log")
             n += 1
         }
-        var text = "# tequila 실행 로그\n"
-        text += "명령: \(header.command.map(quote).joined(separator: " "))\n"
-        text += "런타임: \(header.runtimeID)\n"
-        text += "렌더러: \(header.renderer.rawValue)\n"
-        if let wd = header.workingDirectory { text += "작업 디렉터리: \(wd)\n" }
-        text += "시작: \(isoTime(header.start))\n"
+        var text = L("# tequila 실행 로그\n")
+        text += L("명령: \(header.command.map(quote).joined(separator: " "))\n")
+        text += L("런타임: \(header.runtimeID)\n")
+        text += L("렌더러: \(header.renderer.rawValue)\n")
+        if let wd = header.workingDirectory { text += L("작업 디렉터리: \(wd)\n") }
+        text += L("시작: \(isoTime(header.start))\n")
         if let recipe = header.recipe {
-            text += "레시피: \(recipe.recipe)\n"
+            text += L("레시피: \(recipe.recipe)\n")
             for (k, v) in recipe.env.sorted(by: { $0.key < $1.key }) { text += "  \(k)=\(v)\n" }
             if !recipe.dllOverrides.isEmpty { text += "  DLL \(DllOverrides.serialize(recipe.dllOverrides))\n" }
         }
-        text += "환경변수:\n"
+        text += L("환경변수:\n")
         for (k, v) in header.environment { text += "  \(k)=\(v)\n" }
-        text += "----- Wine 출력 -----\n"
+        text += L("----- Wine 출력 -----\n")
         try Data(text.utf8).write(to: url)
         return url
     }
@@ -103,18 +103,18 @@ public enum LogWriter {
             url = directory.appendingPathComponent("\(timestamp(start))-\(sanitize(exeName))-\(n).log")
             n += 1
         }
-        var text = "# tequila 실행 로그\n"
-        text += "명령: \(command.map(quote).joined(separator: " "))\n"
-        text += "실행: \(runner)\n"
-        if let wd = workingDirectory { text += "작업 디렉터리: \(wd)\n" }
-        text += "시작: \(isoTime(start))\n"
-        text += "----- 출력 -----\n"
+        var text = L("# tequila 실행 로그\n")
+        text += L("명령: \(command.map(quote).joined(separator: " "))\n")
+        text += L("실행: \(runner)\n")
+        if let wd = workingDirectory { text += L("작업 디렉터리: \(wd)\n") }
+        text += L("시작: \(isoTime(start))\n")
+        text += L("----- 출력 -----\n")
         try Data(text.utf8).write(to: url)
         return url
     }
 
     public static func appendFooter(to url: URL, end: Date, exitCode: Int32) {
-        let text = "----- 종료 -----\n종료: \(isoTime(end))\n종료 코드: \(exitCode)\n"
+        let text = L("----- 종료 -----\n종료: \(isoTime(end))\n종료 코드: \(exitCode)\n")
         append(text, to: url)
     }
 

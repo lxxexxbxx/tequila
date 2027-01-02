@@ -27,7 +27,7 @@ public struct ClientInstaller: Sendable {
 
         /// "DXVK 3.2 (받기 28.4MB)"
         public var summary: String {
-            downloaded ? "\(name) (받아 둔 파일 사용)" : "\(name) (받기 \(size.map(FileOps.formatBytes) ?? "수백 MB"))"
+            downloaded ? L("\(name) (받아 둔 파일 사용)") : L("\(name) (받기 \(size.map(FileOps.formatBytes) ?? L("수백 MB")))")
         }
     }
 
@@ -44,7 +44,7 @@ public struct ClientInstaller: Sendable {
 
     public init(client: ClientApp, paths: Paths, runner: any ProcessRunner, macOSMajor: Int = MacInfo.macOSMajor,
                 fetch: @escaping Fetch = { try Downloader.download(from: $0, to: $1, progress: $2) }) throws {
-        guard let setup = client.setup else { throw TequilaError.user("여기서 설치할 수 없는 클라이언트입니다: \(client.name)") }
+        guard let setup = client.setup else { throw TequilaError.user(L("여기서 설치할 수 없는 클라이언트입니다: \(client.name)")) }
         self.client = client
         self.setup = setup
         self.paths = paths
@@ -68,7 +68,7 @@ public struct ClientInstaller: Sendable {
     public func downloads() -> [Download] {
         var list: [Download] = []
         if !client.isInstalled(in: bottle, paths: paths) {
-            list.append(Download(name: "\(client.name) 설치 파일", size: setup.size, downloaded: FileOps.fileSize(file) == setup.size))
+            list.append(Download(name: L("\(client.name) 설치 파일"), size: setup.size, downloaded: FileOps.fileSize(file) == setup.size))
         }
         if !hasWebView2 {
             list.append(Download(name: "Microsoft WebView2", size: nil, downloaded: false))
@@ -101,22 +101,22 @@ public struct ClientInstaller: Sendable {
         renderer: @escaping @Sendable (RendererEvent) -> Void = { _ in },
         progress: @escaping @Sendable (_ received: Int64, _ total: Int64) -> Void = { _, _ in }
     ) throws {
-        if let minimum = minimumMacOS { throw TequilaError.user("\(client.name)에는 macOS \(minimum) 이상이 필요합니다") }
+        if let minimum = minimumMacOS { throw TequilaError.user(L("\(client.name)에는 macOS \(minimum) 이상이 필요합니다")) }
 
-        try step("\(bottle) 보틀 준비", log) { try prepareBottle(log: log, renderer: renderer) }
+        try step(L("\(bottle) 보틀 준비"), log) { try prepareBottle(log: log, renderer: renderer) }
 
         if client.isInstalled(in: bottle, paths: paths) {
-            log("\(client.name)가 이미 설치돼 있습니다")
+            log(L("\(client.name)가 이미 설치돼 있습니다"))
         } else {
-            try step("\(client.name) 설치 파일 받기", log) { try download(acceptDifferentFile, log: log, progress: progress) }
-            try step("\(client.name) 설치", log) { try runSetup(log: log) }
+            try step(L("\(client.name) 설치 파일 받기"), log) { try download(acceptDifferentFile, log: log, progress: progress) }
+            try step(L("\(client.name) 설치"), log) { try runSetup(log: log) }
         }
 
         let webView2 = WebView2Installer(paths: paths, runner: runner)
         if webView2.installedVersion(bottle: bottle) == nil {
-            try step("WebView2 설치 (인터넷에서 수백 MB를 받습니다)", log) { try webView2.install(bottle: bottle, progress: progress) }
+            try step(L("WebView2 설치 (인터넷에서 수백 MB를 받습니다)"), log) { try webView2.install(bottle: bottle, progress: progress) }
         }
-        log("\(client.name) 설치 완료")
+        log(L("\(client.name) 설치 완료"))
     }
 
     /// 어느 단계에서 실패했는지 오류에 남김
@@ -147,7 +147,7 @@ public struct ClientInstaller: Sendable {
             let activity = BottleActivity(paths: paths, runner: runner)
             let games = try activity.games(in: bottle)
             guard games.isEmpty else {
-                throw TequilaError.user("게임이 돌고 있습니다 (\(games.joined(separator: ", "))). 게임을 끈 뒤 다시 눌러 주세요")
+                throw TequilaError.user(L("게임이 돌고 있습니다 (\(games.joined(separator: ", "))). 게임을 끈 뒤 다시 눌러 주세요"))
             }
             try activity.stop(bottle)
         }
@@ -159,7 +159,7 @@ public struct ClientInstaller: Sendable {
 
     private func download(_ acceptDifferentFile: (String) -> Bool, log: (String) -> Void, progress: @escaping @Sendable (Int64, Int64) -> Void) throws {
         if FileOps.fileSize(file) == setup.size, try FileOps.sha256(of: file) == setup.sha256 {
-            log("받아 둔 설치 파일을 씁니다")
+            log(L("받아 둔 설치 파일을 씁니다"))
             return
         }
         // 받다 말았거나 지난번에 거절한 파일임
@@ -171,7 +171,7 @@ public struct ClientInstaller: Sendable {
         let size = FileOps.formatBytes(FileOps.fileSize(file) ?? 0)
         guard acceptDifferentFile("\(setup.fileName), \(size), sha256 \(sha)") else {
             FileOps.removeTemporary(file)
-            throw TequilaError.user("확인한 설치 파일과 다릅니다. \(client.name)가 새 버전을 냈을 수 있습니다. 설치하지 않았습니다")
+            throw TequilaError.user(L("확인한 설치 파일과 다릅니다. \(client.name)가 새 버전을 냈을 수 있습니다. 설치하지 않았습니다"))
         }
     }
 
@@ -187,7 +187,7 @@ public struct ClientInstaller: Sendable {
         let deadline = Date().addingTimeInterval(settleTime)
         while !client.isInstalled(in: bottle, paths: paths), Date() < deadline { Thread.sleep(forTimeInterval: 0.5) }
         guard client.isInstalled(in: bottle, paths: paths) else {
-            throw TequilaError.environment("\(client.name)가 설치되지 않았습니다 (설치 프로그램 종료 코드 \(result.exitCode))")
+            throw TequilaError.environment(L("\(client.name)가 설치되지 않았습니다 (설치 프로그램 종료 코드 \(result.exitCode))"))
         }
         // 설치가 끝나며 스스로 켜진 클라이언트를 끔. 켜 둔 채로는 WebView2 설치가 끝나지 않음
         try BottleActivity(paths: paths, runner: runner).stop(bottle)

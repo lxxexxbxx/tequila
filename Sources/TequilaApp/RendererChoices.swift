@@ -13,9 +13,9 @@ extension Renderer {
     /// 선택 목록에 보일 설명
     var choiceLabel: String {
         switch self {
-        case .wined3d: return "wined3d: DX9 이하, 2D 게임"
-        case .dxvk: return "DXVK: DX10/11 (Unity, Unreal 등)"
-        case .d3dmetal: return "D3DMetal: DX11/12 (애플 GPTK)"
+        case .wined3d: return L("wined3d: DX9 이하, 2D 게임")
+        case .dxvk: return L("DXVK: DX10/11 (Unity, Unreal 등)")
+        case .d3dmetal: return L("D3DMetal: DX11/12 (애플 GPTK)")
         }
     }
 

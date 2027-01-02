@@ -30,11 +30,11 @@ public struct RuntimeStore: Sendable {
     /// id로 런타임을 읽음. 없으면 환경 오류(2).
     public func runtime(_ id: String) throws -> RuntimeInfo {
         guard isInstalled(id) else {
-            throw TequilaError.environment("런타임 없음: \(id), `tequila runtime list`로 설치된 런타임을 확인하세요")
+            throw TequilaError.environment(L("런타임 없음: \(id), `tequila runtime list`로 설치된 런타임을 확인하세요"))
         }
         let info = try JSONFile.read(RuntimeInfo.self, from: paths.runtimeInfoFile(id))
         guard Self.supportedSources.contains(info.source) else {
-            throw TequilaError.environment("지원하지 않는 런타임: \(id) (source=\(info.source))")
+            throw TequilaError.environment(L("지원하지 않는 런타임: \(id) (source=\(info.source))"))
         }
         return info
     }
@@ -54,7 +54,7 @@ public struct RuntimeStore: Sendable {
     public func resolve(_ id: String?) throws -> RuntimeInfo {
         if let id { return try runtime(id) }
         guard let def = defaultRuntimeID() else {
-            throw TequilaError.environment("런타임 없음: 기본 런타임이 지정되지 않았습니다. `tequila runtime install`로 설치하세요")
+            throw TequilaError.environment(L("런타임 없음: 기본 런타임이 지정되지 않았습니다. `tequila runtime install`로 설치하세요"))
         }
         return try runtime(def)
     }
@@ -65,12 +65,12 @@ public struct RuntimeStore: Sendable {
     public func checkRuntimeChange(_ config: BottleConfig, to newID: String?) throws {
         let next = try resolve(newID)
         guard config.renderer.isSupported(by: next.flavor) else {
-            throw TequilaError.user("렌더러가 d3dmetal이라 \(next.id)로 바꿀 수 없습니다. 먼저 렌더러를 wined3d나 dxvk로 바꾸세요")
+            throw TequilaError.user(L("렌더러가 d3dmetal이라 \(next.id)로 바꿀 수 없습니다. 먼저 렌더러를 wined3d나 dxvk로 바꾸세요"))
         }
         guard let current = try? resolve(config.runtime) else { return }
         let initialized = FileOps.isDirectory(paths.prefixDir(config.name).appendingPathComponent("drive_c/windows/system32"))
         if initialized, current.flavor.hasD3DMetal != next.flavor.hasD3DMetal {
-            throw TequilaError.user("\(current.id)와 \(next.id)는 prefix 형식이 달라 바꿀 수 없습니다 (GPTK는 Wine 7.7 기반). 새 보틀을 만드세요")
+            throw TequilaError.user(L("\(current.id)와 \(next.id)는 prefix 형식이 달라 바꿀 수 없습니다 (GPTK는 Wine 7.7 기반). 새 보틀을 만드세요"))
         }
     }
 

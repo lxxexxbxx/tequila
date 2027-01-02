@@ -47,7 +47,7 @@ public enum Identifier {
 
     public static func validate(_ value: String, kind: String) throws {
         guard isValid(value) else {
-            throw TequilaError.user("\(kind) 이름이 규칙에 맞지 않습니다: '\(value)' (소문자, 숫자, _, - 만 사용, 영숫자로 시작, 최대 32자)")
+            throw TequilaError.user(L("\(kind) 이름이 규칙에 맞지 않습니다: '\(value)' (소문자, 숫자, _, - 만 사용, 영숫자로 시작, 최대 32자)"))
         }
     }
 }
@@ -64,12 +64,12 @@ public enum EnvironmentKey {
     /// "KEY=VALUE"를 나눔. 값에는 '='이 들어갈 수 있음
     public static func parseAssignment(_ text: String) throws -> (key: String, value: String) {
         guard let eq = text.firstIndex(of: "=") else {
-            throw TequilaError.user("KEY=VALUE 형식이 아닙니다: '\(text)'")
+            throw TequilaError.user(L("KEY=VALUE 형식이 아닙니다: '\(text)'"))
         }
         let key = String(text[..<eq])
         let value = String(text[text.index(after: eq)...])
         guard isValid(key) else {
-            throw TequilaError.user("환경변수 이름이 잘못됐습니다: '\(key)'")
+            throw TequilaError.user(L("환경변수 이름이 잘못됐습니다: '\(key)'"))
         }
         return (key, value)
     }

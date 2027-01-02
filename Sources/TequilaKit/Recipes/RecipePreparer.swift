@@ -74,13 +74,13 @@ public struct RecipePreparer: Sendable {
     private func requireIdle(_ bottle: String) throws {
         let games = try BottleActivity(paths: paths, runner: runner).games(in: bottle)
         guard games.isEmpty else {
-            throw TequilaError.user("게임이 돌고 있습니다 (\(games.joined(separator: ", "))). 게임을 끈 뒤 다시 눌러 주세요")
+            throw TequilaError.user(L("게임이 돌고 있습니다 (\(games.joined(separator: ", "))). 게임을 끈 뒤 다시 눌러 주세요"))
         }
     }
 
     private func stopIfIdle(_ bottle: String, log: @Sendable (String) -> Void) throws -> BottleActivity.Stopped {
         try requireIdle(bottle)
-        log("\(bottle) 보틀의 프로그램을 끄는 중")
+        log(L("\(bottle) 보틀의 프로그램을 끄는 중"))
         return try BottleActivity(paths: paths, runner: runner).stop(bottle)
     }
 }

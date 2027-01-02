@@ -13,15 +13,15 @@ public struct BottleStore: Sendable {
     }
 
     public func load(_ name: String) throws -> BottleConfig {
-        try Identifier.validate(name, kind: "보틀")
+        try Identifier.validate(name, kind: L("보틀"))
         guard exists(name) else {
-            throw TequilaError.user("보틀 없음: \(name), `tequila list`로 확인하세요")
+            throw TequilaError.user(L("보틀 없음: \(name), `tequila list`로 확인하세요"))
         }
         return try JSONFile.read(BottleConfig.self, from: paths.bottleConfigFile(name))
     }
 
     public func save(_ config: BottleConfig) throws {
-        try Identifier.validate(config.name, kind: "보틀")
+        try Identifier.validate(config.name, kind: L("보틀"))
         try JSONFile.write(config, to: paths.bottleConfigFile(config.name))
     }
 

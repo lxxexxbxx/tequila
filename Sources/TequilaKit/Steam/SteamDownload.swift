@@ -9,7 +9,7 @@ public struct SteamDownloadPlan: Equatable, Sendable {
     /// 이미 받은 적 있는 폴더라 업데이트가 됨
     public var isUpdate: Bool
 
-    public var displayName: String { info?.name ?? "앱 \(appid)" }
+    public var displayName: String { info?.name ?? L("앱 \(appid)") }
 }
 
 /// steamcmd의 `Update state (0x61) downloading, progress: 12.34 (123 / 456)` 한 줄
@@ -22,11 +22,11 @@ public struct SteamProgress: Equatable, Sendable {
     /// 사람이 읽을 상태 이름
     public var stateText: String {
         switch state {
-        case "downloading": return "받는 중"
-        case "verifying install", "verifying update": return "파일 검사 중"
-        case "preallocating": return "공간 확보 중"
-        case "committing": return "설치 마무리 중"
-        case "reconfiguring": return "준비 중"
+        case "downloading": return L("받는 중")
+        case "verifying install", "verifying update": return L("파일 검사 중")
+        case "preallocating": return L("공간 확보 중")
+        case "committing": return L("설치 마무리 중")
+        case "reconfiguring": return L("준비 중")
         default: return state
         }
     }
@@ -60,7 +60,7 @@ public final class SteamCancel: @unchecked Sendable {
 extension SteamCMD {
     /// 상점 정보를 읽고 받을 폴더를 정함. dir이 없으면 이미 받은 폴더, 그것도 없으면 ~/games/steam/<제목>
     public func plan(appid: Int, dir: URL? = nil) throws -> SteamDownloadPlan {
-        guard appid > 0 else { throw TequilaError.user("appid가 올바르지 않습니다: \(appid)") }
+        guard appid > 0 else { throw TequilaError.user(L("appid가 올바르지 않습니다: \(appid)")) }
         let info = storeInfo(appid: appid)
         let titled = libraryDir.appendingPathComponent(Self.folderName(info?.name ?? "", appid: appid), isDirectory: true)
         var target = dir ?? installedDirectory(appid: appid) ?? titled
@@ -74,7 +74,7 @@ extension SteamCMD {
            let others = try? FileManager.default.contentsOfDirectory(atPath: steamapps.path),
            others.contains(where: { $0.hasPrefix("appmanifest_") }) {
             let shown = HomePath.abbreviate(target.path, home: paths.userHome.path)
-            throw TequilaError.user("다른 게임이 받아진 폴더입니다: \(shown), 다른 폴더를 고르세요")
+            throw TequilaError.user(L("다른 게임이 받아진 폴더입니다: \(shown), 다른 폴더를 고르세요"))
         }
         return SteamDownloadPlan(appid: appid, info: info, target: target, isUpdate: Self.manifest(in: target, appid: appid) != nil)
     }
@@ -92,7 +92,7 @@ extension SteamCMD {
         _ arguments: [String], log: URL, cancel: SteamCancel? = nil, pollInterval: TimeInterval = 0.25,
         onLine: @escaping @Sendable (String) -> Void
     ) throws -> SteamRunResult {
-        guard isInstalled else { throw TequilaError.user("steamcmd가 없습니다") }
+        guard isInstalled else { throw TequilaError.user(L("steamcmd가 없습니다")) }
         try FileManager.default.createDirectory(at: log.deletingLastPathComponent(), withIntermediateDirectories: true)
         FileManager.default.createFile(atPath: log.path, contents: nil)
         // 새 세션으로 띄워 steamcmd.sh가 띄운 steamcmd까지 프로세스 그룹째 끝낼 수 있게 함
@@ -165,13 +165,13 @@ extension SteamCMD {
     public static func loginProblem(_ text: String) -> String? {
         let lower = text.lowercased()
         if lower.contains("cached credentials not found") || lower.contains("password:") {
-            return "저장된 Steam 로그인 정보가 없거나 만료됐습니다"
+            return L("저장된 Steam 로그인 정보가 없거나 만료됐습니다")
         }
         if lower.contains("steam guard") || lower.contains("two-factor") || lower.contains("two factor") {
-            return "Steam Guard 확인이 필요합니다"
+            return L("Steam Guard 확인이 필요합니다")
         }
         if lower.contains("invalid password") || lower.contains("login failure") {
-            return "Steam에 로그인하지 못했습니다"
+            return L("Steam에 로그인하지 못했습니다")
         }
         return nil
     }
@@ -186,7 +186,7 @@ extension SteamCMD {
     /// 터미널에서 직접 로그인하는 스크립트 (.command). 비밀번호·Steam Guard는 사용자가 그 창에 입력함
     public func loginScript(account: String) throws -> String {
         try Self.validateAccount(account)
-        return """
+        return L("""
         #!/bin/zsh
         cd \(Self.shellQuote(paths.steamcmdDir.path)) || exit 1
         echo "Steam 로그인 (\(account))"
@@ -197,7 +197,7 @@ extension SteamCMD {
         echo
         echo "끝났으면 이 창을 닫고 Tequila로 돌아가 '다시 받기'를 누르세요."
 
-        """
+        """)
     }
 
     static func shellQuote(_ s: String) -> String { ShellQuote.quote(s) }

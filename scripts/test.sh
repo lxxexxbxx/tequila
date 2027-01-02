@@ -4,6 +4,8 @@
 # 테스트 러너에 넘기지 않아 테스트가 하나도 실행되지 않음. 경로를 직접 넘겨 줌
 set -eu
 cd "$(dirname "$0")/.."
+# 시험은 한국어 문구를 확인함. 영어 맥(GitHub 러너 등)에서도 같게
+export TEQUILA_LANG=ko
 DEV=/Library/Developer/CommandLineTools/Library/Developer
 if [ -d "$DEV/Frameworks/Testing.framework" ] && ! xcode-select -p | grep -q Xcode.app; then
   exec swift test \

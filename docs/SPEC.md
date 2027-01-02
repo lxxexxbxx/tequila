@@ -43,7 +43,7 @@
 | 설정 포맷 | JSON (Codable) | 의존성 없이 읽고 쓰기, GUI에서도 그대로 사용 |
 | 다운로드 | URLSession + GitHub REST API | `gh`나 Homebrew에 의존하지 않음 |
 | 압축 해제 | `/usr/bin/tar` 호출 | macOS 기본 bsdtar가 tar.xz 지원 |
-| CLI 출력 언어 | 한국어 | 사용자 본인 전용 도구 |
+| 화면과 CLI 언어 | 한국어, 영어 | 맥 언어가 한국어면 한국어, 아니면 영어. `TEQUILA_LANG`(ko, en)으로 고정 가능 |
 
 ### 패키지 구조
 
